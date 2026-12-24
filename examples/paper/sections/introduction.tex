@@ -1,0 +1,23 @@
+\section{Introduction}\label{sec:intro}
+
+A paragraph is a sequence of boxes, glue and penalties, and a good way to break
+it is one that minimises the sum of the demerits of its
+lines~\citep{knuth1981breaking}. The algorithm is optimal, fast and forty years
+old. It also answers a question that almost nobody asks. Authors do not want the
+best paragraph. They want the best paragraph that ends one line sooner.
+
+The distinction matters because page limits are discrete. A paper that is one
+line over is as unacceptable as a paper that is one page over, and the final
+hours before a deadline are spent looking for sentences to shorten. That search
+is conducted by eye, from the printed page, by people who are tired.
+
+We make two observations. First, the last line of a paragraph records exactly
+how much text must be absorbed to remove it. Second, pagination is monotone
+enough in practice that lines saved early in a column are rarely lost again
+later, although \citet{plass1981optimal} showed that the general problem with
+floats is hard.
+
+Our contribution is modest: a definition, a lemma and a measurement. The
+definition assigns a price to each line. The lemma says when the price is exact.
+The measurement, summarised in \cref{tab:price}, shows that most documents
+contain more cheap lines than they need.

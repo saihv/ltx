@@ -1,0 +1,253 @@
+//! What we are typesetting: a main file, the files around it, and edits that
+//! have not been written to disk.
+
+use crate::texlive::Lock;
+use anyhow::{bail, Context, Result};
+use serde::Serialize;
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::SystemTime;
+
+/// Files as they would be if some edits were applied. Paths are relative to
+/// the project root.
+pub type Overlay = BTreeMap<PathBuf, Vec<u8>>;
+
+/// Enough to notice that a file changed, without reading it.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Stamp(SystemTime, u64);
+
+pub type Stamps = BTreeMap<PathBuf, Stamp>;
+
+/// Products of a run. They are never copied out of the project, so a stale
+/// `.aux` left by another tool cannot leak into a build.
+const PRODUCTS: &[&str] =
+    &["aux", "log", "out", "toc", "lof", "lot", "fls", "fdb_latexmk", "synctex", "blg", "bcf", "nav", "snm", "vrb"];
+
+const IGNORED: &[&str] = &["node_modules", "target", "__pycache__", "venv"];
+
+/// Which LaTeX the document was written for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Dialect {
+    PdfLatex,
+    LuaLatex,
+}
+
+impl Dialect {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::PdfLatex => "pdflatex",
+            Self::LuaLatex => "lualatex",
+        }
+    }
+
+    /// Only documents that use Unicode fonts or Lua need LuaLaTeX.
+    fn of(source: &str) -> Self {
+        const SIGNS: &[&str] =
+            &["{fontspec}", "{unicode-math}", "{luacode}", "{polyglossia}", "\\directlua", "\\setmainfont"];
+        let magic = |l: &str| {
+            let l = l.to_lowercase();
+            l.starts_with('%') && l.contains("!tex") && (l.contains("lualatex") || l.contains("xelatex"))
+        };
+        let lua = source.lines().any(|l| magic(l.trim_start()) || SIGNS.iter().any(|s| uncommented(l).contains(s)));
+        if lua {
+            Self::LuaLatex
+        } else {
+            Self::PdfLatex
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Project {
+    pub root: PathBuf,
+    /// The main file, relative to `root`.
+    pub main: PathBuf,
+}
+
+impl Project {
+    /// Accepts a `.tex` file, or a directory containing exactly one document.
+    pub fn open(path: &Path) -> Result<Self> {
+        let path = path.canonicalize().with_context(|| format!("cannot find {}", path.display()))?;
+        let main = if path.is_dir() { sole_document(&path)? } else { path };
+        Ok(Self {
+            root: main.parent().context("the document has no parent directory")?.to_path_buf(),
+            main: PathBuf::from(main.file_name().context("not a file")?),
+        })
+    }
+
+    pub fn jobname(&self) -> String {
+        self.main.file_stem().unwrap_or_default().to_string_lossy().into_owned()
+    }
+
+    /// Where the finished PDF goes.
+    pub fn pdf(&self) -> PathBuf {
+        self.root.join(self.jobname()).with_extension("pdf")
+    }
+
+    /// Judged from the preamble, including `.tex` files beside it that it names.
+    pub fn dialect(&self, source: &Source) -> Dialect {
+        let mut text = String::from_utf8_lossy(&source.preamble).into_owned();
+        for entry in fs::read_dir(&self.root).into_iter().flatten().flatten() {
+            let path = entry.path();
+            // Not styles: those often support LuaLaTeX without requiring it.
+            let named = path.file_stem().is_some_and(|s| text.contains(&*s.to_string_lossy()));
+            if named && path.extension().is_some_and(|e| e == "tex") {
+                text += &String::from_utf8_lossy(&fs::read(path).unwrap_or_default());
+            }
+        }
+        Dialect::of(&text)
+    }
+
+    /// The main file, split where the preamble ends.
+    pub fn source(&self, overlay: &Overlay) -> Result<Source> {
+        let bytes = match overlay.get(&self.main) {
+            Some(bytes) => bytes.clone(),
+            None => fs::read(self.root.join(&self.main))?,
+        };
+        Ok(Source::split(bytes))
+    }
+
+    pub fn stamps(&self) -> Result<Stamps> {
+        let mut stamps = Stamps::new();
+        let mut pending = vec![PathBuf::new()];
+        while let Some(dir) = pending.pop() {
+            for entry in fs::read_dir(self.root.join(&dir))? {
+                let entry = entry?;
+                let name = entry.file_name();
+                let text = name.to_string_lossy();
+                if text.starts_with('.') || IGNORED.contains(&text.as_ref()) {
+                    continue;
+                }
+                let path = dir.join(&name);
+                let Ok(meta) = fs::metadata(entry.path()) else { continue };
+                if meta.is_dir() {
+                    pending.push(path);
+                } else if !self.is_product(&path) {
+                    stamps.insert(path, Stamp(meta.modified()?, meta.len()));
+                }
+            }
+        }
+        Ok(stamps)
+    }
+
+    fn is_product(&self, path: &Path) -> bool {
+        let extension = path.extension().unwrap_or_default().to_string_lossy();
+        PRODUCTS.contains(&extension.as_ref()) || self.root.join(path) == self.pdf() || path == Path::new(Lock::NAME)
+    }
+
+    /// Copy the project somewhere TeX may write. On APFS, Btrfs and XFS the
+    /// copies are clones and cost next to nothing.
+    pub fn mirror(&self, stamps: &Stamps, dir: &Path) -> Result<()> {
+        for path in stamps.keys() {
+            let target = dir.join(path);
+            if let Some(parent) = target.parent() {
+                fs::create_dir_all(parent)?;
+            }
+            fs::copy(self.root.join(path), target)?;
+        }
+        Ok(())
+    }
+}
+
+fn sole_document(dir: &Path) -> Result<PathBuf> {
+    let mut found = Vec::new();
+    for entry in fs::read_dir(dir)? {
+        let path = entry?.path();
+        if path.extension().is_some_and(|e| e == "tex") {
+            let source = Source::split(fs::read(&path)?);
+            if source.gate < source.lines {
+                found.push(path);
+            }
+        }
+    }
+    found.sort();
+    if let Some(main) = found.iter().find(|p| p.file_stem().is_some_and(|s| s == "main")) {
+        return Ok(main.clone());
+    }
+    match found.len() {
+        0 => bail!("no LaTeX document in {}", dir.display()),
+        1 => Ok(found.remove(0)),
+        _ => {
+            let names: Vec<_> = found.iter().filter_map(|p| p.file_name()).map(|n| n.to_string_lossy()).collect();
+            bail!("several documents here, name one: {}", names.join(", "))
+        }
+    }
+}
+
+/// A main file in two parts: everything before the line that holds
+/// `\begin{document}`, and everything from that line on.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Source {
+    pub preamble: Vec<u8>,
+    pub body: Vec<u8>,
+    /// Lines in the preamble.
+    pub gate: usize,
+    lines: usize,
+}
+
+impl Source {
+    pub fn split(bytes: Vec<u8>) -> Self {
+        let mut offset = 0;
+        let mut gate = 0;
+        for line in bytes.split_inclusive(|&b| b == b'\n') {
+            if begins_document(line) {
+                break;
+            }
+            offset += line.len();
+            gate += 1;
+        }
+        let lines = bytes.split_inclusive(|&b| b == b'\n').count();
+        let body = bytes[offset..].to_vec();
+        let mut preamble = bytes;
+        preamble.truncate(offset);
+        Self { preamble, body, gate, lines }
+    }
+}
+
+fn begins_document(line: &[u8]) -> bool {
+    let line = String::from_utf8_lossy(line);
+    let code = uncommented(&line);
+    code.contains(r"\begin{document}")
+}
+
+/// The part of a line before an unescaped `%`.
+pub fn uncommented(line: &str) -> &str {
+    let mut escaped = false;
+    for (i, c) in line.char_indices() {
+        match c {
+            '%' if !escaped => return &line[..i],
+            '\\' => escaped = !escaped,
+            _ => escaped = false,
+        }
+    }
+    line
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn splits_at_the_real_begin_document() {
+        let text = "\\documentclass{article}\n% \\begin{document}\n\\begin{document}\nHi\n";
+        let source = Source::split(text.into());
+        assert_eq!(source.gate, 2);
+        assert!(source.body.starts_with(b"\\begin{document}\nHi"));
+        assert_eq!([source.preamble, source.body].concat(), text.as_bytes());
+    }
+
+    #[test]
+    fn hears_which_latex_is_meant() {
+        assert_eq!(Dialect::of("\\usepackage{times}\n% \\usepackage{fontspec}"), Dialect::PdfLatex);
+        assert_eq!(Dialect::of("\\usepackage{fontspec}"), Dialect::LuaLatex);
+        assert_eq!(Dialect::of("% !TeX program = lualatex\n"), Dialect::LuaLatex);
+    }
+
+    #[test]
+    fn comments_end_code_but_escaped_percents_do_not() {
+        assert_eq!(uncommented(r"50\% of % this"), r"50\% of ");
+        assert_eq!(uncommented(r"line\\% note"), r"line\\");
+    }
+}

@@ -1,0 +1,297 @@
+//! These need no TeX installation. They download what they use from TeX Live,
+//! or from the mirror that LTX_MIRROR names.
+
+use serde_json::{json, Value};
+use std::fs;
+use std::io::{BufRead, BufReader, Write};
+use std::path::Path;
+use std::process::{Command, Output, Stdio};
+use tempfile::TempDir;
+
+fn ltx(args: &[&str], dir: &Path) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_ltx")).args(args).current_dir(dir).output().unwrap()
+}
+
+fn workspace() -> TempDir {
+    tempfile::Builder::new().prefix("ltx-test-").tempdir().unwrap()
+}
+
+fn project(files: &[(&str, &str)]) -> TempDir {
+    let dir = workspace();
+    for (name, text) in files {
+        let path = dir.path().join(name);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    }
+    dir
+}
+
+fn build(dir: &Path) -> Value {
+    serde_json::from_slice(&ltx(&["--json"], dir).stdout).unwrap()
+}
+
+fn codes(report: &Value) -> Vec<&str> {
+    report["diagnostics"].as_array().unwrap().iter().map(|d| d["code"].as_str().unwrap()).collect()
+}
+
+fn copy(from: &Path, to: &Path) {
+    fs::create_dir_all(to).unwrap();
+    for entry in fs::read_dir(from).unwrap().map(Result::unwrap) {
+        let target = to.join(entry.file_name());
+        if entry.file_type().unwrap().is_dir() {
+            copy(&entry.path(), &target);
+        } else {
+            fs::copy(entry.path(), target).unwrap();
+        }
+    }
+}
+
+fn paper() -> TempDir {
+    let dir = workspace();
+    copy(&Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/paper"), dir.path());
+    dir
+}
+
+/// Every stream in a PDF, in order.
+fn streams(pdf: &[u8]) -> Vec<&[u8]> {
+    let find = |from: usize, what: &[u8]| pdf[from..].windows(what.len()).position(|w| w == what).map(|i| from + i);
+    let mut found = Vec::new();
+    let mut at = 0;
+    while let Some(start) = find(at, b"stream\n") {
+        let end = find(start, b"endstream").unwrap();
+        found.push(&pdf[start + 7..end]);
+        at = end + 9;
+    }
+    found
+}
+
+/// Two-sided documents and line numbers in the margin must not read as overflow.
+#[test]
+fn margins_are_not_overflow() {
+    let body = "\\begin{equation}a=b\\end{equation}\n\\newpage\n".repeat(3);
+    let dir = project(&[(
+        "main.tex",
+        &format!("\\documentclass[twoside]{{article}}\n\\usepackage{{lineno}}\\linenumbers\n\\evensidemargin=0pt \\oddsidemargin=70pt\n\\begin{{document}}\n{body}\\end{{document}}\n"),
+    )]);
+    assert_eq!(codes(&build(dir.path())), [""; 0]);
+}
+
+/// The promise the whole design rests on: looking at a document does not
+/// change it. Every drawing operator must be identical with and without us.
+#[test]
+fn the_probe_never_disturbs_the_layout() {
+    let body = r"\begin{document}
+\section{One}\label{a} See~\ref{a}, \ref{f} and \ref{t}. Some text that is long enough to wrap onto a
+second line, with difficult words like supercalifragilistic and official affluence, and $a^2+b^2$.
+\begin{figure}[t]\centering\fbox{A picture}\caption{A caption with $x$}\label{f}\end{figure}
+\begin{equation} E = mc^2 \end{equation}
+\begin{itemize}\item One\item Two\end{itemize}
+\section*{Unnumbered}
+\begin{table}\caption{Before}\label{t}\begin{tabular}{ll}a&b\\c&d\end{tabular}\end{table}
+\begin{center}Centred\end{center}\subsection{Deeper} More text\footnote{A note.} here.\par\addvspace{12pt}
+\tableofcontents\listoffigures
+\end{document}
+";
+    for preamble in [
+        r"\documentclass{article}",
+        r"\documentclass[twocolumn]{article}\usepackage{amsmath,microtype,hyperref,cleveref}",
+        r"\documentclass{IEEEtran}\usepackage{caption}",
+        r"\documentclass{book}\usepackage{fontspec}",
+        r"\documentclass{scrartcl}",
+    ] {
+        let source = format!("{preamble}\n\\pdfvariable compresslevel=0 \\pdfvariable objcompresslevel=0\n{body}");
+        let pages = |blindfold: bool| {
+            let dir = project(&[("main.tex", &source)]);
+            let mut command = Command::new(env!("CARGO_BIN_EXE_ltx"));
+            if blindfold {
+                command.env("LTX_BLINDFOLD", "1");
+            }
+            let output = command.arg(dir.path()).output().unwrap();
+            fs::read(dir.path().join("main.pdf")).unwrap_or_else(|_| panic!("{preamble}: {output:?}"))
+        };
+        let (seen, unseen) = (pages(false), pages(true));
+        assert!(streams(&seen).len() > 2);
+        assert!(streams(&seen) == streams(&unseen), "{preamble}: the page streams differ");
+    }
+}
+
+#[test]
+fn leaves_only_the_pdf_and_the_lock() {
+    let dir = project(&[("main.tex", "\\documentclass{article}\n\\begin{document}\nHi\n\\end{document}\n")]);
+    assert!(ltx(&["."], dir.path()).status.success());
+    let mut names: Vec<_> = fs::read_dir(dir.path()).unwrap().map(|e| e.unwrap().file_name()).collect();
+    names.sort();
+    assert_eq!(names, ["ltx.lock", "main.pdf", "main.tex"]);
+}
+
+#[test]
+fn explains_what_is_wrong() {
+    let source = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/broken/main.tex")).unwrap();
+    let dir = project(&[("main.tex", &source)]);
+    let report = build(dir.path());
+    assert_eq!(report["ok"], false);
+    assert_eq!(
+        codes(&report),
+        [
+            "undefined-command",
+            "undefined-command",
+            "math-outside-math",
+            "undefined-command",
+            "undefined-command",
+            "undefined-reference",
+            "undefined-citation",
+            "overfull-line",
+        ]
+    );
+    let first = &report["diagnostics"][0];
+    assert_eq!(first["at"]["line"], 9);
+    assert_eq!(first["trace"], json!(["\\loss"]));
+    assert_eq!(first["help"], json!(["did you mean `\\norm`?"]));
+}
+
+#[test]
+fn reports_even_when_tex_gives_up() {
+    // A missing file and a fatal error must still produce a report.
+    let dir = project(&[(
+        "main.tex",
+        "\\documentclass{article}\n\\usepackage{no-such-package}\n\\begin{document}\nHi\n\\end{document}\n",
+    )]);
+    let report = build(dir.path());
+    assert_eq!(report["ok"], false);
+    assert!(codes(&report).contains(&"missing-package"), "{report}");
+}
+
+#[test]
+fn measures_a_paper_against_its_limit() {
+    let dir = paper();
+    let over: Value = serde_json::from_slice(&ltx(&["look", "--limit", "1", "--json"], dir.path()).stdout).unwrap();
+    let under: Value = serde_json::from_slice(&ltx(&["look", "--limit", "2", "--json"], dir.path()).stdout).unwrap();
+    assert!(over["over"].as_i64().unwrap() > 0);
+    assert!(under["over"].as_i64().unwrap() < 0);
+    assert!(over["cuts"].as_array().unwrap().iter().any(|c| c["tail"] == "his."));
+}
+
+struct Agent {
+    child: std::process::Child,
+    replies: BufReader<std::process::ChildStdout>,
+    id: u64,
+}
+
+impl Agent {
+    fn connect() -> Self {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_ltx"))
+            .args(["mcp", "--warm", "1"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let replies = BufReader::new(child.stdout.take().unwrap());
+        Self { child, replies, id: 0 }
+    }
+
+    fn ask(&mut self, method: &str, params: Value) -> Value {
+        self.id += 1;
+        let message = json!({ "jsonrpc": "2.0", "id": self.id, "method": method, "params": params });
+        writeln!(self.child.stdin.as_mut().unwrap(), "{message}").unwrap();
+        let mut line = String::new();
+        self.replies.read_line(&mut line).unwrap();
+        let reply: Value = serde_json::from_str(&line).unwrap();
+        assert_eq!(reply["id"], self.id);
+        reply["result"].clone()
+    }
+
+    fn call(&mut self, tool: &str, arguments: Value) -> Value {
+        let result = self.ask("tools/call", json!({ "name": tool, "arguments": arguments }));
+        let text = result["content"][0]["text"].as_str().unwrap();
+        assert_eq!(result["isError"], false, "{text}");
+        serde_json::from_str(text).unwrap()
+    }
+}
+
+impl Drop for Agent {
+    fn drop(&mut self) {
+        drop(self.child.stdin.take());
+        self.child.wait().unwrap();
+    }
+}
+
+#[test]
+fn an_agent_can_try_edits_and_then_make_them() {
+    let dir = paper();
+    let path = dir.path().to_str().unwrap();
+    let results = dir.path().join("sections/results.tex");
+    let before = fs::read_to_string(&results).unwrap();
+
+    let mut agent = Agent::connect();
+    let hello = agent.ask("initialize", json!({ "protocolVersion": "2025-06-18", "capabilities": {} }));
+    assert_eq!(hello["protocolVersion"], "2025-06-18");
+    assert_eq!(agent.ask("tools/list", json!({}))["tools"].as_array().unwrap().len(), 5);
+    assert_eq!(agent.call("build", json!({ "path": path }))["ok"], true);
+
+    let edit = |old: &str, new: &str| json!([{ "file": "sections/results.tex", "old": old, "new": new }]);
+    let trials = agent.call(
+        "try",
+        json!({ "path": path, "variants": [
+            { "name": "shorten", "edits": edit("as part of his.", "in his.") },
+            { "name": "break", "edits": edit("The pattern", "The \\nonsense{pattern}") },
+            { "name": "miss", "edits": edit("not in the file", "") },
+            { "name": "same", "edits": edit("The pattern", "The pattern") },
+        ]}),
+    );
+    let trials = trials["trials"].as_array().unwrap();
+    assert_eq!((&trials[0]["ok"], &trials[0]["lines"]), (&json!(true), &json!(-1)));
+    assert_eq!(trials[1]["ok"], false);
+    assert!(trials[2]["error"].as_str().unwrap().contains("does not occur"));
+    assert_eq!(trials[3], json!({ "name": "same", "ok": true, "pages": 2, "lines": 0 }));
+    assert_eq!(fs::read_to_string(&results).unwrap(), before, "a trial must not write");
+
+    // An edit on disk reaches an engine that parked before it was made.
+    fs::write(&results, before.replace("The pattern is", "The \\nonsense pattern is")).unwrap();
+    let broken = agent.call("build", json!({ "path": path }));
+    assert_eq!(broken["diagnostics"][0]["at"]["file"], "sections/results.tex");
+}
+
+/// A document written for pdfLaTeX must keep pdfLaTeX's lines. Checked where
+/// pdfLaTeX and pdftotext happen to be installed.
+#[test]
+fn pdflatex_agrees() {
+    let dir = paper();
+    let theirs = workspace();
+    copy(dir.path(), theirs.path());
+    for program in ["pdflatex", "bibtex", "pdflatex", "pdflatex"] {
+        let args: &[&str] = if program == "bibtex" { &["main"] } else { &["--interaction=nonstopmode", "main"] };
+        if Command::new(program).args(args).current_dir(theirs.path()).output().is_err() {
+            return;
+        }
+    }
+    ltx(&["."], dir.path());
+    let text = |dir: &Path| {
+        let output = Command::new("pdftotext").args(["-layout", "main.pdf", "-"]).current_dir(dir).output().ok()?;
+        let text = String::from_utf8(output.stdout).unwrap();
+        Some(text.lines().map(|l| l.split_whitespace().collect::<Vec<_>>().join(" ")).collect::<Vec<_>>())
+    };
+    if let (Some(ours), Some(theirs)) = (text(dir.path()), text(theirs.path())) {
+        assert_eq!(ours, theirs);
+    }
+}
+
+/// The lock names what the document uses, and building again does not touch it.
+#[test]
+fn the_lock_is_stable() {
+    let dir = paper();
+    ltx(&["."], dir.path());
+    let lock = fs::read_to_string(dir.path().join("ltx.lock")).unwrap();
+    for package in ["booktabs", "natbib", "pgf"] {
+        assert!(lock.contains(&format!("\"{package}\"")), "{lock}");
+    }
+    ltx(&["."], dir.path());
+    assert_eq!(fs::read_to_string(dir.path().join("ltx.lock")).unwrap(), lock);
+    assert!(ltx(&["sync"], dir.path()).status.success());
+
+    // A lock made from another TeX Live is refused, not quietly rewritten.
+    let index = lock.lines().find(|l| l.starts_with("index")).unwrap();
+    fs::write(dir.path().join("ltx.lock"), lock.replace(index, "index = \"0000\"")).unwrap();
+    let refused = ltx(&["."], dir.path());
+    assert_eq!(refused.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("not the one in ltx.lock"));
+}

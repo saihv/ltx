@@ -1,0 +1,30 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[letterpaper,margin=0.9in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,graphicx,microtype,tikz}
+\usepackage[numbers]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cleveref}
+\newtheorem{lemma}{Lemma}
+
+\title{Badness, Demerits and the Price of a Line}
+\author{A. Typesetter \and B. Compositor}
+\date{}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+Paragraph breaking is usually presented as a solved problem. We revisit it from
+the point of view of an author with a page limit, for whom the interesting
+quantity is not the quality of a break but its price: how many words must go
+before a line does. We show that the answer is available from the finished page
+at no extra cost, and that it is small far more often than authors expect.
+\end{abstract}
+
+\input{sections/introduction}
+\input{sections/method}
+\input{sections/results}
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+\end{document}

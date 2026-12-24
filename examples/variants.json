@@ -1,0 +1,10 @@
+[
+  { "name": "smaller table", "edits": [
+    { "file": "sections/results.tex", "old": "\\label{tab:price}\n", "new": "\\label{tab:price}\\small\n" }] },
+  { "name": "tighter columns", "edits": [
+    { "file": "sections/results.tex", "old": "\\label{tab:price}\n", "new": "\\label{tab:price}\\setlength{\\tabcolsep}{3pt}\n" }] },
+  { "name": "shorter ending", "edits": [
+    { "file": "sections/results.tex", "old": "as part of his.", "new": "in his." }] },
+  { "name": "bolder claim", "edits": [
+    { "file": "sections/results.tex", "old": "The pattern is", "new": "The \\textbg{pattern} is" }] }
+]

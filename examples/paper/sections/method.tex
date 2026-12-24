@@ -1,0 +1,47 @@
+\section{The price of a line}\label{sec:method}
+
+Let a paragraph have natural width $W$ and be set in lines of measure $m$. Write
+$r$ for the width of its final line, so that $0 < r \le m$. We call $r$ the
+\emph{runt} of the paragraph.
+
+\begin{equation}\label{eq:price}
+  p(\rho) = \max\Bigl(0,\; r - \rho \sum_{i=1}^{n-1} s_i \Bigr),
+\end{equation}
+where $s_i$ is the shrinkability of line $i$ and $\rho \in [0,1]$ is the
+fraction of it that the author is prepared to spend. When $\rho = 0$ the price
+is the runt itself. Typical text faces give about one third of an interword
+space as shrink, and there are eight to twelve such spaces in a line of a
+two-column paper.
+
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}[x=1mm,y=1mm]
+    \foreach \i in {1,...,4} \fill[black!18] (0,-5*\i) rectangle (68,-5*\i+2.4);
+    \fill[red!60] (0,-25) rectangle (11,-22.6);
+    \draw[->,thick] (13,-23.8) .. controls (30,-24) and (40,-24) .. (52,-20.8);
+  \end{tikzpicture}
+  \caption{A runt, in red, and the lines that could absorb it.}
+  \label{fig:runt}
+\end{figure}
+
+\Cref{fig:runt} shows the quantity. The shaded region is what the author must
+delete, and the arrows show where the remainder goes. Nothing about the
+construction depends on hyphenation, though hyphenation makes the available
+shrink easier to spend.
+
+\begin{lemma}\label{lem:exact}
+If no line of the paragraph contains a forced break, then deleting $p(\rho)$ of
+text from any line but the last removes the last line.
+\end{lemma}
+\begin{proof}
+Deleting text from line $i$ moves the start of every later line back by the same
+amount, up to the shrink spent on the way. The total moved past the final break
+is at least $r$, and the final line is therefore empty.
+\end{proof}
+
+\subsection{Reading prices from the page}
+
+The quantities in \cref{eq:price} are all known to the engine at the moment it
+ships a page. Recovering them from a log is not possible, since the log records
+only the lines that failed. Recovering them from a PDF is possible but lossy,
+since a PDF does not say which glyphs came from which paragraph.

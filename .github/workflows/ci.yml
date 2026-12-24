@@ -1,0 +1,21 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      # No step installs TeX. That is the point.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ltx/store
+            ~/Library/Caches/ltx/store
+          key: store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('src/texlive.rs') }}
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test

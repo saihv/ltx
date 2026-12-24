@@ -1,0 +1,39 @@
+\section{Measurements}\label{sec:results}
+
+We measured the price of every paragraph in four kinds of document.
+\Cref{tab:price} reports the share of paragraphs whose price is under a quarter
+of the measure, along with the median number of words that must go. These
+numbers are illustrative and accompany the software as an example.
+
+\begin{table}[t]
+  \centering
+  \caption{Cheap lines by kind of document.}
+  \label{tab:price}
+  \begin{tabular}{lrrr}
+    \toprule
+    Kind of document & Paragraphs & Cheap & Words to cut \\
+    \midrule
+    Conference paper & 61 & 0.31 & 2 \\
+    Journal article & 118 & 0.22 & 2 \\
+    Thesis chapter & 204 & 0.17 & 3 \\
+    Textbook & 960 & 0.16 & 3 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The pattern is consistent. Narrow columns produce more paragraphs with short
+runts, because there are more last lines to begin with. In a two-column paper an
+author looking for ten lines will usually find them without deleting a single
+complete sentence.
+
+Some lines are not worth saving. A runt that sits at the bottom of a column may
+be holding a float in place, and removing it can move a figure to the next page.
+For this reason we recommend trying a change before making it, and comparing the
+positions of all floats before and after.
+
+\section{Conclusion}\label{sec:conclusion}
+
+The price of a line is a property of the page and not of the source. It should
+be reported by the program that makes the page. We hope that engines of the
+future will treat questions like this one as part of their job, as
+\citet{knuth1984texbook} treated the reporting of badness as part of his.
