@@ -2,6 +2,7 @@ mod budget;
 mod digest;
 mod engine;
 mod explain;
+mod figures;
 mod mcp;
 mod press;
 mod project;

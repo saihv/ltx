@@ -8,7 +8,7 @@ ltx paper.tex
 
 You get `paper.pdf`. There is nothing to install first, nothing to configure and
 nothing to choose. If your paper needs a package, a font or a language, it
-arrives. If something is wrong, you are told what, where and how to fix it.
+arrives. EPS figures just work. If something is wrong, you are told what, where and how to fix it.
 
 ![A broken document, explained](docs/build.svg)
 
@@ -87,6 +87,11 @@ two, `ltx` says so. Documents that use OpenType fonts or Lua stay with LuaTeX.
 
 **Builds wait for you.** `--watch` and `mcp` keep engines that have already read
 your preamble and are parked at `\begin{document}`.
+
+**Figures are drawn first.** Neither engine reads EPS, so
+[`figures.rs`](src/figures.rs) turns it into PDF with
+[stet](https://github.com/AndyCappDev/stet), a PostScript interpreter built into
+`ltx`. There is no Ghostscript to install.
 
 **Looking changes nothing.** [`look.lua`](src/look.lua) hooks TeX's error handler
 and reads finished pages. The tests compare raw page streams with and without it,

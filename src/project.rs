@@ -1,6 +1,7 @@
 //! What we are typesetting: a main file, the files around it, and edits that
 //! have not been written to disk.
 
+use crate::figures::{convert, converted_name};
 use crate::texlive::{canonical, Lock};
 use anyhow::{bail, Context, Result};
 use std::collections::BTreeMap;
@@ -143,7 +144,18 @@ impl Project {
             if let Some(parent) = target.parent() {
                 fs::create_dir_all(parent)?;
             }
-            fs::copy(self.root.join(path), target)?;
+            fs::copy(self.root.join(path), &target)?;
+            self.draw(path, dir)?;
+        }
+        Ok(())
+    }
+
+    /// Put the converted form of a figure beside it, unless the author has.
+    pub fn draw(&self, path: &Path, dir: &Path) -> Result<()> {
+        let Some(name) = converted_name(path).filter(|name| !self.root.join(name).exists()) else { return Ok(()) };
+        // If this fails LaTeX will miss the file, and the error will say where.
+        if let Ok(pdf) = convert(&fs::read(dir.join(path))?) {
+            fs::write(dir.join(name), pdf)?;
         }
         Ok(())
     }

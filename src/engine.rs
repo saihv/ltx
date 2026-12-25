@@ -22,11 +22,14 @@ use tempfile::TempDir;
 const RESOLVE: &str = include_str!("resolve.lua");
 const LOOK: &str = include_str!("look.lua");
 
-/// What little of TeX's own configuration still matters.
+/// What little of TeX's own configuration still matters. Documents may run the
+/// programs on a list, and the list is empty. That is stricter than it looks, and
+/// kinder than "none": LaTeX then still uses figures that were converted for it.
 const TEXMF_CNF: &str = "\
 openout_any = p
 openin_any = a
-shell_escape = f
+shell_escape = p
+shell_escape_commands = ,
 max_print_line = 10000
 error_line = 254
 half_error_line = 127
@@ -108,7 +111,7 @@ impl Kit {
         let mut command = self.command(&self.luatex, dir);
         command
             .arg(format!("--lua={}", slashed(&self.config.join("resolve.lua"))))
-            .args(["--interaction=nonstopmode", "--no-shell-escape"])
+            .args(["--interaction=nonstopmode", "--shell-restricted"])
             .stdin(Stdio::piped())
             .stdout(Stdio::piped());
         command
@@ -337,6 +340,7 @@ impl Engine {
             for (path, stamp) in now {
                 if self.stamps.get(path) != Some(stamp) && !overlay.contains_key(path) {
                     place(dir, path, &fs::read(project.root.join(path))?)?;
+                    project.draw(path, dir)?;
                 }
             }
             for (path, bytes) in overlay.iter().chain(memory) {

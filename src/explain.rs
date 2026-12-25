@@ -142,6 +142,20 @@ pub fn error(said: &str, context: &str, command: Option<String>, similar: Vec<St
     } else if said.contains("ended by \\end{") {
         ("mismatched-environment", said.trim_start_matches("LaTeX Error: ").to_string())
     } else if said.contains("not found") && said.contains("File `") {
+        if let Some((stem, _)) = quoted.split_once("-eps-converted-to") {
+            help.push("the file is damaged, or is not really EPS; export it again, or as PDF".into());
+            locate(&mut at, Some(stem), context);
+            let message = format!("cannot draw `{stem}.eps`");
+            return Diagnostic {
+                severity: Severity::Error,
+                code: "bad-figure",
+                message,
+                at: Some(at),
+                trace,
+                help,
+                seen: None,
+            };
+        }
         let package = quoted.strip_suffix(".sty").or(quoted.strip_suffix(".cls"));
         help.push(match package {
             Some(_) => "nobody publishes it; put the file beside your document".into(),

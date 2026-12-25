@@ -90,7 +90,8 @@ impl Press {
         const LIMITS: &str = "\
 openout_any = p
 openin_any = a
-shell_escape = f
+shell_escape = p
+shell_escape_commands = ,
 max_print_line = 10000
 main_memory = 12000000
 extra_mem_bot = 4000000
@@ -119,7 +120,7 @@ expand_depth = 10000
         let mut command = Command::new(&self.pdftex);
         command
             .current_dir(dir)
-            .args(["-interaction=nonstopmode", "-no-shell-escape", "-progname=pdflatex"])
+            .args(["-interaction=nonstopmode", "-shell-restricted", "-progname=pdflatex"])
             .env("TEXMFCNF", slashed(&self.home))
             .env("KPATHSEA_DEBUG", "32") // say what you look for
             .env("MKTEXPK", "0")

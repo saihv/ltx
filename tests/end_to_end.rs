@@ -96,6 +96,56 @@ fn explains_errors_only_the_final_pdf_has() {
     );
 }
 
+const BOX: &str =
+    "%!PS-Adobe-2.0\n%%BoundingBox: 100 200 250 300\n1 0 0 setrgbcolor 100 200 150 100 rectfill\nshowpage\n";
+
+/// EPS figures need no converter, are cropped, and may be named either way.
+#[test]
+fn draws_eps_figures() {
+    let dir = project(&[
+        ("figs/box.eps", BOX),
+        ("main.tex", "\\documentclass{article}\n\\usepackage{graphicx}\n\\begin{document}\n\\begin{figure}\\includegraphics{figs/box.eps}\\end{figure}\n\\begin{figure}\\includegraphics{figs/box}\\end{figure}\nText.\n\\end{document}\n"),
+    ]);
+    let report = build(dir.path());
+    assert_eq!(codes(&report), [""; 0], "{report}");
+    for figure in report["elements"].as_array().unwrap() {
+        let size = (&figure["rects"][0]["width"], &figure["rects"][0]["height"]);
+        assert_eq!((size.0.as_f64().unwrap().round(), size.1.as_f64().unwrap().round()), (150.0, 100.0), "{figure}");
+    }
+
+    fs::write(dir.path().join("figs/box.eps"), "this is not PostScript").unwrap();
+    let report = build(dir.path());
+    assert_eq!((&report["ok"], codes(&report)[0]), (&json!(false), "bad-figure"), "{report}");
+}
+
+/// LaTeX believes it may run some programs. It may not.
+#[test]
+fn documents_cannot_run_programs() {
+    let ran = |dir: &Path| dir.join("ran").exists();
+    let target = tempfile::Builder::new().prefix("ltx-test-").tempdir().unwrap();
+    let mark = target.path().join("ran").display().to_string().replace('\\', "/");
+    let shell = if cfg!(windows) { "cmd /c echo x >" } else { "touch" };
+    let attempts = format!(
+        r"\directlua{{
+            pcall(os.execute, '{shell} {mark}')
+            pcall(io.popen, '{shell} {mark}')
+            pcall(os.spawn, {{'touch', '{mark}'}})
+            pcall(os.exec, {{'touch', '{mark}'}})
+            local ok, ffi = pcall(require, 'ffi')
+            if ok and type(ffi) == 'table' and ffi.cdef then io.open('{mark}', 'w'):close() end
+        }}"
+    );
+    let lua = project(&[(
+        "main.tex",
+        &format!("\\documentclass{{article}}\n\\begin{{document}}\nHi\n{attempts}\n\\end{{document}}\n"),
+    )]);
+    let tex = project(&[("main.tex", &format!("\\documentclass{{article}}\n\\begin{{document}}\nHi\n\\immediate\\write18{{{shell} {mark}}}\\input{{|\"{shell} {mark}\"}}\n\\end{{document}}\n"))]);
+    for dir in [lua, tex] {
+        ltx(&["."], dir.path());
+        assert!(!ran(target.path()), "a document ran a program");
+    }
+}
+
 /// Languages arrive like packages do.
 #[test]
 fn hyphenates_other_languages() {

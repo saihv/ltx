@@ -221,7 +221,7 @@ local HLIST, VLIST = node.id("hlist"), node.id("vlist")
 local GLYPH, GLUE, KERN = node.id("glyph"), node.id("glue"), node.id("kern")
 local RULE, DISC, MATH = node.id("rule"), node.id("disc"), node.id("math")
 local MARGIN = node.id("margin_kern")
-local LINE, PARFILL = 1, 15
+local LINE, PARFILL, IMAGE = 1, 15, 2
 local SHRINKING = 2
 local PT = 65536 * 72.27 / 72 -- scaled points per PDF point
 
@@ -273,8 +273,8 @@ local page -- the page being read
 -- of a review copy. They belong to no element and no line of text.
 local overlaid = 0
 
-local function touch(id, x0, y0, x1, y1)
-  while id and overlaid == 0 do
+local function touch(id, x0, y0, x1, y1, solid)
+  while id and (solid or overlaid == 0) do
     local b = page.extent[id]
     if not b then
       page.extent[id] = { x0, y0, x1, y1 }
@@ -342,7 +342,8 @@ local function glyphs(n, x, baseline, box, line)
     elseif kind == RULE then
       local w, h, dp = d.getwhd(n)
       if h > -1073741824 and dp > -1073741824 then
-        touch(attribute(n, element), x, baseline - h, x + w, baseline + dp)
+        -- LaTeX puts images in boxes of no width too, but they do claim space.
+        touch(attribute(n, element), x, baseline - h, x + w, baseline + dp, subtype(n) == IMAGE)
       end
       x = x + w
     elseif kind == DISC then
