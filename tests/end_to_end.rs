@@ -65,6 +65,52 @@ fn streams(pdf: &[u8]) -> Vec<&[u8]> {
     found
 }
 
+/// Nobody should have to know which engine a document needs.
+#[test]
+fn picks_the_engine() {
+    let old = project(&[(
+        "main.tex",
+        "\\documentclass{article}\n\\begin{document}\nHi \\number\\pdftexversion\n\\end{document}\n",
+    )]);
+    let new = project(&[("main.tex", "\\documentclass{article}\n\\usepackage{fontspec}\n\\begin{document}\nHi \\directlua{tex.print(1)}\n\\end{document}\n")]);
+    for dir in [old, new] {
+        let report = build(dir.path());
+        assert_eq!((&report["ok"], &report["pages"]), (&json!(true), &json!(1)), "{report}");
+    }
+}
+
+/// What only the final PDF trips over is still explained and located.
+#[test]
+fn explains_errors_only_the_final_pdf_has() {
+    let dir = project(&[
+        ("main.tex", "\\documentclass{article}\n\\begin{document}\n\\input{one}\n\\end{document}\n"),
+        ("one.tex", "Fine.\n\nFor all: \u{2200}x.\n"),
+    ]);
+    let report = build(dir.path());
+    assert_eq!(report["ok"], false);
+    let first = &report["diagnostics"][0];
+    assert_eq!(
+        (&first["code"], &first["at"]["file"], &first["at"]["line"]),
+        (&json!("unknown-character"), &json!("one.tex"), &json!(3)),
+        "{first}"
+    );
+}
+
+/// Languages arrive like packages do.
+#[test]
+fn hyphenates_other_languages() {
+    let body =
+        "L'internationalisation progressive des logiciels complique vraisemblablement cette probl\u{e9}matique. "
+            .repeat(6);
+    let dir = project(&[(
+        "main.tex",
+        &format!("\\documentclass[twocolumn]{{article}}\n\\usepackage[T1]{{fontenc}}\n\\usepackage[french]{{babel}}\n\\begin{{document}}\n{body}\n\\end{{document}}\n"),
+    )]);
+    let report = build(dir.path());
+    assert_eq!(codes(&report), [""; 0], "{report}");
+    assert!(report["lines"].as_array().unwrap().iter().any(|l| l["text"].as_str().unwrap().ends_with('-')));
+}
+
 /// Two-sided documents and line numbers in the margin must not read as overflow.
 #[test]
 fn margins_are_not_overflow() {
@@ -106,7 +152,7 @@ second line, with difficult words like supercalifragilistic and official affluen
             if blindfold {
                 command.env("LTX_BLINDFOLD", "1");
             }
-            let output = command.arg(dir.path()).output().unwrap();
+            let output = command.arg("--draft").arg(dir.path()).output().unwrap();
             fs::read(dir.path().join("main.pdf")).unwrap_or_else(|_| panic!("{preamble}: {output:?}"))
         };
         let (seen, unseen) = (pages(false), pages(true));
@@ -312,5 +358,5 @@ fn the_lock_is_stable() {
     fs::write(dir.path().join("ltx.lock"), lock.replace(index, "index = \"0000\"")).unwrap();
     let refused = ltx(&["."], dir.path());
     assert_eq!(refused.status.code(), Some(2));
-    assert!(String::from_utf8_lossy(&refused.stderr).contains("not the one in ltx.lock"));
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("not the ones in ltx.lock"));
 }

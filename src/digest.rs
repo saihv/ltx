@@ -240,7 +240,7 @@ pub fn digest(run: &Run, jobname: &str) -> Report {
         report.diagnostics.push(Diagnostic {
             severity: Severity::Error,
             code: "timeout",
-            message: "TeX was still running at the time limit and was stopped".into(),
+            message: "typesetting was still running at the time limit and was stopped".into(),
             at: None,
             trace: vec![],
             help: vec!["look for a macro that expands to itself, or a loop with no exit".into()],

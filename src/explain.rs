@@ -144,7 +144,7 @@ pub fn error(said: &str, context: &str, command: Option<String>, similar: Vec<St
     } else if said.contains("not found") && said.contains("File `") {
         let package = quoted.strip_suffix(".sty").or(quoted.strip_suffix(".cls"));
         help.push(match package {
-            Some(_) => "it is not in TeX Live; put the file beside your document".into(),
+            Some(_) => "nobody publishes it; put the file beside your document".into(),
             None => "paths are relative to the main file".into(),
         });
         (if package.is_some() { "missing-package" } else { "missing-file" }, format!("cannot find `{quoted}`"))
@@ -164,6 +164,11 @@ pub fn error(said: &str, context: &str, command: Option<String>, similar: Vec<St
         ("unbalanced-brace", "a } here closes nothing".into())
     } else if said.starts_with("Missing } inserted") || said.starts_with("Missing { inserted") {
         ("unbalanced-brace", said.clone())
+    } else if let Some(c) = said.split("Unicode character ").nth(1).and_then(|s| s.split(' ').next()) {
+        help.push(format!(
+            "write it as a command, or give it one with \\DeclareUnicodeCharacter; {c} is not in the usual fonts"
+        ));
+        ("unknown-character", format!("no way to print `{c}`"))
     } else if said.starts_with("Misplaced alignment tab") {
         help.push("write a literal ampersand as \\&".into());
         ("misplaced-ampersand", "& outside a table or alignment".into())
@@ -192,7 +197,9 @@ pub fn error(said: &str, context: &str, command: Option<String>, similar: Vec<St
 
     let needle = match (&command, code) {
         (Some(name), _) => Some(format!("\\{name}")),
-        (_, "undefined-environment" | "missing-file") => message.split('`').nth(1).map(String::from),
+        (_, "undefined-environment" | "missing-file" | "unknown-character") => {
+            message.split('`').nth(1).map(String::from)
+        }
         (_, "missing-package") => message.split(['`', '.']).nth(1).map(String::from),
         _ => None,
     };
@@ -218,7 +225,7 @@ pub fn no_pdf(farewell: &[String]) -> Diagnostic {
     Diagnostic {
         severity: Severity::Error,
         code: "no-pdf",
-        message: format!("TeX stopped before the PDF was finished: {reason}"),
+        message: format!("typesetting stopped before the PDF was finished: {reason}"),
         at: None,
         trace: vec![],
         help: vec![],

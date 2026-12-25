@@ -8,9 +8,9 @@ use anyhow::{anyhow, bail, Context, Result};
 use liblzma::read::XzDecoder;
 use sha2::{Digest, Sha512};
 use std::collections::{BTreeSet, HashMap};
-use std::fmt::Write;
+use std::fmt::Write as _;
 use std::fs;
-use std::io::Read;
+use std::io::{IsTerminal, Read, Write as _};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::thread;
@@ -65,7 +65,7 @@ impl TexLive {
         if !home.join("index").exists() {
             fs::create_dir_all(&home)?;
             let packed = download(&http, &mirror, "tlpkg/texlive.tlpdb.xz", 64 << 20)
-                .with_context(|| format!("cannot get TeX Live {edition}"))?;
+                .context("cannot reach the package archive; are you online?")?;
             let mut database = String::new();
             XzDecoder::new(&packed[..]).read_to_string(&mut database)?;
             write_whole(&home.join("languages.lua"), languages(&database).as_bytes())?;
@@ -85,8 +85,7 @@ impl TexLive {
 
     /// Find a file anywhere in TeX Live.
     pub fn resolve(self: &Arc<Self>, name: &str) -> Result<Option<Answer>> {
-        // TeX Live writes these two at install time, from what is installed.
-        // Here everything is, so they list every language.
+        // TeX Live writes these at install time, from what is installed.
         if let "language.dat" | "language.def" | "language.dat.lua" = name {
             return self.language_file(name).map(Some);
         }
@@ -100,10 +99,61 @@ impl TexLive {
         }
         let path = self.ensure(i)?.join(inside);
         let mut maps = package.maps.clone();
-        if let Some((_, outlines)) = OUTLINES.iter().find(|(metrics, _)| *metrics == package.name) {
-            maps.extend(self.index.package(outlines).into_iter().flat_map(|i| self.index.packages[i].maps.clone()));
+        for outlines in Self::outlines(&package.name) {
+            maps.extend(self.maps(outlines));
         }
         Ok(Some(Answer { path, package: package.name.clone(), maps }))
+    }
+
+    /// The package that draws the fonts this one measures, if it is another.
+    pub fn outlines(package: &str) -> impl Iterator<Item = &'static str> + '_ {
+        OUTLINES.iter().filter(move |(metrics, _)| *metrics == package).map(|(_, outlines)| *outlines)
+    }
+
+    /// The font maps a package brings.
+    pub fn maps(&self, package: &str) -> Vec<String> {
+        self.index.package(package).map(|i| self.index.packages[i].maps.clone()).unwrap_or_default()
+    }
+
+    /// A language by any of its names: its own name, and its entry for
+    /// `language.dat`.
+    pub fn language(&self, name: &str) -> Option<(String, String)> {
+        let list = fs::read_to_string(self.home().join("languages.lua")).ok()?;
+        let quoted = format!("'{name}'");
+        let line = list.lines().find(|line| {
+            let (head, rest) = line.split_once(" = {").unwrap_or_default();
+            let synonyms = rest.split("synonyms = {").nth(1).and_then(|s| s.split('}').next()).unwrap_or_default();
+            head.contains(&quoted) || synonyms.contains(&quoted)
+        })?;
+        language_entry(line)
+    }
+
+    /// The package that holds a file.
+    pub fn owner(&self, name: &str) -> Option<String> {
+        self.index.find(name).map(|(i, _)| self.index.packages[i].name.clone())
+    }
+
+    /// The files of a package that its names lead to, leaving out those that
+    /// another package provides first.
+    pub fn files(&self, package: &str) -> Result<Vec<(String, PathBuf)>> {
+        let Some(wanted) = self.index.package(package) else { return Ok(vec![]) };
+        let root = self.ensure(wanted)?;
+        let mut files = Vec::new();
+        let mut pending = vec![root.clone()];
+        while let Some(dir) = pending.pop() {
+            for entry in fs::read_dir(dir)? {
+                let path = entry?.path();
+                if path.is_dir() {
+                    pending.push(path);
+                    continue;
+                }
+                let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+                if self.index.find(&name).is_some_and(|(i, inside)| i == wanted && root.join(inside) == path) {
+                    files.push((name, path));
+                }
+            }
+        }
+        Ok(files)
     }
 
     /// The path of a program built for this machine.
@@ -112,7 +162,7 @@ impl TexLive {
         let i = self
             .index
             .package(&format!("{name}.{arch}"))
-            .with_context(|| format!("TeX Live {} has no {name} for {arch}", self.edition))?;
+            .with_context(|| format!("the {} packages have no {name} for {arch}", self.edition))?;
         Ok(self.ensure(i)?.join("bin").join(arch).join(name).with_extension(std::env::consts::EXE_EXTENSION))
     }
 
@@ -149,8 +199,10 @@ impl TexLive {
     pub fn sync(self: &Arc<Self>, names: &BTreeSet<String>) -> Result<()> {
         self.prefetch(names.iter().cloned());
         for name in names {
-            let i =
-                self.index.package(name).with_context(|| format!("TeX Live {} has no package {name}", self.edition))?;
+            let i = self
+                .index
+                .package(name)
+                .with_context(|| format!("the {} packages do not include {name}", self.edition))?;
             self.ensure(i)?;
         }
         Ok(())
@@ -170,6 +222,7 @@ impl TexLive {
         if target.exists() {
             return Ok(target);
         }
+        tell(&format!("getting {}", package.name));
         let packed = download(&self.http, &self.mirror, &format!("archive/{}.tar.xz", package.name), 1 << 30)?;
         if hex(&Sha512::digest(&packed)) != package.sha512 {
             bail!("the download of {} does not match its checksum", package.name);
@@ -188,22 +241,26 @@ impl TexLive {
         Ok(target)
     }
 
+    /// LuaTeX loads a language when a document asks, so list them all.
     fn language_file(self: &Arc<Self>, name: &str) -> Result<Answer> {
-        let source = if name == "language.dat.lua" {
-            "language.us.lua"
-        } else if name == "language.def" {
-            "language.us.def"
-        } else {
-            "language.us"
+        let english = match name {
+            "language.dat.lua" => "language.us.lua",
+            "language.def" => "language.us.def",
+            _ => "language.us",
         };
-        let mut answer = self.resolve(source)?.with_context(|| format!("TeX Live {} has no {source}", self.edition))?;
-        if name == "language.dat.lua" {
+        let mut answer = self.resolve(english)?.context("the package archive has no English")?;
+        if name != "language.def" {
             let path = self.home().join(name);
             if !path.exists() {
-                let base = fs::read_to_string(&answer.path)?;
-                let base = base.trim_end().trim_end_matches('}');
-                let rest = fs::read_to_string(self.home().join("languages.lua"))?;
-                write_whole(&path, format!("{base}\n{rest}}}\n").as_bytes())?;
+                let english = fs::read_to_string(&answer.path)?;
+                let others = fs::read_to_string(self.home().join("languages.lua"))?;
+                let whole = if name == "language.dat.lua" {
+                    format!("{}\n{others}}}\n", english.trim_end().trim_end_matches('}'))
+                } else {
+                    let entries = others.lines().filter_map(language_entry).map(|(_, entry)| entry);
+                    format!("{english}\n{}", entries.collect::<String>())
+                };
+                write_whole(&path, whole.as_bytes())?;
             }
             answer.path = path;
         }
@@ -282,7 +339,9 @@ impl Index {
     }
 
     fn read(text: Vec<u8>) -> Result<Self> {
-        let files = text.windows(2).position(|w| w == b"\n\n").context("the TeX Live index is damaged")? + 2;
+        let files =
+            text.windows(2).position(|w| w == b"\n\n").context("the package index is damaged; delete the ltx cache")?
+                + 2;
         let list = |s: &str| s.split(',').filter(|s| !s.is_empty()).map(String::from).collect();
         let packages: Vec<Package> = std::str::from_utf8(&text[..files])?
             .lines()
@@ -349,9 +408,18 @@ fn preference(path: &str) -> Option<u8> {
         ("tex", _) => 5,
         ("fonts", "afm" | "source" | "pk" | "ofm") => return None,
         ("fonts" | "bibtex" | "biber", _) => 4,
-        ("scripts", _) => 9,
+        ("scripts" | "web2c", _) => 9,
         _ => return None,
     })
+}
+
+/// From a line of `languages.lua`: the language's name, and its entry for
+/// `language.dat`.
+fn language_entry(line: &str) -> Option<(String, String)> {
+    let words: Vec<&str> = line.split('\'').skip(1).step_by(2).collect();
+    let [name, loader, synonyms @ .., _patterns, _exceptions] = &words[..] else { return None };
+    let synonyms = synonyms.iter().map(|s| format!("={s}\n")).collect::<String>();
+    Some((name.to_string(), format!("{name} {loader}\n{synonyms}")))
 }
 
 /// Hyphenation for every language, from the lines TeX Live would have used to
@@ -422,14 +490,29 @@ pub fn canonical(path: &Path) -> std::io::Result<PathBuf> {
     })
 }
 
-/// Write a file that is either all there or not there.
+/// One line that says what is taking so long, for a person at a terminal.
+/// An empty message clears it.
+pub fn tell(message: &str) {
+    if std::io::stderr().is_terminal() {
+        eprint!("\r\x1b[2K\x1b[2m{message}\x1b[0m");
+    }
+}
+
+/// Write a file that is either all there or not there. One that already says the
+/// same is left alone: Windows will not replace a file that someone has open.
 pub fn write_whole(path: &Path, bytes: &[u8]) -> Result<()> {
+    let same = || fs::read(path).is_ok_and(|there| there == bytes);
+    if same() {
+        return Ok(());
+    }
     let dir = path.parent().context("no parent directory")?;
     fs::create_dir_all(dir)?;
-    let staging = tempfile::NamedTempFile::new_in(dir)?;
-    fs::write(staging.path(), bytes)?;
-    staging.persist(path)?;
-    Ok(())
+    let mut staging = tempfile::NamedTempFile::new_in(dir)?;
+    staging.write_all(bytes)?;
+    match staging.persist(path) {
+        Err(e) if !same() => Err(e).with_context(|| format!("cannot write {}", path.display())),
+        _ => Ok(()),
+    }
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -446,7 +529,7 @@ fn arch() -> Result<&'static str> {
         ("linux", "x86_64") => "x86_64-linux",
         ("linux", "aarch64") => "aarch64-linux",
         ("windows", _) => "windows",
-        (os, arch) => bail!("TeX Live has no programs for {arch} {os}"),
+        (os, arch) => bail!("ltx does not support {arch} {os} yet"),
     })
 }
 
@@ -482,8 +565,7 @@ impl Lock {
     }
 
     pub fn write(&self, root: &Path) -> Result<()> {
-        let text =
-            format!("# What this document uses from TeX Live. Written by ltx.\n{}", toml::to_string_pretty(self)?);
+        let text = format!("# What this document uses. Written by ltx; commit it.\n{}", toml::to_string_pretty(self)?);
         fs::write(root.join(Self::NAME), text).context("cannot write ltx.lock")
     }
 }
@@ -535,6 +617,8 @@ runfiles size=1
     #[test]
     fn every_language_can_hyphenate() {
         let lua = languages(DATABASE);
+        let entry = lua.lines().find_map(language_entry).unwrap();
+        assert_eq!(entry, ("french".into(), "french loadhyph-fr.tex\n=patois\n=francais\n".into()));
         assert!(lua.contains("['french'] = { loader = 'loadhyph-fr.tex', lefthyphenmin = 2, righthyphenmin = 2, synonyms = { 'patois', 'francais' }"), "{lua}");
     }
 

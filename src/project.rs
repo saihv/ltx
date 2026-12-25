@@ -3,7 +3,6 @@
 
 use crate::texlive::{canonical, Lock};
 use anyhow::{bail, Context, Result};
-use serde::Serialize;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -27,8 +26,7 @@ const PRODUCTS: &[&str] =
 const IGNORED: &[&str] = &["node_modules", "target", "__pycache__", "venv"];
 
 /// Which LaTeX the document was written for.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Dialect {
     PdfLatex,
     LuaLatex,

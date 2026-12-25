@@ -1,32 +1,20 @@
 # ltx
 
-**LaTeX without the distribution.**
+**LaTeX that just works.**
 
 ```sh
 ltx paper.tex
 ```
 
-That is all. There is no TeX to install first. `ltx` is one small binary that
-behaves as if all of TeX Live were on your disk, and downloads each package the
-first time a document opens it.
+You get `paper.pdf`. There is nothing to install first, nothing to configure and
+nothing to choose. If your paper needs a package, a font or a language, it
+arrives. If something is wrong, you are told what, where and how to fix it.
 
-|  | A TeX distribution | ltx |
-| --- | --- | --- |
-| Install | Gigabytes, once a year | 6 MB, plus what you use |
-| Missing package | Find it, install it, try again | Already there |
-| Same result next year | Hope | `ltx.lock` |
-| Something is wrong | Read the log | Read the answer |
-
-The two-page [example paper](examples/paper) needs 26 MB of TeX Live. On two
-cloud cores, with packages served from the same machine, it takes 8 s the first
-time, 0.6 s after that, and 0.14 s when you edit it under `ltx --watch`.
+![A broken document, explained](docs/build.svg)
 
 ## Install
 
-`ltx` runs on macOS, Linux and Windows, on Intel and ARM. The same document and
-the same `ltx.lock` use the same packages on all of them.
-
-Download a binary from the releases page and put it on your `PATH`, or build it:
+Download a binary for macOS, Linux or Windows from the releases page, or build it:
 
 ```sh
 cargo install --path .
@@ -42,77 +30,66 @@ claude mcp add ltx -- ltx mcp
 
 | | |
 | --- | --- |
-| `ltx [paper.tex]` | Build. Add `--watch` to keep building. |
-| `ltx look` | Where did everything land? With `--limit 8`: how far over am I? |
-| `ltx try` | What would these edits do? |
-| `ltx sync` | Download everything in `ltx.lock`, to work offline. |
+| `ltx paper.tex` | Make the PDF. |
+| `ltx --watch` | Keep making it as you write. |
+| `ltx look --limit 8` | How far over the page limit am I, and what is cheapest to cut? |
+| `ltx look` | Where did every heading and figure land? |
+| `ltx try` | What would these edits do? Nothing is written. |
+| `ltx sync` | Download everything this paper needs, for the plane. |
 | `ltx mcp` | All of this, for an agent. |
-
-Everything but `sync` and `mcp` takes `--json`.
-
-### Errors are answers
-
-![A broken document, explained](docs/build.svg)
-
-### Pages are data
-
-`ltx` knows where every line, float and heading landed. So it can tell you how
-many lines to lose, and which paragraphs would give one back for a word or two.
 
 ![Lines over the limit, and where to find them](docs/look.svg)
 
-### Edits are questions
-
-`ltx try` builds several edits at once and says what each would change. It never
-writes to your files, so an agent can explore before it commits.
-
 ![Four edits compared](docs/try.svg)
 
-## The lock
+`ltx` writes one small file beside your paper, `ltx.lock`. Commit it, and the
+paper builds the same for your coauthors, on any system, in any year.
 
-`ltx` writes a file beside your document. Commit it.
+## Speed
 
-```toml
-edition = "2025"
-index = "9866c1c0…"
-packages = ["amsmath", "booktabs", …]
-```
+The two-page [example paper](examples/paper), on two cloud cores, with packages
+served from the same machine:
 
-An edition is a year of TeX Live that will never change again. The digest pins
-its index, the index pins a checksum for every package, and so two short lines
-pin everything. The list of packages is there to download them all at once.
-
-## How it works
-
-**TeX asks, ltx answers.** LuaTeX lets a program answer every question it has
-about files. [`resolve.lua`](src/resolve.lua) sends each one to `ltx`, which looks
-it up in the index, fetches the package if it must, and replies with a path. There
-are no search paths, no filename databases and no installed state to go stale.
-
-**Engines wait for you.** `--watch` and `mcp` keep engines that have already run
-your preamble and are parked at `\begin{document}`, waiting for the body.
-
-**Nothing parses the log.** [`look.lua`](src/look.lua) hooks TeX's error handler
-and reads finished pages as they ship. It adds nothing to your document: the tests
-compare raw PDF page streams with and without it, byte for byte.
-
-**pdfLaTeX documents stay pdfLaTeX documents.** The engine is always LuaTeX, but
-unless your preamble asks for LuaLaTeX, `ltx` gives it pdfLaTeX's fonts and
-encodings. In the example paper every line breaks where pdfLaTeX breaks it. With
-`microtype` and other fonts a word may wrap differently, so check the final
-version with your publisher's engine.
+| | |
+| --- | --- |
+| First paper ever, nothing on disk | 12 s |
+| Again | 0.8 s |
+| While you write, under `--watch` | 0.14 s |
 
 ## Limits
 
-- **It is not a sandbox.** Shell escape is off, but documents can run Lua. Treat a
-  stranger's `.tex` as you would a stranger's script.
-- **No shell escape** means no `minted`.
-- **pdfTeX-only and XeTeX-only documents** may not build: the engine is LuaTeX.
-- **OpenType fonts** load by file name, such as `texgyretermes-regular.otf`, from
-  TeX Live or from beside your document. Family names do not work yet.
-- **Files must live beside or below the main file.** `../figures` is out of reach.
-- **Accented letters in `\label` and `\cite` keys** fail in pdfLaTeX documents.
-- **Linux** needs glibc, as TeX Live's own programs do. Alpine does not have it.
+- Fonts load by file name, such as `texgyretermes-regular.otf`. Family names do
+  not work yet.
+- Packages that run other programs, such as `minted`, do not work.
+- Files must sit beside or below the main file. `../figures` is out of reach.
+- `ltx` is not a sandbox. Treat a stranger's `.tex` as you would their script.
+- Linux needs glibc, so not Alpine.
+
+## How it works
+
+You do not need to know any of this.
+
+**TeX asks, ltx answers.** `ltx` keeps an index of a frozen year of
+[TeX Live](https://tug.org/texlive/), which says which package holds every file.
+Its first engine, LuaTeX, lets a program answer each question it has about files.
+[`resolve.lua`](src/resolve.lua) passes them to `ltx`, which fetches the package if
+it must and replies with a path.
+
+**One engine for questions, one for the PDF.** LuaTeX can say where every line
+landed, so it finds the errors and takes the measurements. Most papers are written
+for pdfTeX, and publishers run pdfTeX, so [`press.rs`](src/press.rs) makes the
+final PDF with that. They run side by side. If a line falls differently in the
+two, `ltx` says so. Documents that use OpenType fonts or Lua stay with LuaTeX.
+
+**Builds wait for you.** `--watch` and `mcp` keep engines that have already read
+your preamble and are parked at `\begin{document}`.
+
+**Looking changes nothing.** [`look.lua`](src/look.lua) hooks TeX's error handler
+and reads finished pages. The tests compare raw page streams with and without it,
+byte for byte.
+
+**Two lines pin everything.** The lock names an edition and the checksum of its
+index. The index holds a checksum for every package.
 
 ## Contributing
 
@@ -123,5 +100,5 @@ archive, turn an installed TeX Live into a mirror with
 The most useful thing you can send is a document that `ltx` builds wrongly or
 explains badly.
 
-`ltx` stands on [TeX Live](https://tug.org/texlive/) and on the University of Utah
-archive that keeps its past editions. MIT licensed.
+Thanks to TeX Live, and to the University of Utah for keeping its past editions.
+MIT licensed.

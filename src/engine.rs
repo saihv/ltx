@@ -5,7 +5,7 @@
 //! separate path for a cold build: that is an engine whose body came early.
 
 use crate::project::{Overlay, Project, Stamps};
-use crate::texlive::{slashed, write_whole, TexLive};
+use crate::texlive::{slashed, tell, write_whole, TexLive};
 use anyhow::{bail, Context, Result};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsString;
@@ -52,7 +52,7 @@ pub struct Kit {
     path: Option<OsString>,
     config: PathBuf,
     /// The packages LaTeX itself is made of.
-    base: BTreeSet<String>,
+    pub base: BTreeSet<String>,
 }
 
 impl Kit {
@@ -74,6 +74,7 @@ impl Kit {
         write_whole(&config.join("resolve.lua"), RESOLVE.as_bytes())?;
         let mut kit = Self { texlive, luatex, path, config, base: BTreeSet::new() };
         if !ready {
+            tell("getting ready, once");
             kit.compile_latex()?;
             // Written last: its presence says that the rest is complete.
             write_whole(&marker, Vec::from_iter(kit.base.iter().cloned()).join("\n").as_bytes())?;
@@ -120,7 +121,7 @@ impl Kit {
             .luatex(dir.path())
             .args(["--ini", "--jobname=lualatex", "lualatex.ini"])
             .spawn()
-            .context("cannot run LuaTeX")?;
+            .context("cannot start typesetting")?;
         let used = Arc::default();
         let stdin = Arc::new(Mutex::new(child.stdin.take()));
         let mut said = String::new();
@@ -245,7 +246,7 @@ impl Engine {
             .env("LTX_DIALECT", project.dialect(&source).name())
             .arg(driver)
             .spawn()
-            .context("cannot run LuaTeX")?;
+            .context("cannot start typesetting")?;
 
         let stdout = child.stdout.take().expect("stdout is piped");
         let stdin = Arc::new(Mutex::new(child.stdin.take()));
@@ -344,7 +345,7 @@ impl Engine {
             // A parked engine asks nothing, so nobody else is writing.
             let mut stdin = self.stdin.lock().unwrap();
             let stdin = stdin.as_mut().expect("the engine is listening");
-            stdin.write_all(b"go\n").context("the TeX engine stopped before it received the document")?;
+            stdin.write_all(b"go\n").context("typesetting stopped before it began")?;
         }
         let timed_out = loop {
             match self.signals.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
@@ -361,7 +362,7 @@ impl Engine {
         }
         let status = self.child.wait()?;
         if !timed_out && status.code().is_none() {
-            self.farewell = vec![format!("LuaTeX crashed ({status}), which is an error in ltx or LuaTeX")];
+            self.farewell = vec![format!("typesetting crashed ({status}); this is a bug, please report it")];
         }
 
         // Leave a tempdir behind for the caller; `self` still drops cleanly.
@@ -379,7 +380,7 @@ impl Drop for Engine {
     }
 }
 
-fn place(dir: &Path, path: &Path, bytes: &[u8]) -> Result<()> {
+pub fn place(dir: &Path, path: &Path, bytes: &[u8]) -> Result<()> {
     let target = dir.join(path);
     if let Some(parent) = target.parent() {
         fs::create_dir_all(parent)?;
@@ -406,7 +407,7 @@ pub fn recall(dir: &Path) -> Result<Memory> {
 }
 
 /// TeX's own words for the error it just raised: the last `! ...` paragraph.
-fn complaint(said: &[String]) -> String {
+pub fn complaint(said: &[String]) -> String {
     // "Emergency stop" only says that TeX gave up. The reason comes before it.
     let last = |test: &dyn Fn(&str) -> bool| said.iter().rposition(|line| line.starts_with("! ") && test(line));
     let Some(start) = last(&|l| !l.starts_with("! Emergency stop")).or_else(|| last(&|_| true)) else {

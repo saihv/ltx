@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 out, prefix, arch, *trees = sys.argv[1:]
 out, prefix = pathlib.Path(out), pathlib.Path(prefix)
-KINDS = {"tex", "fonts", "bibtex", "biber"}
+KINDS = {"tex", "fonts", "bibtex", "biber", "web2c"}
 DEPENDS = {
     "latex-bin": "latex l3kernel l3backend l3packages latexconfig latex-fonts lm luaotfload lualibs unicode-data tex-ini-files hyphen-base firstaid luatex lualatex-math".split(),
     "hyperref": "atbegshi bitset etoolbox gettitlestring hycolor infwarerr intcalc kvdefinekeys kvoptions kvsetkeys letltxmacro ltxcmds pdfescape pdftexcmds refcount rerunfilecheck stringenc url uniquecounter bigintcalc auxhook".split(),
@@ -31,12 +31,31 @@ files = defaultdict(dict)
 for tree in map(pathlib.Path, trees):
     for f in tree.rglob("*"):
         rel = f.relative_to(tree)
+        if f.name.startswith("language.dat"):
+            continue  # written at install time; the real archive has none
         if f.is_file() and rel.parts[0] in KINDS and rel.parts[1] != "afm" and rel.parts[1] != "context":
             files[package(rel)].setdefault(rel, f)
 
 enabled = {m for cfg in pathlib.Path("/var/lib/texmf").glob("updmap.cfg-*") for m in re.findall(r"^\s*(?:Mixed)?Map\s+(\S+)", cfg.read_text(), re.M)}
 (out / "archive").mkdir(parents=True, exist_ok=True)
 (out / "tlpkg").mkdir(exist_ok=True)
+
+def hyphenation():
+    """The lines from which TeX Live writes its lists of languages."""
+    lines, entry = [], None
+    patterns = {p.name for contents in files.values() for p in contents if p.name.endswith((".pat.txt", ".hyp.txt"))}
+    listed = pathlib.Path("/var/lib/texmf/tex/generic/config/language.dat").read_text()
+    for line in listed.splitlines() + ["%"]:
+        if line.startswith("="):
+            entry and entry[2].append(line[1:].strip())
+            continue
+        if entry and entry[1].startswith("loadhyph-"):
+            code = entry[1][9:-4]
+            files_of = [f"hyph-{code}.{kind}.txt" for kind in ("pat", "hyp")]
+            lines.append(f"execute AddHyphen name={entry[0]} synonyms={','.join(entry[2])} lefthyphenmin=2 righthyphenmin=3 file={entry[1]} file_patterns={files_of[0] if files_of[0] in patterns else ''} file_exceptions={files_of[1] if files_of[1] in patterns else ''}\n")
+        words = line.split("%")[0].split()
+        entry = (words[0], words[1], []) if len(words) == 2 else None
+    return "".join(lines)
 
 def pack(name, members, info):
     raw = io.BytesIO()
@@ -56,6 +75,7 @@ def one(item):
     maps = sorted({p.name for p in contents if p.name in enabled})
     head = f"name {name}\ncategory Package\nrevision 1\nshortdesc {name}\nrelocated 1\n"
     tail = "".join(f"depend {d}\n" for d in sorted(DEPENDS.get(name, [])) if d in files) + "".join(f"execute addMap {m}\n" for m in maps)
+    tail += hyphenation() if name == "hyph-utf8" else ""
     tail += f"runfiles size={blocks}\n" + "".join(f" RELOC/{p}\n" for p in sorted(contents))
     return head + pack(name, sorted(contents.items()), head + tail) + tail
 
@@ -72,7 +92,7 @@ def program(name):
 files["latex-bin"] = {}
 with ThreadPoolExecutor() as pool:
     records = list(pool.map(one, sorted(files.items())))
-records += [program(n) for n in ("luahbtex", "bibtex")]
+records += [program(n) for n in ("luahbtex", "pdftex", "bibtex")]
 config = "name 00texlive.config\ncategory TLCore\nrevision 1\nshortdesc TeX Live config\ndepend container_format/xz\ndepend release/2026\n"
 database = "\n".join([config, *records]) + "\n"
 data = lzma.compress(database.encode())

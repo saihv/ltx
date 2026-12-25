@@ -33,6 +33,13 @@ struct Target {
 }
 
 #[derive(Deserialize)]
+struct BuildArgs {
+    path: PathBuf,
+    #[serde(default)]
+    finish: bool,
+}
+
+#[derive(Deserialize)]
 struct PageArgs {
     path: PathBuf,
     page: usize,
@@ -105,10 +112,10 @@ impl Server {
     fn call(&mut self, tool: &str, args: Value) -> Result<Value> {
         match tool {
             "build" => {
-                let Target { path } = parse(args)?;
+                let BuildArgs { path, finish } = parse(args)?;
                 let studio = self.studio(path)?;
                 let project = studio.project.clone();
-                let proof = studio.build()?;
+                let proof = if finish { studio.finish()? } else { studio.build()? };
                 let pdf = crate::publish(proof, &project)?;
                 let answer = summary(&proof.report, &pdf.display().to_string());
                 studio.lock()?;
@@ -197,7 +204,9 @@ fn tools() -> Value {
         let mut required = vec!["path".to_string()];
         for (key, schema) in extra.as_object().into_iter().flatten() {
             properties[key] = schema.clone();
-            required.push(key.clone());
+            if schema.get("default").is_none() {
+                required.push(key.clone());
+            }
         }
         json!({
             "name": name, "description": about,
@@ -218,7 +227,7 @@ fn tools() -> Value {
         "properties": { "name": { "type": "string" }, "edits": { "type": "array", "items": edit } },
     });
     json!([
-        tool("build", "Typeset the document and write its PDF. Returns errors and layout problems, each with its place in the source, the macros involved and a suggested fix.", json!({}), true),
+        tool("build", "Typeset the document and write its PDF. Returns errors and layout problems, each with its place in the source, the macros involved and a suggested fix. Quick by default; set finish when the work is done, for the PDF to submit or share.", json!({ "finish": { "type": "boolean", "default": false } }), true),
         tool("outline", "List headings, floats, equations and theorems with their page, source line and labels, and say which floats drifted from their text.", json!({}), false),
         tool("page", "Read one typeset page: every line of text and every element, with its rectangle and source line.", json!({ "page": { "type": "integer", "minimum": 1 } }), false),
         tool("budget", "Measure the body against a page limit, bibliography excluded. Returns how many lines over it is, and which paragraphs would each give back a line for a few words.", json!({ "limit": { "type": "integer", "minimum": 1 } }), false),

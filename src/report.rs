@@ -3,7 +3,6 @@
 //!
 //! Lengths are PDF points (1/72 inch). The origin is the page's top left corner.
 
-use crate::project::Dialect;
 use serde::Serialize;
 
 pub const SCHEMA: &str = "ltx/1";
@@ -14,8 +13,6 @@ pub struct Report {
     /// A PDF exists and nothing in it is known to be broken.
     pub ok: bool,
     pub pages: usize,
-    /// The LaTeX this document was written for, whose layout this is.
-    pub dialect: Option<Dialect>,
     pub passes: usize,
     pub millis: u128,
     pub diagnostics: Vec<Diagnostic>,

@@ -3,6 +3,7 @@ mod digest;
 mod engine;
 mod explain;
 mod mcp;
+mod press;
 mod project;
 mod report;
 mod studio;
@@ -20,7 +21,7 @@ use studio::{Proof, Studio, Variant};
 use term::Ink;
 use texlive::Lock;
 
-/// LaTeX without the distribution.
+/// LaTeX that just works.
 #[derive(Parser)]
 #[command(version, about, max_term_width = 88, args_conflicts_with_subcommands = true)]
 struct Cli {
@@ -37,6 +38,9 @@ struct Build {
     /// Show notes as well as errors and warnings
     #[arg(long)]
     all: bool,
+    /// Skip the final engine
+    #[arg(long, hide = true)]
+    draft: bool,
     /// Build again whenever a file changes
     #[arg(long, short)]
     watch: bool,
@@ -77,7 +81,7 @@ enum Command {
     },
     /// Serve all of this to an agent over MCP
     Mcp {
-        /// Engines to keep ready per document
+        /// How many builds to keep ready per document
         #[arg(long, default_value_t = 2)]
         warm: usize,
     },
@@ -89,6 +93,7 @@ fn main() -> ExitCode {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::FAILURE,
         Err(e) => {
+            texlive::tell("");
             eprintln!("ltx: {e:#}");
             ExitCode::from(2)
         }
@@ -99,7 +104,12 @@ fn run(cli: Cli) -> Result<bool> {
     let ink = Ink::detect();
     match cli.command {
         None if cli.build.watch => watch(&cli.build, ink),
-        None => once(&cli.build.target, |studio| build(studio, &cli.build, ink)),
+        None => once(&cli.build.target, |studio| {
+            if !cli.build.draft {
+                studio.finish()?;
+            }
+            build(studio, &cli.build, ink)
+        }),
         Some(Command::Look { target, limit: None }) => once(&target, |studio| {
             let report = &studio.build()?.report;
             show(target.json, &report.elements, || term::outline(report, ink))?;
@@ -180,6 +190,7 @@ pub fn publish(proof: &Proof, project: &project::Project) -> Result<PathBuf> {
 }
 
 fn show<T: serde::Serialize>(json: bool, value: &T, text: impl FnOnce() -> String) -> Result<()> {
+    texlive::tell("");
     if json {
         println!("{}", serde_json::to_string_pretty(value)?);
     } else {
