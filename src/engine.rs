@@ -5,9 +5,10 @@
 //! separate path for a cold build: that is an engine whose body came early.
 
 use crate::project::{Overlay, Project, Stamps};
-use crate::texlive::{write_whole, TexLive};
+use crate::texlive::{slashed, write_whole, TexLive};
 use anyhow::{bail, Context, Result};
 use std::collections::{BTreeMap, BTreeSet};
+use std::ffi::OsString;
 use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
@@ -47,6 +48,8 @@ max_cites = 5000
 pub struct Kit {
     pub texlive: Arc<TexLive>,
     luatex: PathBuf,
+    /// The search path for programs, if they need one of their own.
+    path: Option<OsString>,
     config: PathBuf,
     /// The packages LaTeX itself is made of.
     base: BTreeSet<String>,
@@ -61,9 +64,15 @@ impl Kit {
             texlive.prefetch(["latex-bin".to_string()].into_iter());
         }
         let luatex = texlive.program("luahbtex")?;
+        let path = texlive.libraries()?.map(|dir| {
+            let mut path = dir.into_os_string();
+            path.push(";");
+            path.push(std::env::var_os("PATH").unwrap_or_default());
+            path
+        });
         write_whole(&config.join("texmf.cnf"), TEXMF_CNF.as_bytes())?;
         write_whole(&config.join("resolve.lua"), RESOLVE.as_bytes())?;
-        let mut kit = Self { texlive, luatex, config, base: BTreeSet::new() };
+        let mut kit = Self { texlive, luatex, path, config, base: BTreeSet::new() };
         if !ready {
             kit.compile_latex()?;
             // Written last: its presence says that the rest is complete.
@@ -76,11 +85,14 @@ impl Kit {
     /// Any of the edition's programs, set up like the engine is.
     pub fn command(&self, program: &Path, dir: &Path) -> Command {
         let mut command = Command::new(program);
+        if let Some(path) = &self.path {
+            command.env("PATH", path);
+        }
         command
             .current_dir(dir)
-            .env("TEXMFCNF", &self.config)
-            .env("TEXMFVAR", self.config.join("var"))
-            .env("TEXMFCACHE", self.config.join("var"))
+            .env("TEXMFCNF", slashed(&self.config))
+            .env("TEXMFVAR", slashed(&self.config.join("var")))
+            .env("TEXMFCACHE", slashed(&self.config.join("var")))
             .env("TEXINPUTS", ".")
             // Never fall back to drawing bitmap fonts.
             .env("MKTEXPK", "0")
@@ -94,7 +106,7 @@ impl Kit {
     fn luatex(&self, dir: &Path) -> Command {
         let mut command = self.command(&self.luatex, dir);
         command
-            .arg(format!("--lua={}", self.config.join("resolve.lua").display()))
+            .arg(format!("--lua={}", slashed(&self.config.join("resolve.lua"))))
             .args(["--interaction=nonstopmode", "--no-shell-escape"])
             .stdin(Stdio::piped())
             .stdout(Stdio::piped());
@@ -120,6 +132,9 @@ impl Kit {
         child.wait()?;
         let format = dir.path().join("lualatex.fmt");
         if !format.exists() {
+            if let Some(trouble) = said.lines().find_map(|l| l.strip_prefix("@@trouble ")) {
+                bail!("cannot prepare LaTeX: {trouble}");
+            }
             let start = said.find("\n! ").unwrap_or(said.len().saturating_sub(800));
             bail!("cannot prepare LaTeX: {}", said[start..].chars().take(600).collect::<String>().trim());
         }
@@ -139,7 +154,7 @@ fn converse(
     mut heard: impl FnMut(String) -> bool,
 ) {
     for line in BufReader::new(stdout).split(b'\n').map_while(|l| l.ok()) {
-        let line = String::from_utf8_lossy(&line).into_owned();
+        let line = String::from_utf8_lossy(&line).trim_end_matches('\r').to_string();
         let Some(name) = line.strip_prefix("@@need ") else {
             if !heard(line) {
                 break;
@@ -151,7 +166,7 @@ fn converse(
                 if !answer.package.is_empty() {
                     used.lock().unwrap().insert(answer.package);
                 }
-                format!("{}\t{}\n", answer.path.display(), answer.maps.join(","))
+                format!("{}\t{}\n", slashed(&answer.path), answer.maps.join(","))
             }
             Ok(None) => "\n".into(),
             Err(e) => {
@@ -219,16 +234,14 @@ impl Engine {
         }
         let source = project.source(overlay)?;
         fs::write(dir.path().join("ltx-look.lua"), LOOK)?;
-        let driver = format!(
-            r#"\directlua{{LTX_GATE={} dofile("ltx-look.lua")}}\input{{{}}}"#,
-            source.gate,
-            project.main.display()
-        );
+        // No quotes or spaces of ours: Windows programs disagree about both.
+        let driver = format!(r"\directlua{{dofile('ltx-look.lua')}}\input{{{}}}", slashed(&project.main));
         let mut child = kit
             .luatex(dir.path())
-            .arg(format!("--fmt={}", kit.config.join("lualatex.fmt").display()))
+            .arg(format!("--fmt={}", slashed(&kit.config.join("lualatex.fmt"))))
             .arg(format!("--jobname={}", project.jobname()))
             .arg("--synctex=-1")
+            .env("LTX_GATE", source.gate.to_string())
             .env("LTX_DIALECT", project.dialect(&source).name())
             .arg(driver)
             .spawn()
@@ -319,18 +332,19 @@ impl Engine {
         let mut events = Vec::new();
 
         if self.park(&mut events, deadline)? {
-            // A parked engine asks nothing, so nobody else is writing.
-            let mut guard = self.stdin.lock().unwrap();
-            let stdin = guard.as_mut().expect("a parked engine has not been fed");
+            let dir = self.dir.path();
             for (path, stamp) in now {
-                if self.stamps.get(path) != Some(stamp) && !overlay.contains_key(path) && *path != project.main {
-                    self.send(stdin, "file", Some(path), &fs::read(project.root.join(path))?)?;
+                if self.stamps.get(path) != Some(stamp) && !overlay.contains_key(path) {
+                    place(dir, path, &fs::read(project.root.join(path))?)?;
                 }
             }
-            for (path, bytes) in overlay.iter().filter(|(path, _)| **path != project.main).chain(memory) {
-                self.send(stdin, "file", Some(path), bytes)?;
+            for (path, bytes) in overlay.iter().chain(memory) {
+                place(dir, path, bytes)?;
             }
-            self.send(stdin, "body", None, &project.source(overlay)?.body)?;
+            // A parked engine asks nothing, so nobody else is writing.
+            let mut stdin = self.stdin.lock().unwrap();
+            let stdin = stdin.as_mut().expect("the engine is listening");
+            stdin.write_all(b"go\n").context("the TeX engine stopped before it received the document")?;
         }
         let timed_out = loop {
             match self.signals.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
@@ -355,20 +369,6 @@ impl Engine {
         let memory = recall(dir.path())?;
         let packages = std::mem::take(&mut *self.used.lock().unwrap());
         Ok(Run { dir, events, memory, packages, timed_out, farewell: std::mem::take(&mut self.farewell) })
-    }
-
-    /// Frames are `verb length path`, a newline, then that many bytes. The file
-    /// also lands on disk here so that BibTeX sees what TeX saw.
-    fn send(&self, stdin: &mut ChildStdin, verb: &str, path: Option<&Path>, bytes: &[u8]) -> Result<()> {
-        if let Some(path) = path {
-            place(self.dir.path(), path, bytes)?;
-        }
-        let name = path.map(|p| p.display().to_string()).unwrap_or_default();
-        let sent = writeln!(stdin, "{verb} {} {name}", bytes.len()).and_then(|_| stdin.write_all(bytes));
-        if sent.is_err() {
-            bail!("the TeX engine stopped before it received the document");
-        }
-        Ok(())
     }
 }
 
@@ -410,7 +410,9 @@ fn complaint(said: &[String]) -> String {
     // "Emergency stop" only says that TeX gave up. The reason comes before it.
     let last = |test: &dyn Fn(&str) -> bool| said.iter().rposition(|line| line.starts_with("! ") && test(line));
     let Some(start) = last(&|l| !l.starts_with("! Emergency stop")).or_else(|| last(&|_| true)) else {
-        return String::new();
+        // Lua's errors have their own form: "file.lua:12: what happened".
+        let lua = said.iter().find(|line| line.contains(".lua:") || line.contains("[\\directlua]:"));
+        return lua.map(|line| line.trim().to_string()).unwrap_or_default();
     };
     let paragraph: Vec<&str> = said[start..]
         .iter()

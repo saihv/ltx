@@ -5,7 +5,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, ubuntu-latest, ubuntu-24.04-arm]
+        os: [macos-latest, ubuntu-latest, ubuntu-24.04-arm, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -15,6 +15,7 @@ jobs:
           path: |
             ~/.cache/ltx/store
             ~/Library/Caches/ltx/store
+            ~/AppData/Local/ltx/store
           key: store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('src/texlive.rs') }}
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings

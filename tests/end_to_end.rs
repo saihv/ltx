@@ -124,6 +124,25 @@ fn leaves_only_the_pdf_and_the_lock() {
     assert_eq!(names, ["ltx.lock", "main.pdf", "main.tex"]);
 }
 
+/// What Windows does to files and folders must work everywhere.
+#[test]
+fn takes_crlf_and_awkward_paths() {
+    let dir = project(&[
+        (
+            "My Papers/the paper.tex",
+            "\\documentclass{article}\r\n\r\n\\begin{document}\r\n\\input{parts/one}\r\n\\end{document}\r\n",
+        ),
+        ("My Papers/parts/one.tex", "Fine.\r\n\r\n\\oops\r\n"),
+    ]);
+    let papers = dir.path().join("My Papers");
+    let report: Value = serde_json::from_slice(&ltx(&["the paper.tex", "--json"], &papers).stdout).unwrap();
+    assert_eq!(codes(&report), ["undefined-command"]);
+    assert_eq!(report["diagnostics"][0]["at"]["file"], "parts/one.tex");
+    assert_eq!(report["diagnostics"][0]["at"]["line"], 3);
+    assert_eq!(report["lines"][0]["file"], "parts/one.tex");
+    assert!(papers.join("the paper.pdf").exists());
+}
+
 #[test]
 fn explains_what_is_wrong() {
     let source = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/broken/main.tex")).unwrap();

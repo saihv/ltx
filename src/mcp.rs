@@ -4,6 +4,7 @@
 use crate::budget::budget;
 use crate::report::{Report, Severity};
 use crate::studio::{Studio, Variant};
+use crate::texlive::canonical;
 use anyhow::{bail, Context, Result};
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
@@ -142,7 +143,7 @@ impl Server {
     }
 
     fn studio(&mut self, path: PathBuf) -> Result<&mut Studio> {
-        let key = path.canonicalize().with_context(|| format!("cannot find {}", path.display()))?;
+        let key = canonical(&path).with_context(|| format!("cannot find {}", path.display()))?;
         if !self.studios.contains_key(&key) {
             self.studios.insert(key.clone(), Studio::open(&key, self.warm)?);
         }

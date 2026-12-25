@@ -42,7 +42,7 @@ local function find(name, extensions)
   for _, extension in ipairs(extensions) do
     if name ~= "" and lfs.isfile(name .. extension) then return name .. extension end
   end
-  if name == "" or name:find("^[/~]") or name:find("^%.%.?/") then return nil end
+  if name == "" or name:find("^[/~]") or name:find("^%a:") or name:find("^%.%.?/") then return nil end
   for _, extension in ipairs(extensions) do
     local path = ask(name .. extension)
     if path then return path end

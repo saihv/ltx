@@ -23,6 +23,11 @@ time, 0.6 s after that, and 0.14 s when you edit it under `ltx --watch`.
 
 ## Install
 
+`ltx` runs on macOS, Linux and Windows, on Intel and ARM. The same document and
+the same `ltx.lock` use the same packages on all of them.
+
+Download a binary from the releases page and put it on your `PATH`, or build it:
+
 ```sh
 cargo install --path .
 ```
@@ -107,7 +112,7 @@ version with your publisher's engine.
   TeX Live or from beside your document. Family names do not work yet.
 - **Files must live beside or below the main file.** `../figures` is out of reach.
 - **Accented letters in `\label` and `\cite` keys** fail in pdfLaTeX documents.
-- **Windows** is untested.
+- **Linux** needs glibc, as TeX Live's own programs do. Alpine does not have it.
 
 ## Contributing
 

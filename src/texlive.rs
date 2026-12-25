@@ -116,6 +116,16 @@ impl TexLive {
         Ok(self.ensure(i)?.join("bin").join(arch).join(name).with_extension(std::env::consts::EXE_EXTENSION))
     }
 
+    /// Where programs find what they load at run time. Only Windows builds share
+    /// libraries between packages.
+    pub fn libraries(self: &Arc<Self>) -> Result<Option<PathBuf>> {
+        let arch = arch()?;
+        match self.index.package(&format!("kpathsea.{arch}")) {
+            Some(i) if cfg!(windows) => Ok(Some(self.ensure(i)?.join("bin").join(arch))),
+            _ => Ok(None),
+        }
+    }
+
     /// Start downloading packages and everything they depend on. Returns at once.
     pub fn prefetch(self: &Arc<Self>, names: impl Iterator<Item = String>) {
         let mut wanted = BTreeSet::new();
@@ -166,7 +176,9 @@ impl TexLive {
         }
         fs::create_dir_all(&store)?;
         let staging = tempfile::Builder::new().prefix(".unpacking-").tempdir_in(&store)?;
-        tar::Archive::new(XzDecoder::new(&packed[..])).unpack(staging.path())?;
+        let mut archive = tar::Archive::new(XzDecoder::new(&packed[..]));
+        archive.set_preserve_mtime(false);
+        archive.unpack(staging.path())?;
         // Another process may have finished first; its copy is the same.
         if let Err(e) = fs::rename(staging.keep(), &target) {
             if !target.exists() {
@@ -387,6 +399,27 @@ fn download(http: &ureq::Agent, mirror: &str, path: &str, limit: u64) -> Result<
     let url = format!("{mirror}/{path}");
     let got = http.get(&url).call().and_then(|mut r| r.body_mut().with_config().limit(limit).read_to_vec());
     got.map_err(|e| anyhow!(e).context(format!("cannot download {url}")))
+}
+
+/// A path as TeX writes it, on every system.
+pub fn slashed(path: &Path) -> String {
+    let text = path.to_string_lossy();
+    if cfg!(windows) {
+        text.trim_start_matches(r"\\?\").replace('\\', "/")
+    } else {
+        text.into_owned()
+    }
+}
+
+/// Canonical, but without the `\\?\` prefix that Windows adds and few programs
+/// understand.
+pub fn canonical(path: &Path) -> std::io::Result<PathBuf> {
+    let path = path.canonicalize()?;
+    let text = path.to_string_lossy();
+    Ok(match text.strip_prefix(r"\\?\") {
+        Some(plain) if cfg!(windows) && !plain.starts_with("UNC") => PathBuf::from(plain),
+        _ => path,
+    })
 }
 
 /// Write a file that is either all there or not there.

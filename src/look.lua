@@ -7,7 +7,7 @@
 
 look = {}
 
-local gate = LTX_GATE -- lines of preamble before \begin{document}
+local gate = tonumber(os.getenv("LTX_GATE")) -- lines of preamble before \begin{document}
 
 ---------------------------------------------------------------------------
 -- Events
@@ -52,41 +52,32 @@ end
 ---------------------------------------------------------------------------
 -- The gate: run the preamble, then wait at \begin{document} for the body
 
-local function receive()
-  local body
-  io.stdout:write("\n@@parked\n")
-  io.stdout:flush()
-  while not body do
-    local header = io.read("*l")
-    if not header then os.exit(0) end -- nobody needs this engine any more
-    local verb, size, path = header:match("^(%a+) (%d+) ?(.*)$")
-    local bytes = tonumber(size) > 0 and io.read(tonumber(size)) or ""
-    if verb == "body" then
-      body = bytes
-    else
-      local f = assert(io.open(path, "wb"))
-      f:write(bytes)
-      f:close()
-    end
-  end
-  return body
-end
-
 local function lines(text)
   return (text:sub(-1) == "\n" and text or text .. "\n"):gmatch("(.-)\r?\n")
 end
 
+local function read(name)
+  local file = assert(io.open(name, "rb"))
+  local text = file:read("*a")
+  file:close()
+  return lines(text)
+end
+
 luatexbase.add_to_callback("open_read_file", function(name)
   luatexbase.remove_from_callback("open_read_file", "look.gate")
-  local file = assert(io.open(name, "rb"))
-  local source = lines(file:read("*a"))
-  file:close()
-  local n = 0
+  local line, n = read(name), 0
   return {
     reader = function()
+      if n == gate then
+        io.stdout:write("\n@@parked\n")
+        io.stdout:flush()
+        if not io.read("*l") then os.exit(0) end -- nobody needs this engine any more
+        -- The body may have changed while we waited. The preamble has not.
+        line = read(name)
+        for _ = 1, gate do line() end
+      end
       n = n + 1
-      if n == gate + 1 then source = lines(receive()) end
-      return source()
+      return line()
     end,
   }
 end, "look.gate")

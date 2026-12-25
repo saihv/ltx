@@ -40,7 +40,7 @@ enabled = {m for cfg in pathlib.Path("/var/lib/texmf").glob("updmap.cfg-*") for 
 
 def pack(name, members, info):
     raw = io.BytesIO()
-    with tarfile.open(fileobj=raw, mode="w") as tar:
+    with tarfile.open(fileobj=raw, mode="w", dereference=True) as tar:
         entry = tarfile.TarInfo(f"tlpkg/tlpobj/{name}.tlpobj")
         entry.size = len(info)
         tar.addfile(entry, io.BytesIO(info.encode()))

@@ -1,7 +1,7 @@
 //! What we are typesetting: a main file, the files around it, and edits that
 //! have not been written to disk.
 
-use crate::texlive::Lock;
+use crate::texlive::{canonical, Lock};
 use anyhow::{bail, Context, Result};
 use serde::Serialize;
 use std::collections::BTreeMap;
@@ -69,7 +69,7 @@ pub struct Project {
 impl Project {
     /// Accepts a `.tex` file, or a directory containing exactly one document.
     pub fn open(path: &Path) -> Result<Self> {
-        let path = path.canonicalize().with_context(|| format!("cannot find {}", path.display()))?;
+        let path = canonical(path).with_context(|| format!("cannot find {}", path.display()))?;
         let main = if path.is_dir() { sole_document(&path)? } else { path };
         Ok(Self {
             root: main.parent().context("the document has no parent directory")?.to_path_buf(),

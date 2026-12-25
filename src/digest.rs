@@ -4,6 +4,7 @@ use crate::engine::Run;
 use crate::explain;
 use crate::project::uncommented;
 use crate::report::*;
+use crate::texlive::{canonical, slashed};
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
@@ -289,13 +290,13 @@ fn tidy(file: &str) -> &str {
 /// SyncTeX numbers its inputs. Keep the ones that belong to the project.
 fn synctex_inputs(dir: &Path, jobname: &str) -> HashMap<usize, String> {
     let bytes = fs::read(dir.join(jobname).with_extension("synctex")).unwrap_or_default();
-    let root = dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf());
+    let root = canonical(dir).unwrap_or_else(|_| dir.to_path_buf());
     String::from_utf8_lossy(&bytes)
         .lines()
         .filter_map(|line| line.strip_prefix("Input:")?.split_once(':'))
         .filter_map(|(tag, path)| {
             let inside = [root.as_path(), dir].iter().find_map(|r| Path::new(path).strip_prefix(r).ok())?;
-            Some((tag.parse().ok()?, tidy(&inside.to_string_lossy()).to_string()))
+            Some((tag.parse().ok()?, tidy(&slashed(inside)).to_string()))
         })
         .collect()
 }
