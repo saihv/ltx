@@ -1,0 +1,17 @@
+# Lets `uvx ltx` and `pip install ltx` deliver the same binary. There is no Python in it.
+[build-system]
+requires = ["maturin>=1.7,<2"]
+build-backend = "maturin"
+
+[project]
+name = "ltx"
+dynamic = ["version"]
+description = "LaTeX that just works: one small binary, packages on demand, answers instead of logs."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.8"
+keywords = ["latex", "tex", "pdf", "mcp", "typesetting"]
+
+[tool.maturin]
+bindings = "bin"
+strip = true

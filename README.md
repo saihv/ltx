@@ -14,11 +14,15 @@ arrives. If something is wrong, you are told what, where and how to fix it.
 
 ## Install
 
-Download a binary for macOS, Linux or Windows from the releases page, or build it:
+`ltx` is one file with nothing behind it. Download it for macOS, Linux or Windows
+from the releases page and put it on your `PATH`. If you have
+[uv](https://docs.astral.sh/uv/), you can skip even that:
 
 ```sh
-cargo install --path .
+uvx ltx paper.tex
 ```
+
+To build it yourself, run `cargo install --path .`
 
 For an agent, add it as an MCP server. In Claude Code:
 
