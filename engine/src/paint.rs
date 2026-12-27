@@ -273,6 +273,7 @@ impl Painter<'_> {
         let Some(index) = face else { return };
         let fonts = self.with.fonts;
         let face = &fonts.faces[index];
+        self.h += i64::from(face.shift);
         match &face.shapes {
             Shapes::Real(program) => {
                 let wide = fonts.programs[*program].widths[usize::from(c)];
@@ -287,6 +288,7 @@ impl Painter<'_> {
             }
             Shapes::Missing => {}
         }
+        self.h -= i64::from(face.shift);
         if moves {
             self.h += i64::from(face.widths[usize::from(c)]);
         }

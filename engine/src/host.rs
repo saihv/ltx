@@ -1,8 +1,8 @@
 //! What Knuth's source leaves to the machine: words of memory, files, the terminal.
 
-use serde::{Deserialize, Serialize};
 use crate::session::{digest, Seen};
 use crate::tex::*;
+use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, VecDeque};
 use std::io::{BufRead, Write};
 use std::path::PathBuf;
@@ -291,6 +291,15 @@ pub trait World: Send + Sync {
     fn map_line(&self, _font: &str) -> Option<String> {
         None
     }
+    /// A font as Metafont draws it, if it can. `draw` runs Metafont, which takes a while,
+    /// so a world may keep what it made.
+    fn drawing(
+        &self,
+        _font: &str,
+        draw: &dyn Fn() -> Option<Result<Vec<u8>, String>>,
+    ) -> Option<Result<Vec<u8>, String>> {
+        draw()
+    }
     fn write(&self, name: &str, bytes: &[u8]) -> bool;
     /// A line from the person at the terminal, without its end.
     fn ask(&self) -> Option<Vec<u8>>;
@@ -538,6 +547,10 @@ impl Host {
 
     pub(crate) fn font_file(&self, name: &str) -> Option<Arc<[u8]>> {
         self.world.read(name, Kind::Font).map(|f| f.bytes)
+    }
+
+    pub(crate) fn drawing(&self, font: &str) -> Option<Result<Vec<u8>, String>> {
+        self.world.drawing(font, &|| crate::metafont::draw(self.world.clone(), font))
     }
 
     pub(crate) fn map_line(&self, font: &str) -> Option<String> {

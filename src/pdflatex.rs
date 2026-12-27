@@ -7,7 +7,7 @@
 use crate::figures::{convert, original};
 use crate::project::{is_product, Overlay, Project, Stamp};
 use crate::run::{is_memory, Memory, Run};
-use crate::texlive::{slashed, tell, write_whole, TexLive};
+use crate::texlive::{cache_dir, slashed, tell, write_whole, TexLive};
 use anyhow::{anyhow, bail, Context, Result};
 use engine::session::digest;
 use engine::{File, Kind, Now, Session, Tex, World};
@@ -144,6 +144,9 @@ fn unhyphenated(log: &str) -> impl Iterator<Item = String> + '_ {
     messages.filter_map(|after| Some(after.split(['`', '\'']).nth(1)?.to_lowercase()))
 }
 
+/// Bytes, and a digest of them.
+type Written = (Arc<[u8]>, u64);
+
 /// Where a run of TeX finds its files, and leaves them.
 struct Desk {
     texlive: Arc<TexLive>,
@@ -152,7 +155,7 @@ struct Desk {
     format: Option<Arc<Format>>,
     overlay: Overlay,
     /// What TeX has written, with a digest of each.
-    written: Mutex<HashMap<String, (Arc<[u8]>, u64)>>,
+    written: Mutex<HashMap<String, Written>>,
     /// The project's files that were looked at, and their digests then.
     known: Mutex<HashMap<PathBuf, (Stamp, u64)>>,
     /// What TeX Live said. It never changes its mind.
@@ -304,6 +307,26 @@ impl World for Desk {
             let map = String::from_utf8_lossy(&map);
             map.lines().find(|l| l.split_whitespace().next() == Some(font)).map(String::from)
         })
+    }
+
+    /// Drawing a font takes a good part of a second, so each is drawn once.
+    fn drawing(
+        &self,
+        font: &str,
+        draw: &dyn Fn() -> Option<Result<Vec<u8>, String>>,
+    ) -> Option<Result<Vec<u8>, String>> {
+        let Some(Spot::Package(program)) = self.find(&format!("{font}.mf")) else { return draw() };
+        let key = digest(format!("{} {}", slashed(&program), engine::metafont::FINE).as_bytes());
+        let kept = cache_dir().join("ltx").join("drawings").join(format!("{font}-{key:016x}.gf"));
+        self.package("plain.mf"); // it is needed to draw this again, so the lock should say so
+        if let Ok(drawn) = fs::read(&kept) {
+            return Some(Ok(drawn));
+        }
+        let drawn = draw()?;
+        if let Ok(drawn) = &drawn {
+            let _ = write_whole(&kept, drawn);
+        }
+        Some(drawn)
     }
 
     fn write(&self, name: &str, bytes: &[u8]) -> bool {

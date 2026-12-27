@@ -18,7 +18,7 @@ impl World for Memory {
         true
     }
     fn now(&self) -> Now {
-        Now::from_unix(0)
+        Now::utc(std::time::UNIX_EPOCH)
     }
     fn ask(&self) -> Option<Vec<u8>> {
         None

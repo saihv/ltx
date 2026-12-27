@@ -25,11 +25,9 @@ toml = "0.8"
 ureq = "3"
 
 [profile.release]
-lto = "thin"
+lto = true
 strip = true
 
-[profile.release.package.ltx-engine]
-codegen-units = 1
 
 # The engine without optimization is too slow to test with.
 [profile.dev.package."*"]

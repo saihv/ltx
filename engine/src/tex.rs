@@ -1,7 +1,7 @@
-// Knuth's TeX, translated from WEB by translate.py. Do not edit: change the
+// Knuth's program, translated from WEB by translate.py. Do not edit: change the
 // change file, or the translator, and run it again.
 #![allow(unused_mut, unused_variables, unused_assignments, unused_labels, unused_parens, unused_braces)]
-#![allow(unreachable_code, dead_code, clippy::all)]
+#![allow(unreachable_code, dead_code, unused_comparisons, clippy::all)]
 use crate::frozen::{skip, Frozen};
 use crate::host::*;
 
@@ -6296,7 +6296,11 @@ self.print_esc(517);
 self.print_esc(508);
 }
 88 => { // def_font
+if chr_code >= LTX_BASE {
+self.ltx_print(cmd, chr_code);
+} else {
 self.print_esc(522);
+}
 }
 15 => { // delim_num
 self.print_esc(518);
@@ -27243,7 +27247,11 @@ self.skew_char[t48] = t49;
 }
 }
 88 => { // def_font
+if self.cur_chr >= LTX_BASE {
+self.ltx_copy_font(a);
+} else {
 self.new_font(a);
+}
 }
 100 => { // set_interaction
 self.new_interaction();

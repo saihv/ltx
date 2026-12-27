@@ -118,6 +118,19 @@ fn draws_eps_figures() {
     assert_eq!((&report["ok"], codes(&report)[0]), (&json!(false), "bad-figure"), "{report}");
 }
 
+/// Fonts that are only programs for Metafont are drawn, and can be read.
+#[test]
+fn draws_fonts_that_have_no_outlines() {
+    let dir = project(&[(
+        "main.tex",
+        "\\documentclass{article}\n\\font\\old=ccr10\n\\begin{document}\n\\old Concrete\n\\end{document}\n",
+    )]);
+    let report = build(dir.path());
+    assert_eq!((&report["ok"], codes(&report)), (&json!(true), vec![]), "{report}");
+    let pdf = fs::read(dir.path().join("main.pdf")).unwrap();
+    assert!(streams(&pdf).len() >= 9, "one for each letter, and the page");
+}
+
 /// LaTeX believes it may run some programs. It may not.
 #[test]
 fn documents_cannot_run_programs() {

@@ -5,6 +5,7 @@
 //!     engine --trees DIR:DIR paper.tex         typeset
 //!     engine --trees DIR:DIR --index FILE --keep FILE paper.tex    quicker the second time
 //!     engine --trees DIR:DIR --watch paper.tex and print what it saw, as JSON
+//!     engine --trees DIR:DIR --draw FONT      run Metafont, and write FONT.gf
 //!     engine --trees DIR:DIR --serve paper.tex typeset, and again for each line of input
 
 use engine::{File, Folder, Host, Kind, Now, Session, Sizes, Tex, World};
@@ -47,7 +48,7 @@ fn walk(dir: &Path, index: &mut HashMap<String, Vec<PathBuf>>) {
     for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
         let path = entry.path();
         if path.is_dir() {
-            if !["doc", "source"].iter().any(|d| path.ends_with(d)) {
+            if !["doc", "texmf-dist/source"].iter().any(|d| path.ends_with(d)) {
                 walk(&path, index);
             }
         } else if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
@@ -110,9 +111,18 @@ fn main() {
         Some(file) => format!("*\\input {file}"),
         None => {
             let look = if watch { format!("\\input {LOOK} ") } else { String::new() };
-            format!("&{} \\nonstopmode{look}\\input {}", value("--format").unwrap_or("latex".into()), args.last().unwrap())
+            format!(
+                "&{} \\nonstopmode{look}\\input {}",
+                value("--format").unwrap_or("latex".into()),
+                args.last().unwrap()
+            )
         }
     };
+    if let Some(font) = value("--draw") {
+        let drawn = engine::metafont::draw(world, &font).expect("no such font").unwrap();
+        std::fs::write(format!("{font}.gf"), drawn).unwrap();
+        return;
+    }
     if args.iter().any(|a| a == "--ini") {
         let mut tex = Tex::latex(world);
         tex.host.typed.push_back(line.into_bytes());

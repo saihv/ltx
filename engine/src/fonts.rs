@@ -2,7 +2,7 @@
 //! only the shapes that are used.
 
 use crate::host::Host;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
 /// A font as pages use it: a TeX font at its size, or one inside a virtual font.
@@ -15,6 +15,8 @@ pub struct Face {
     pub widths: Vec<i32>,
     /// Thousandths by which its letters are wider than drawn.
     pub by: i32,
+    /// How far right of where it belongs each letter is, if they are spaced out.
+    pub shift: i32,
     pub shapes: Shapes,
 }
 
@@ -57,12 +59,13 @@ struct Entry {
 pub struct Fonts {
     pub faces: Vec<Face>,
     pub programs: Vec<Program>,
-    by_name: HashMap<(String, i32, i32), usize>,
+    by_name: HashMap<(String, i32, i32, i32), usize>,
     real: HashMap<String, Option<usize>>,
     maps: Vec<Arc<[u8]>>,
     lines: HashMap<String, Entry>,
     encodings: HashMap<String, Option<Arc<Vec<String>>>>,
-    pub missing: BTreeSet<String>,
+    /// Fonts that cannot be drawn, and why.
+    pub missing: BTreeMap<String, String>,
 }
 
 impl Fonts {
@@ -139,38 +142,64 @@ impl Fonts {
         self.encodings[name].clone()
     }
 
-    /// The face for a font of TeX's. `spaced` faces have widths of their own.
-    pub fn face(&mut self, host: &Host, name: &str, size: i32, widths: Vec<i32>, by: i32, tag: i32) -> usize {
-        let key = (name.to_string(), size, by * 100_000 + tag);
+    /// The face for a font of TeX's.
+    pub fn face(&mut self, host: &Host, name: &str, size: i32, widths: Vec<i32>, by: i32, shift: i32) -> usize {
+        let key = (name.to_string(), size, by, shift);
         if let Some(&i) = self.by_name.get(&key) {
             return i;
         }
         let i = self.faces.len();
         self.by_name.insert(key, i);
-        self.faces.push(Face { name: name.into(), size, widths, by, shapes: Shapes::Missing });
-        self.faces[i].shapes = if let Some(program) = self.program(host, name, i) {
+        self.faces.push(Face { name: name.into(), size, widths, by, shift, shapes: Shapes::Missing });
+        self.faces[i].shapes = if let Some(program) = self.program(host, name) {
             Shapes::Real(program)
         } else if let Some(vf) = host.font_file(&format!("{name}.vf")) {
             self.read_virtual(host, &vf, size, by).unwrap_or(Shapes::Missing)
+        } else if let Some(program) = self.drawn(host, name) {
+            Shapes::Real(program)
         } else {
-            self.missing.insert(name.into());
             Shapes::Missing
         };
         i
     }
 
-    fn program(&mut self, host: &Host, tfm: &str, face: usize) -> Option<usize> {
+    /// A font with no outlines, only a program for Metafont.
+    fn drawn(&mut self, host: &Host, tfm: &str) -> Option<usize> {
+        if let Some(Some(known)) = self.real.get(tfm) {
+            return Some(*known);
+        }
+        let metrics = host.metrics(tfm)?;
+        let file = match host.drawing(tfm) {
+            Some(Ok(file)) => file.into(),
+            Some(Err(why)) => {
+                self.missing.insert(tfm.into(), why);
+                return None;
+            }
+            None => {
+                self.missing.insert(tfm.into(), "it has no outlines, and no program for Metafont".into());
+                return None;
+            }
+        };
+        let widths = widths(&metrics, 10_000_000, 0)?.iter().map(|&w| (f64::from(w) / 100.0).round() / 100.0).collect();
+        let entry = Entry { name: tfm.into(), file: format!("{tfm}.gf"), ..Entry::default() };
+        let program = Program { tfm: tfm.into(), entry, file, encoding: None, stature: Stature::default(), widths };
+        self.programs.push(program);
+        self.real.insert(tfm.into(), Some(self.programs.len() - 1));
+        Some(self.programs.len() - 1)
+    }
+
+    fn program(&mut self, host: &Host, tfm: &str) -> Option<usize> {
         if let Some(&known) = self.real.get(tfm) {
             return known;
         }
         let made = self.entry(host, tfm).filter(|e| !e.file.is_empty()).and_then(|entry| {
             let file = host.font_file(&entry.file)?;
             let encoding = if entry.encoding.is_empty() { None } else { self.encoding(host, &entry.encoding) };
-            let face = &self.faces[face];
-            let grown = f64::from(1000 + face.by) / 1000.0;
-            let part = |w: &i32| (f64::from(*w) / f64::from(face.size) / grown * 100_000.0).round() / 100.0;
-            let widths = face.widths.iter().map(part).collect();
-            let stature = host.metrics(tfm).and_then(|m| Stature::read(&m)).unwrap_or_default();
+            let metrics = host.metrics(tfm)?;
+            // At this size a thousandth of the size is ten thousand.
+            let wide = widths(&metrics, 10_000_000, 0)?;
+            let widths = wide.iter().map(|&w| (f64::from(w) / 100.0).round() / 100.0).collect();
+            let stature = Stature::read(&metrics).unwrap_or_default();
             Some(Program { tfm: tfm.into(), entry, file, encoding, stature, widths })
         });
         let number = made.map(|program| {
@@ -338,11 +367,16 @@ pub struct Embedded {
     /// The glyph names of the characters used, by character.
     pub glyphs: Vec<(u8, String)>,
     pub differences: bool,
+    /// For a font of dots, how to paint each character, and there is no file.
+    pub letters: Vec<Vec<u8>>,
 }
 
 impl Program {
     pub fn embed(&self, used: &[bool; 256]) -> Result<Embedded, String> {
         let chars = (0..=255u8).filter(|&c| used[usize::from(c)]);
+        if self.entry.file.ends_with(".gf") {
+            return self.embed_dots(chars).ok_or_else(|| format!("{} is damaged", self.entry.file));
+        }
         if !self.entry.file.ends_with(".pfb") && !self.entry.file.ends_with(".pfa") {
             return self.embed_whole(chars.collect());
         }
@@ -384,6 +418,44 @@ impl Program {
             lengths,
             glyphs,
             differences: self.encoding.is_some(),
+            letters: vec![],
+        })
+    }
+
+    /// Letters as Metafont drew them. Each is a small picture.
+    fn embed_dots(&self, chars: impl Iterator<Item = u8>) -> Option<Embedded> {
+        let (drawn, dots) = crate::metafont::read(&self.file)?;
+        let unit = 1000.0 / dots;
+        let short = |x: f64| (x * 100.0).round() / 100.0;
+        let mut bounds = [0.0f64; 4];
+        let (mut glyphs, mut letters) = (vec![], vec![]);
+        for c in chars {
+            let Some(letter) = drawn.get(&c) else { continue };
+            let [x, y, w, h] =
+                [letter.left, letter.bottom, letter.wide, letter.high].map(|n| short(f64::from(n) * unit));
+            let wide = self.widths[usize::from(c)];
+            bounds = [bounds[0].min(x), bounds[1].min(y), bounds[2].max(x + w), bounds[3].max(y + h)];
+            let mut out = format!("{wide} 0 {x} {y} {} {} d1\n", short(x + w), short(y + h)).into_bytes();
+            if !letter.bits.is_empty() {
+                out.extend(format!("{w} 0 0 {h} {x} {y} cm\n").bytes());
+                out.extend(format!("BI /IM true /D [1 0] /BPC 1 /W {} /H {}\nID ", letter.wide, letter.high).bytes());
+                out.extend(&letter.bits);
+                out.extend(b"\nEI\n");
+            }
+            let name = standard(c);
+            glyphs.push((c, if c.is_ascii_alphanumeric() { name.to_string() } else { format!("a{c}") }));
+            letters.push(out);
+        }
+        Some(Embedded {
+            name: self.tfm.clone(),
+            descriptor: bounds.map(|b| format!("{} ", short(b))).concat(),
+            key: "",
+            subtype: "/Type3",
+            file: vec![],
+            lengths: vec![],
+            glyphs,
+            differences: true,
+            letters,
         })
     }
 
@@ -404,6 +476,7 @@ impl Program {
             lengths: vec![self.file.len()],
             glyphs,
             differences: self.encoding.is_some(),
+            letters: vec![],
         })
     }
 }

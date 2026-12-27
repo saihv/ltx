@@ -193,6 +193,14 @@ othercases print("[unknown dimen parameter!]")
 othercases ltx_print(assign_dimen,dimen_base+n)
 @z
 
+--- Fonts can be made from others too, globally if asked.
+
+@x
+def_font: print_esc("font");
+@y
+def_font: if chr_code>=ltx_base then ltx_print(cmd,chr_code) else print_esc("font");
+@z
+
 --- 
 
 @x
@@ -984,6 +992,14 @@ assign_font_int: if chr_code=0 then print_esc("hyphenchar")
 assign_font_int: if chr_code>=ltx_base then ltx_print(cmd,chr_code)
   else if chr_code=0 then print_esc("hyphenchar")
   else print_esc("skewchar");
+@z
+
+--- 
+
+@x
+def_font: new_font(a);
+@y
+def_font: if cur_chr>=ltx_base then ltx_copy_font(a) else new_font(a);
 @z
 
 --- There is no other output file.

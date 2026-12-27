@@ -3,11 +3,11 @@
 //! Written from their documented behaviour, not from pdfTeX's source. `ltx.ch` calls
 //! in here from each place where Knuth's program must know of them.
 
-use serde::{Deserialize, Serialize};
 use crate::host::*;
 use crate::look::LOOK_INTS;
 use crate::pdf::{Action, Dest, Fit, Link, Object, Where};
 use crate::tex::*;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 macro_rules! primitives {
@@ -16,6 +16,7 @@ macro_rules! primitives {
         #[derive(Clone, Copy, PartialEq, Eq, Debug)]
         #[repr(i32)]
         #[allow(clippy::upper_case_acronyms)]
+        #[allow(dead_code, clippy::enum_variant_names)] // the first only sets where they begin
         enum P { Before = LTX_BASE - 1, $($name),* }
         const LIST: &[(P, &str, i32)] = &[$((P::$name, $text, $command)),*];
     };
@@ -113,8 +114,8 @@ primitives! {
     GlyphToUnicode "pdfglyphtounicode" EXTENSION,
     NoBuiltinToUnicode "pdfnobuiltintounicode" EXTENSION,
     NoLigatures "pdfnoligatures" EXTENSION,
-    CopyFont "pdfcopyfont" EXTENSION,
-    LetterspaceFont "letterspacefont" EXTENSION,
+    CopyFont "pdfcopyfont" DEF_FONT,
+    LetterspaceFont "letterspacefont" DEF_FONT,
     ResetTimer "pdfresettimer" EXTENSION,
     SetRandomSeed "pdfsetrandomseed" EXTENSION,
     InterwordSpaceOn "pdfinterwordspaceon" EXTENSION,
@@ -246,7 +247,12 @@ pub struct FontExtra {
     /// If this is one of those, of which font, and by how much.
     pub from: i32,
     pub by: i32,
+    /// The space around each letter, in thousandths of a quad.
+    pub spaced: i32,
 }
+
+/// The place of `\tagcode` among them. It is kept in the metrics.
+const TAGS: usize = 3;
 
 impl FontExtra {
     #[inline]
@@ -830,6 +836,12 @@ impl Tex {
 
     #[inline]
     pub(crate) fn font_code(&self, which: usize, font: i32, char: i32) -> i32 {
+        if which == TAGS {
+            // Ligatures and kerns, a larger version, or one built from pieces.
+            let word = |c: i32| self.font_info[(self.char_base[font as usize] + c) as usize];
+            let there = (self.font_bc[font as usize].into()..=self.font_ec[font as usize].into()).contains(&char);
+            return if there && word(char).b0() > 0 { [0, 1, 2, 4][word(char).b2() as usize % 4] } else { -1 };
+        }
         let codes = self.extra.fonts.get(font as usize).map(|f| &f.codes[which]);
         codes.and_then(|c| c.get(char as usize)).copied().unwrap_or(Extra::default_code(which))
     }
@@ -839,6 +851,15 @@ impl Tex {
         self.scan_optional_equals();
         let value = self.int();
         let which = (code - P::LpCode as i32) as usize;
+        if which == TAGS {
+            // They can only be taken away: -1, -2 and -4, or sums of those.
+            let tag = self.font_code(TAGS, font, char);
+            if value < 0 && tag > 0 && -value & tag != 0 {
+                let word = &mut self.font_info[(self.char_base[font as usize] + char) as usize];
+                word.set_b2(word.b2() / 4 * 4);
+            }
+            return;
+        }
         let codes = &mut self.extra.font(font).codes[which];
         if codes.is_empty() {
             *codes = vec![Extra::default_code(which); 256];
@@ -1091,8 +1112,6 @@ impl Tex {
                 let f = self.font();
                 self.no_ligatures(f);
             }
-            P::CopyFont => self.copy_font(false),
-            P::LetterspaceFont => self.copy_font(true),
             P::ResetTimer => self.extra.timer = std::time::Instant::now(),
             P::SetRandomSeed => {
                 let seed = self.int();
@@ -1257,25 +1276,42 @@ impl Tex {
     }
 
     /// `\pdfcopyfont\new\old`, and with letters spaced out, `\letterspacefont\new\old 50`.
-    fn copy_font(&mut self, spaced: bool) {
+    pub(crate) fn ltx_copy_font(&mut self, prefixes: i32) {
+        let spaced = self.cur_chr == P::LetterspaceFont as i32;
         self.get_r_token();
         let cs = self.cur_cs;
         let old = self.font();
         let by = if spaced { self.int() } else { 0 };
         let (name, area, size) =
             (self.font_name[old as usize], self.font_area[old as usize], self.font_size[old as usize]);
-        self.eq_define(cs, SET_FONT, 0);
+        if prefixes >= 4 {
+            self.geq_define(cs, SET_FONT, 0);
+        } else {
+            self.eq_define(cs, SET_FONT, 0);
+        }
         let new = self.read_font_info(cs, name, area, size);
         if spaced && new != 0 {
             self.space_letters(new, by);
         }
         let at = (cs - ACTIVE_BASE) as usize;
         self.eqtb[at].set_rh(new);
-        let text = self.hash[(cs - HASH_BASE) as usize];
-        self.hash[(FONT_ID_BASE + new - HASH_BASE) as usize] = text;
-        let extra = self.extra.fonts.get(old as usize).cloned().unwrap_or_default();
-        *self.extra.font(new) = extra;
-        self.pdf.alias(new, old, by);
+        self.eqtb[(FONT_ID_BASE + new - ACTIVE_BASE) as usize] = self.eqtb[at];
+        let text = match cs {
+            HASH_BASE.. => self.hash[(cs - HASH_BASE) as usize].rh(),
+            SINGLE_BASE.. if cs != NULL_CS => cs - SINGLE_BASE,
+            _ => self.intern(b"FONT"),
+        };
+        self.hash[(FONT_ID_BASE + new - HASH_BASE) as usize].set_rh(text);
+        *self.extra.font(new) = FontExtra { spaced: by, ..FontExtra::default() };
+        // A plain copy is the same font with other codes.
+        if !spaced {
+            for k in 1..=self.font_params[old as usize].min(self.font_params[new as usize]) {
+                let word = self.font_info[(self.param_base[old as usize] + k) as usize];
+                self.font_info[(self.param_base[new as usize] + k) as usize] = word;
+            }
+            self.hyphen_char[new as usize] = self.hyphen_char[old as usize];
+            self.skew_char[new as usize] = self.skew_char[old as usize];
+        }
     }
 
     fn space_letters(&mut self, f: i32, by: i32) {
@@ -1287,7 +1323,6 @@ impl Tex {
             let word = &mut self.font_info[k as usize];
             word.set_int(word.int() + extra);
         }
-        self.no_ligatures(f);
     }
 
     // --- Whatsits

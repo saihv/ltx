@@ -100,13 +100,13 @@ pub fn pdf(tex: &mut Tex) -> (Vec<u8>, Vec<String>) {
         for c in tex.font_bc[f as usize]..=tex.font_ec[f as usize] {
             widths[usize::from(c)] = tex.char_wide(f, c.into());
         }
-        let by = tex.extra.fonts.get(f as usize).map_or(0, |x| x.by);
-        let spaced = tex.pdf.aliases.get(&f).map_or(0, |a| a.1);
-        faces.insert(f, fonts.face(&tex.host, &name, tex.font_size[f as usize], widths, by, spaced));
+        let (by, spaced) = tex.extra.fonts.get(f as usize).map_or((0, 0), |x| (x.by, x.spaced));
+        // Half of the space goes before a letter, half after.
+        let quad = tex.font_info[(QUAD_CODE + tex.param_base[f as usize]) as usize].int();
+        let shift = (i64::from(quad) * i64::from(spaced) / 2000) as i32;
+        faces.insert(f, fonts.face(&tex.host, &name, tex.font_size[f as usize], widths, by, shift));
     }
-    troubles.extend(
-        fonts.missing.iter().map(|f| format!("there are no outlines for the font {f}, so its letters are missing")),
-    );
+    troubles.extend(fonts.missing.iter().map(|(f, why)| format!("the letters of the font {f} are missing: {why}")));
 
     // Paint pages and forms, and squeeze them while at it.
     let state = &tex.pdf;
@@ -147,7 +147,10 @@ pub fn pdf(tex: &mut Tex) -> (Vec<u8>, Vec<String>) {
         if let Some(same) = cache.embedded.get(&(*i, *used)) {
             return Ok(same.clone());
         }
-        let font = fonts.programs[*i].embed(used)?;
+        let mut font = fonts.programs[*i].embed(used)?;
+        if level > 0 {
+            font.letters.iter_mut().for_each(|l| *l = squeeze(l, level));
+        }
         let file = if level > 0 { squeeze(&font.file, level) } else { font.file.clone() };
         Ok::<_, String>(Arc::new((font, Arc::new(file))))
     });
@@ -159,13 +162,6 @@ pub fn pdf(tex: &mut Tex) -> (Vec<u8>, Vec<String>) {
         let object = match made {
             Ok(made) => {
                 let (font, file) = &*made;
-                let lengths: String =
-                    font.lengths.iter().enumerate().map(|(i, l)| format!("/Length{} {l} ", i + 1)).collect();
-                let file = book.add(Body::Stream(format!("{filter}{lengths}").into(), file.clone()));
-                let descriptor = book.plain(format!(
-                    "<< /Type /FontDescriptor /FontName /{} {} {} {file} 0 R >>",
-                    font.name, font.descriptor, font.key
-                ));
                 let first = used.iter().position(|&u| u).unwrap_or(0);
                 let last = used.iter().rposition(|&u| u).unwrap_or(0);
                 let mut widths = format!("/FirstChar {first} /LastChar {last} /Widths [");
@@ -193,6 +189,28 @@ pub fn pdf(tex: &mut Tex) -> (Vec<u8>, Vec<String>) {
                         .add(Body::Stream(filter.into(), Arc::new(if level > 0 { squeeze(&map, level) } else { map })));
                     encoding += &format!("/ToUnicode {n} 0 R ");
                 }
+                if !font.letters.is_empty() {
+                    let mut letters = String::new();
+                    for (letter, (_, glyph)) in font.letters.iter().zip(&font.glyphs) {
+                        let n = book.add(Body::Stream(filter.into(), Arc::new(letter.clone())));
+                        letters += &format!("/{glyph} {n} 0 R ");
+                    }
+                    let object = book.plain(format!(
+                        "<< /Type /Font /Subtype /Type3 /Name /F{} /FontMatrix [0.001 0 0 0.001 0 0] /FontBBox [{}] \
+                         /Resources << /ProcSet [/PDF /ImageB] >> {widths}] {encoding}/CharProcs << {letters}>> >>",
+                        program + 1,
+                        font.descriptor
+                    ));
+                    font_objects.insert(*program, object);
+                    continue;
+                }
+                let lengths: String =
+                    font.lengths.iter().enumerate().map(|(i, l)| format!("/Length{} {l} ", i + 1)).collect();
+                let file = book.add(Body::Stream(format!("{filter}{lengths}").into(), file.clone()));
+                let descriptor = book.plain(format!(
+                    "<< /Type /FontDescriptor /FontName /{} {} {} {file} 0 R >>",
+                    font.name, font.descriptor, font.key
+                ));
                 book.plain(format!(
                     "<< /Type /Font /Subtype {} /BaseFont /{} {widths}] {encoding}/FontDescriptor {descriptor} 0 R >>",
                     font.subtype, font.name
@@ -630,7 +648,9 @@ fn serialize(mut book: Book, version: &str, packed: bool, level: u32, trailer: &
         for (part, (first, data)) in parts.iter().zip(squeezed) {
             let dict = format!("/Type /ObjStm /N {} /First {first} /Filter /FlateDecode ", part.len());
             let n = book.add(Body::Stream(dict.into(), Arc::new(data)));
-            part.iter().enumerate().for_each(|(i, (m, _))| drop(places.insert(*m, (2, n as usize, i))));
+            part.iter().enumerate().for_each(|(i, (m, _))| {
+                places.insert(*m, (2, n as usize, i));
+            });
         }
     }
     for (n, body) in &book.bodies {

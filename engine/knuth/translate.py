@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Translate Knuth's TeX from WEB to Rust.
+"""Translate Knuth's TeX and Metafont from WEB to Rust.
 
     translate.py OUT.rs tex.web [CHANGES.ch ...]
 
@@ -28,7 +28,7 @@ HOST_CALLS = {"load_strings": "unit", "ltx_if": "bool", "ltx_found_name": "int",
     for name in "convert date extension font_int immediate last_item out_node primitives print scan_file_name "
     "set_font_int show_node ship_page begin_page line finish begin_lines "
     "begin_pass spread expand print_spread tag same_tag tag_line before_context error name_job look_at_clock "
-    "end_lines print_job adjust_space".split()
+    "end_lines print_job adjust_space copy_font".split()
 }
 
 REPLACED = {
@@ -49,6 +49,20 @@ trie_size trie_op_size dvi_buf_size expand_depth""".split()
 KEYWORDS = set("""as box break const continue crate dyn else enum extern false final fn for if impl in let loop
 macro match mod move mut override priv pub ref return self static struct super trait true try type typeof unsafe
 unsized use virtual where while yield abstract async await become do gen""".split())
+
+
+# What differs for Metafont, which is only wanted to draw fonts: its base files are not
+# kept, and nobody watches it draw.
+METAFONT = {
+    "HOST": HOST - {"write_dvi"} | {"write_gf", "load_base_file", "open_base_file", "store_base_file", "paint_row"},
+    "HOST_CALLS": {"load_strings": "unit"},
+    "REPLACED": {
+        "Read the other strings from the \\.{MF.POOL} file and return |true|, or give an error message and return |false|":
+            "load_strings; get_strings_started:=true;",
+    },
+    "SIZES": [],
+    "USED": {},
+}
 
 
 def fail(message):
@@ -94,6 +108,7 @@ TOKEN = re.compile(r"""
   | (?P<comment>\{)
   | (?P<module>@<(?:[^@]|@[^>])*@>=?)
   | (?P<octal>@'[0-7]+) | (?P<hex>@"[0-9A-F]+)
+  | (?P<verbatim>@=(?:[^@]|@@)*@>)
   | (?P<checksum>@\$)
   | (?P<open>@\{) | (?P<close>@\})
   | (?P<real>\d+\.\d+) | (?P<num>\d+)
@@ -143,6 +158,8 @@ def tokenize(source):
             text = text[1:-1].replace('""', '"').replace("@@", "@")
         elif kind == "text":
             text = text[1:-1].replace("''", "'").replace("@@", "@")
+        elif kind == "verbatim":
+            kind, text = "op", text[2:-2]
         joined = False
         tokens.append((kind, text))
     return tokens
@@ -784,7 +801,7 @@ class Rust:
             return self.apply(node[1][1], node[2])
         if kind == "peek":
             name, _ = self.expr(node[1])
-            return (f"{name}.now()", WORD) if "fmt_file" in name else (f"{name}.byte()", INT)
+            return (f"{name}.now()", WORD) if "fmt_file" in name or "base_file" in name else (f"{name}.byte()", INT)
         fail(f"odd expression {node}")
 
     def wrap(self, node, code):
@@ -849,6 +866,9 @@ class Rust:
 
     def index(self, node):
         array, k = self.expr(node[1])
+        if self.calls(node[2]):
+            name = self.temp()
+            return f"{{ let {name} = {self.subscript(node[2], k[1])}; {array}[{name}] }}", k[3]
         return f"{array}[{self.subscript(node[2], k[1])}]", k[3]
 
     def field(self, node):
@@ -976,6 +996,9 @@ class Rust:
             if arg[0] == "width":
                 arg = arg[1]  # TeX only ever asks for a width of 1
             code, k = self.expr(arg)
+            if self.globals.get(args[0][1]) == ("file", "byte_file"):
+                self.emit(f"self.write_byte({stream}, ({code}) as u8);")
+                continue
             self.emit({TEXT: f"self.write_text({stream}, {code});", CHAR: f"self.write_byte({stream}, {code});"}.get(k, f"self.write_int({stream}, {code});"))
         if name == "write_ln":
             self.emit(f"self.write_byte({stream}, b'\\n');")
@@ -1156,11 +1179,12 @@ class Rust:
 
     def program(self):
         web = self.web
-        self.emit("// Knuth's TeX, translated from WEB by translate.py. Do not edit: change the")
+        self.emit("// Knuth's program, translated from WEB by translate.py. Do not edit: change the")
         self.emit("// change file, or the translator, and run it again.")
         self.emit("#![allow(unused_mut, unused_variables, unused_assignments, unused_labels, unused_parens, unused_braces)]")
-        self.emit("#![allow(unreachable_code, dead_code, clippy::all)]")
-        self.emit("use crate::frozen::{skip, Frozen};\nuse crate::host::*;\n")
+        self.emit("#![allow(unreachable_code, dead_code, unused_comparisons, clippy::all)]")
+        metafont = "gf_buf" in self.globals
+        self.emit("use crate::metafont::*;\n" if metafont else "use crate::frozen::{skip, Frozen};\nuse crate::host::*;\n")
         for name in web.constants:
             node = web.constant_node(name)
             if name in SIZES or self.sized(node) or node[0] == "text" and len(node[1]) != 1:
@@ -1174,31 +1198,25 @@ class Rust:
                 for n, ft in t[1]:
                     self.emit(f"pub {rename(n)}: {self.rust_type(self.kind(ft))},")
                 self.emit("}\n")
-        self.emit("/// A TeX, running or at rest.\npub struct Tex {\npub host: Host,\npub extra: crate::primitives::Extra,\npub pdf: crate::pdf::Pdf,\npub look: crate::look::Look,\n/// Who takes checkpoints, if anyone does.\npub keeper: Option<Box<crate::session::Keeper>>,\npub size: Sizes,")
+        if metafont:
+            self.emit("/// A Metafont, about to draw one font.\npub struct Mf {\npub host: Desk,")
+        else:
+            self.emit("/// A TeX, running or at rest.\npub struct Tex {\npub host: Host,\npub extra: crate::primitives::Extra,\npub pdf: crate::pdf::Pdf,\npub look: crate::look::Look,\n/// Who takes checkpoints, if anyone does.\npub keeper: Option<Box<crate::session::Keeper>>,\npub size: Sizes,")
         is_file = lambda k: k[0] == "file" or k[0] == "array" and k[3][0] == "file"
         fields = {n: k for n, k in self.globals.items() if not is_file(k)}  # files belong to the host
         for name, kind in fields.items():
             self.emit(f"pub {rename(name)}: {self.rust_type(kind)},")
-        self.emit("}\n\nimpl Tex {\npub fn new(host: Host, size: Sizes) -> Self {\nSelf {\nhost,\nextra: Default::default(),\npdf: Default::default(),\nlook: Default::default(),\nkeeper: None,")
+        if metafont:
+            self.emit("}\n\nimpl Mf {\npub fn new(host: Desk) -> Self {\nSelf {\nhost,")
+        else:
+            self.emit("}\n\nimpl Tex {\npub fn new(host: Host, size: Sizes) -> Self {\nSelf {\nhost,\nextra: Default::default(),\npdf: Default::default(),\nlook: Default::default(),\nkeeper: None,")
         self.owner = ""
         for name, kind in fields.items():
             self.emit(f"{rename(name)}: {self.zero(kind)},")
         self.owner = "self."
-        self.emit("size,")
-        self.emit("}\n}\n")
-        self.emit("/// What is in use of every table and variable, as bytes.\npub(crate) fn freeze(&self, out: &mut Vec<u8>) {")
-        self.emit("self.mem[self.hi_mem_min as usize..=self.mem_end as usize].put(out);")
-        arrays = [n for n, k in fields.items() if k[0] == "array" and k not in RUST]
-        for name in fields:
-            n = rename(name)
-            self.emit(f"self.{n}[..{f'({USED[name]}) as usize' if name in USED else ''}].put(out);" if name in arrays else f"self.{n}.put(out);")
-        self.emit("}\n")
-        self.emit("/// Go back to that. None if these are not such bytes.\npub(crate) fn thaw(&mut self, mut from: &[u8]) -> Option<()> {\nlet from = &mut from;")
-        self.emit("let high = *from;\nskip(from)?;")
-        for name in fields:
-            n = rename(name)
-            self.emit(f"self.{n}.take_from(from)?;")
-        self.emit("self.mem[self.hi_mem_min as usize..].take_from(&mut &*high)\n}\n")
+        self.emit("}\n}\n" if metafont else "size,\n}\n}\n")
+        if not metafont:
+            self.checkpoints(fields)
         for r in self.routines.values():
             if r["name"] not in HOST and not r["forward"]:
                 self.routine(r)
@@ -1212,6 +1230,21 @@ class Rust:
             self.emit(rust_string(text) + ",")
         self.emit("];")
         return "\n".join(self.out)
+
+    def checkpoints(self, fields):
+        self.emit("/// What is in use of every table and variable, as bytes.\npub(crate) fn freeze(&self, out: &mut Vec<u8>) {")
+        self.emit("self.mem[self.hi_mem_min as usize..=self.mem_end as usize].put(out);")
+        arrays = [n for n, k in fields.items() if k[0] == "array" and k not in RUST]
+        for name in fields:
+            n = rename(name)
+            self.emit(f"self.{n}[..{f'({USED[name]}) as usize' if name in USED else ''}].put(out);" if name in arrays else f"self.{n}.put(out);")
+        self.emit("}\n")
+        self.emit("/// Go back to that. None if these are not such bytes.\npub(crate) fn thaw(&mut self, mut from: &[u8]) -> Option<()> {\nlet from = &mut from;")
+        self.emit("let high = *from;\nskip(from)?;")
+        for name in fields:
+            n = rename(name)
+            self.emit(f"self.{n}.take_from(from)?;")
+        self.emit("self.mem[self.hi_mem_min as usize..].take_from(&mut &*high)\n}\n")
 
 
 def jumps(node, inside=False):
@@ -1246,6 +1279,8 @@ def rust_string(text):
 
 def main():
     out, master, *changes = sys.argv[1:]
+    if master.endswith("mf.web"):
+        globals().update(METAFONT)
     lines = open(master, encoding="latin-1").read().split("\n")
     for change in changes:
         lines = merge(lines, open(change, encoding="latin-1").read())

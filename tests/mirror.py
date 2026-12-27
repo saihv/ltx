@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 out, prefix, arch, *trees = sys.argv[1:]
 out, prefix = pathlib.Path(out), pathlib.Path(prefix)
-KINDS = {"tex", "fonts", "bibtex", "biber", "web2c"}
+KINDS = {"tex", "fonts", "metafont", "bibtex", "biber", "web2c"}
 DEPENDS = {
     "latex-bin": "latex l3kernel l3backend l3packages latexconfig latex-fonts lm luaotfload lualibs unicode-data tex-ini-files hyphen-base firstaid luatex lualatex-math".split(),
     "hyperref": "atbegshi bitset etoolbox gettitlestring hycolor infwarerr intcalc kvdefinekeys kvoptions kvsetkeys letltxmacro ltxcmds pdfescape pdftexcmds refcount rerunfilecheck stringenc url uniquecounter bigintcalc auxhook".split(),
@@ -21,6 +21,8 @@ DEPENDS = {
 
 def package(path):
     p = path.parts
+    if p[0] == "metafont":
+        return "metafont"
     if p[0] == "fonts":
         return p[3] if len(p) > 4 else p[-2]
     if p[:3] == ("tex", "generic", "hyphen") or p[:3] == ("tex", "generic", "config"):
@@ -92,7 +94,7 @@ def program(name):
 files["latex-bin"] = {}
 with ThreadPoolExecutor() as pool:
     records = list(pool.map(one, sorted(files.items())))
-records += [program(n) for n in ("luahbtex", "pdftex", "bibtex")]
+records += [program(n) for n in ("luahbtex", "bibtex")]
 config = "name 00texlive.config\ncategory TLCore\nrevision 1\nshortdesc TeX Live config\ndepend container_format/xz\ndepend release/2026\n"
 database = "\n".join([config, *records]) + "\n"
 data = lzma.compress(database.encode())

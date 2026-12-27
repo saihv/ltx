@@ -5,7 +5,6 @@
 //! `\begin{document}`, and now and then after. When the files have changed it goes back
 //! to the last moment by which none of the changes had been read.
 
-use serde::{Deserialize, Serialize};
 use crate::fonts::{Embedded, Fonts};
 use crate::host::{Host, Kind, Stream, World};
 use crate::look::{Event, Look};
@@ -13,6 +12,7 @@ use crate::pdf::Pdf;
 use crate::primitives::Extra;
 use crate::tex::{Tex, NORMAL};
 use crate::write::Body;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::Write;
@@ -63,12 +63,16 @@ pub struct Keeper {
     pub cache: Cache,
 }
 
+/// A font program, and which characters of it are used.
+type Glyphs = (usize, [bool; 256]);
+type Squeezed = (Embedded, Arc<Vec<u8>>);
+
 /// Parts of the PDF that come out the same as last time.
 #[derive(Clone, Default)]
 pub struct Cache {
     squeezed: HashMap<u64, (bool, Arc<Vec<u8>>)>,
     pub fonts: Option<(u64, Fonts)>,
-    pub embedded: HashMap<(usize, [bool; 256]), Arc<(Embedded, Arc<Vec<u8>>)>>,
+    pub embedded: HashMap<Glyphs, Arc<Squeezed>>,
     pub images: HashMap<u64, Arc<Vec<Body>>>,
 }
 
@@ -84,13 +88,13 @@ pub fn digest(bytes: &[u8]) -> u64 {
         let wide = u128::from(a) * u128::from(b);
         wide as u64 ^ (wide >> 64) as u64
     };
-    let mut words = bytes.chunks_exact(8);
+    let (words, rest) = bytes.as_chunks::<8>();
     let mut state = 0x9E37_79B9_7F4A_7C15 ^ bytes.len() as u64;
-    for word in &mut words {
-        state = mix(state ^ u64::from_le_bytes(word.try_into().unwrap()), 0xA076_1D64_78BD_642F);
+    for word in words {
+        state = mix(state ^ u64::from_le_bytes(*word), 0xA076_1D64_78BD_642F);
     }
     let mut last = [0; 8];
-    last[..words.remainder().len()].copy_from_slice(words.remainder());
+    last[..rest.len()].copy_from_slice(rest);
     mix(state ^ u64::from_le_bytes(last), 0xE703_7ED1_A0B4_28DB)
 }
 
@@ -219,7 +223,16 @@ pub struct Session {
 
 impl Session {
     pub fn new(world: Arc<dyn World>, line: impl Into<String>) -> Self {
-        Session { world, line: line.into(), job: None, watch: false, lasting: true, limit: None, tex: None, brought: None }
+        Session {
+            world,
+            line: line.into(),
+            job: None,
+            watch: false,
+            lasting: true,
+            limit: None,
+            tex: None,
+            brought: None,
+        }
     }
 
     /// Another session, on the same document in another world, that goes on from what this
@@ -317,7 +330,13 @@ impl Session {
             tex.keeper = Some(keeper);
             tex.go()
         };
-        let outcome = Outcome { history, pages: tex.pdf.pages.len(), reused, unsettled: !tex.host.settled(), timed_out: tex.host.timed_out };
+        let outcome = Outcome {
+            history,
+            pages: tex.pdf.pages.len(),
+            reused,
+            unsettled: !tex.host.settled(),
+            timed_out: tex.host.timed_out,
+        };
         self.tex = Some(tex);
         outcome
     }

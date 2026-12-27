@@ -29,7 +29,11 @@ pub enum Event {
         #[serde(default)]
         similar: Vec<String>,
     },
-    Warning { file: String, line: i32, message: String },
+    Warning {
+        file: String,
+        line: i32,
+        message: String,
+    },
     Open {
         id: usize,
         kind: String,
@@ -40,10 +44,34 @@ pub enum Event {
         #[serde(default)]
         title: String,
     },
-    Close { id: usize, line: i32 },
-    Caption { id: usize, title: String },
-    Geometry { paper_width: f64, paper_height: f64, top: f64, width: f64, height: f64, column_width: f64, columns: i32, leading: f64 },
-    Page { number: usize, #[serde(default)] folio: String, left: f64, lines: Vec<Line>, marks: Vec<Mark>, spills: Vec<Spill>, extents: Vec<Extent> },
+    Close {
+        id: usize,
+        line: i32,
+    },
+    Caption {
+        id: usize,
+        title: String,
+    },
+    Geometry {
+        paper_width: f64,
+        paper_height: f64,
+        top: f64,
+        width: f64,
+        height: f64,
+        column_width: f64,
+        columns: i32,
+        leading: f64,
+    },
+    Page {
+        number: usize,
+        #[serde(default)]
+        folio: String,
+        left: f64,
+        lines: Vec<Line>,
+        marks: Vec<Mark>,
+        spills: Vec<Spill>,
+        extents: Vec<Extent>,
+    },
 }
 
 /// A line of a paragraph. Positions are in PDF points from the top left.
@@ -244,7 +272,10 @@ impl Tex {
         let mut similar = Vec::new();
         if last.starts_with("! Undefined control sequence") {
             let first = context.lines().next().unwrap_or("").trim_end();
-            command = first.rfind('\\').map(|i| &first[i + 1..]).filter(|c| !c.is_empty() && c.bytes().all(|b| b.is_ascii_alphabetic()));
+            command = first
+                .rfind('\\')
+                .map(|i| &first[i + 1..])
+                .filter(|c| !c.is_empty() && c.bytes().all(|b| b.is_ascii_alphabetic()));
             similar = command.map_or(Vec::new(), |c| self.neighbours(c));
         }
         let (command, message) = (command.map(String::from), message.clone());
@@ -273,7 +304,10 @@ impl Tex {
             }
             let (from, to) = (self.str_start[text as usize] as usize, self.str_start[text as usize + 1] as usize);
             let other = &self.str_pool[from..to];
-            if other.len().abs_diff(name.len()) <= limit && other != name.as_bytes() && other.iter().all(u8::is_ascii_alphabetic) {
+            if other.len().abs_diff(name.len()) <= limit
+                && other != name.as_bytes()
+                && other.iter().all(u8::is_ascii_alphabetic)
+            {
                 let away = distance(name.as_bytes(), other);
                 if away <= limit {
                     found.push((away, String::from_utf8_lossy(other).into_owned()));
@@ -378,7 +412,9 @@ impl Tex {
 
     /// The text of a macro without parameters, as it stands.
     fn macro_text(&mut self, name: &str) -> String {
-        let Some(meaning) = self.named(name).map(|cs| self.eqtb[(cs - ACTIVE_BASE) as usize]) else { return String::new() };
+        let Some(meaning) = self.named(name).map(|cs| self.eqtb[(cs - ACTIVE_BASE) as usize]) else {
+            return String::new();
+        };
         if meaning.b0() < CALL {
             return String::new();
         }
@@ -406,7 +442,16 @@ impl Tex {
             self.pdf_dimen("pdfvorigin") + self.offset(V_OFFSET_CODE),
         );
         let height = self.mem[p as usize + 3].int();
-        let mut walk = Walk { tex: self, hfuzz, overlaid: 0, lines: vec![], marks: vec![], spills: vec![], extents: BTreeMap::new(), seen: HashSet::new() };
+        let mut walk = Walk {
+            tex: self,
+            hfuzz,
+            overlaid: 0,
+            lines: vec![],
+            marks: vec![],
+            spills: vec![],
+            extents: BTreeMap::new(),
+            seen: HashSet::new(),
+        };
         walk.a_box(p, origin.0.into(), i64::from(origin.1) + i64::from(height), None);
         let Walk { lines, marks, spills, extents, .. } = walk;
         self.look.sheets += 1;
@@ -415,7 +460,8 @@ impl Tex {
             Extent { id, x0, y0, x1, y1 }
         });
         // Two-sided documents have another margin on even pages.
-        let two_sided = self.named("if@twoside").is_some_and(|cs| self.eqtb[(cs - ACTIVE_BASE) as usize].rh() == IF_TRUE_CODE);
+        let two_sided =
+            self.named("if@twoside").is_some_and(|cs| self.eqtb[(cs - ACTIVE_BASE) as usize].rh() == IF_TRUE_CODE);
         let page = self.eqtb[(COUNT_BASE - ACTIVE_BASE) as usize].int();
         let margin = self.dimen_named(if two_sided && page % 2 == 0 { "evensidemargin" } else { "oddsidemargin" });
         let folio = self.macro_text("ltx@folio");
@@ -514,7 +560,7 @@ impl Walk<'_> {
     fn across(&mut self, p: i32, x: i64, baseline: i64, line: Option<&mut Reading>) {
         let own = self.tex.look.tags[p as usize] == LINE;
         let mut fresh = Reading::default();
-        let mut line = if own { Some(&mut fresh) } else { line };
+        let line = if own { Some(&mut fresh) } else { line };
         let (wide, deep, high) = (self.size(p, 1), self.size(p, 2), self.size(p, 3));
 
         // Drawings are made of PDF operators, which have no size. Their boxes do.
@@ -523,7 +569,7 @@ impl Walk<'_> {
             self.touch(element, [x, baseline - high, x + wide, baseline + deep], false);
         }
 
-        let reach = self.contents(p, x, baseline, line.as_deref_mut());
+        let reach = self.contents(p, x, baseline, line);
 
         // TeX sets a line as tight as it goes and lets the rest stick out. Read that from
         // the page, not from the log, and trial boxes that were thrown away do not count.

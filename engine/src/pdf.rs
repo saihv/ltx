@@ -3,10 +3,10 @@
 //! TeX's side only ever sees object numbers. Pages are kept as TeX shipped them, and
 //! `write.rs` turns them into PDF, several at once.
 
-use serde::{Deserialize, Serialize};
 use crate::host::NULL_FLAG;
 use crate::primitives::Node;
 use crate::tex::*;
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
@@ -111,8 +111,6 @@ pub struct Pdf {
     pub pages: Vec<Arc<Page>>,
     page_objects: HashMap<i32, i32>,
     pub fonts: BTreeMap<i32, i32>,
-    /// Fonts made from others: which, and how far their letters are spaced.
-    pub aliases: HashMap<i32, (i32, i32)>,
     pub forms: BTreeMap<i32, Form>,
     pub images: BTreeMap<i32, Image>,
     pub links: Vec<Link>,
@@ -261,9 +259,6 @@ impl Pdf {
     }
     pub fn glyph_to_unicode(&mut self, glyph: Vec<u8>, code: Vec<u8>) {
         self.unicode.insert(glyph, code);
-    }
-    pub fn alias(&mut self, new: i32, old: i32, spaced: i32) {
-        self.aliases.insert(new, (old, spaced));
     }
 
     pub fn form_size(&self, n: i32) -> [i32; 3] {

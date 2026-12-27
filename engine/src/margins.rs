@@ -4,10 +4,10 @@
 //! paragraph builder in `tex.rs` asks here how much a line gains from them, and has
 //! them done once the breaks are chosen.
 
-use serde::{Deserialize, Serialize};
 use crate::host::scale;
 use crate::primitives::{FontExtra, Kept};
 use crate::tex::*;
+use serde::{Deserialize, Serialize};
 
 const LEFT: usize = 0;
 const RIGHT: usize = 1;
@@ -511,9 +511,9 @@ impl Tex {
         self.hash[(FONT_ID_BASE + new - HASH_BASE) as usize] = self.hash[(FONT_ID_BASE + font - HASH_BASE) as usize];
         let old = self.extra.font(font);
         old.made.push((by, new));
-        let codes = old.codes.clone();
+        let (codes, spaced) = (old.codes.clone(), old.spaced);
         let extra = self.extra.font(new);
-        (extra.codes, extra.from, extra.by) = (codes, font, by);
+        (extra.codes, extra.from, extra.by, extra.spaced) = (codes, font, by, spaced);
         new
     }
 

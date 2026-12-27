@@ -63,7 +63,7 @@ impl TexLive {
         let mirror = mirror.trim_end_matches('/').to_string();
         let http = ureq::Agent::config_builder().max_idle_connections_per_host(LANES).build().into();
         let home = root.join("editions").join(edition);
-        if !home.join("index").exists() {
+        if !home.join("files").exists() {
             fs::create_dir_all(&home)?;
             let packed = download(&http, &mirror, "tlpkg/texlive.tlpdb.xz", 64 << 20)
                 .context("cannot reach the package archive; are you online?")?;
@@ -71,9 +71,9 @@ impl TexLive {
             XzDecoder::new(&packed[..]).read_to_string(&mut database)?;
             write_whole(&home.join("languages.lua"), languages(&database).as_bytes())?;
             write_whole(&home.join("digest"), hex(&Sha512::digest(&packed)).as_bytes())?;
-            write_whole(&home.join("index"), Index::condense(&database).as_bytes())?;
+            write_whole(&home.join("files"), Index::condense(&database).as_bytes())?;
         }
-        let index = Index::read(fs::read(home.join("index"))?)?;
+        let index = Index::read(fs::read(home.join("files"))?)?;
         let digest = fs::read_to_string(home.join("digest"))?;
         let present = index.packages.iter().map(|_| OnceLock::new()).collect();
         Ok(Arc::new(Self { edition: edition.into(), digest, index, root, mirror, http, present }))
@@ -127,34 +127,6 @@ impl TexLive {
             head.contains(&quoted) || synonyms.contains(&quoted)
         })?;
         language_entry(line)
-    }
-
-    /// The package that holds a file.
-    pub fn owner(&self, name: &str) -> Option<String> {
-        self.index.find(name).map(|(i, _)| self.index.packages[i].name.clone())
-    }
-
-    /// The files of a package that its names lead to, leaving out those that
-    /// another package provides first.
-    pub fn files(&self, package: &str) -> Result<Vec<(String, PathBuf)>> {
-        let Some(wanted) = self.index.package(package) else { return Ok(vec![]) };
-        let root = self.ensure(wanted)?;
-        let mut files = Vec::new();
-        let mut pending = vec![root.clone()];
-        while let Some(dir) = pending.pop() {
-            for entry in fs::read_dir(dir)? {
-                let path = entry?.path();
-                if path.is_dir() {
-                    pending.push(path);
-                    continue;
-                }
-                let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
-                if self.index.find(&name).is_some_and(|(i, inside)| i == wanted && root.join(inside) == path) {
-                    files.push((name, path));
-                }
-            }
-        }
-        Ok(files)
     }
 
     /// The path of a program built for this machine.
@@ -415,6 +387,8 @@ fn preference(path: &str) -> Option<u8> {
         ("tex", "generic") => 3,
         ("tex", "latex-dev" | "context" | "plain" | "optex" | "xetex" | "xelatex" | "platex" | "uplatex") => 8,
         ("tex", _) => 5,
+        // Programs that draw fonts, for those that have nothing else.
+        ("metafont", _) | ("fonts", "source") if path.ends_with(".mf") => 7,
         ("fonts", "afm" | "source" | "pk" | "ofm") => return None,
         ("fonts" | "bibtex" | "biber", _) => 4,
         ("scripts" | "web2c", _) => 9,

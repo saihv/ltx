@@ -10,6 +10,9 @@ pub mod host;
 mod image;
 pub mod look;
 mod margins;
+pub mod metafont;
+#[rustfmt::skip]
+mod mf;
 mod md5;
 mod paint;
 mod pdf;
