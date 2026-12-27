@@ -39,8 +39,10 @@ def get(path):
     raise OSError(f"no answer from {HOST}{path}")
 
 
-def sample(count, since, rng):
-    """Papers from random days, in turn from each field, so no field dominates."""
+def sample(count, since, rng, answers):
+    """Papers from random days, in turn from each field, so no field dominates.
+    What arXiv said is kept in `answers`, so that starting again does not ask again."""
+    answers.mkdir(exist_ok=True)
     seen = set()
     while len(seen) < count:
         field = FIELDS[len(seen) % len(FIELDS)]
@@ -48,7 +50,12 @@ def sample(count, since, rng):
         date = f"{year}{month:02}{day:02}"
         category = field if field in ("hep-th", "hep-ph", "quant-ph", "gr-qc") else field + ".*"
         query = urllib.parse.urlencode({"search_query": f"cat:{category} AND submittedDate:[{date}0000 TO {date[:6]}{day + 2:02}2359]", "max_results": 10})
-        for entry in ET.fromstring(get("/api/query?" + query)).iter(ATOM + "entry"):
+        answer = answers / f"{category.strip('.*')}-{date}.xml"
+        if not answer.exists():
+            said = get("/api/query?" + query)
+            ET.fromstring(said)  # keep only what makes sense
+            answer.write_bytes(said)
+        for entry in ET.parse(answer).iter(ATOM + "entry"):
             name = entry.findtext(ATOM + "id", "").split("/abs/")[-1]
             if name and name not in seen and len(seen) < count:
                 seen.add(name)
@@ -155,7 +162,7 @@ def main():
     papers = read(listing)
     if len(papers) < args.count:
         papers = []
-        for paper in sample(args.count, args.since, random.Random(args.seed)):
+        for paper in sample(args.count, args.since, random.Random(args.seed), args.out / "answers"):
             papers.append(paper)
             print(f"\rchoosing {len(papers)} of {args.count}", end="", file=sys.stderr)
         listing.write_text("".join(json.dumps(p) + "\n" for p in papers))
