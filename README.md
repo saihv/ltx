@@ -8,7 +8,7 @@ ltx paper.tex
 
 You get `paper.pdf`. There is nothing to install first, nothing to configure and
 nothing to choose. If your paper needs a package, a font or a language, it
-arrives. EPS figures just work. If something is wrong, you are told what, where and how to fix it.
+arrives. Figures in EPS, PDF, PNG and JPEG just work. If something is wrong, you are told what, where and how to fix it.
 
 ![A broken document, explained](docs/build.svg)
 
@@ -56,9 +56,13 @@ served from the same machine:
 
 | | |
 | --- | --- |
-| First paper ever, nothing on disk | 12 s |
-| Again | 0.8 s |
-| While you write, under `--watch` | 0.14 s |
+| First paper ever, nothing on disk | 8 s |
+| Again, or after an edit | 0.13 s |
+| While you write, under `--watch` | 0.02 s |
+
+For comparison, one pass of pdfTeX over the same paper takes 0.55 s, and a new paper
+needs three of them. An 11-page paper from ACM's template: 0.41 s, or 0.12 s under
+`--watch`, against 0.83 s a pass.
 
 ## Limits
 
@@ -73,28 +77,32 @@ served from the same machine:
 
 You do not need to know any of this.
 
+**TeX is inside.** Most papers are written for pdfLaTeX. `ltx` typesets them itself, with
+[Knuth's own TeX](engine), translated to Rust by a program and extended with what LaTeX
+has come to need. On our test documents its pages match pdfTeX's, but for a few stray dots
+in two of them.
+
 **TeX asks, ltx answers.** `ltx` keeps an index of a frozen year of
-[TeX Live](https://tug.org/texlive/), which says which package holds every file.
-Its first engine, LuaTeX, lets a program answer each question it has about files.
-[`resolve.lua`](src/resolve.lua) passes them to `ltx`, which fetches the package if
-it must and replies with a path.
+[TeX Live](https://tug.org/texlive/), which says which package holds every file. When TeX
+wants a file, `ltx` looks in your project, then fetches the package that has it.
 
-**One engine for questions, one for the PDF.** LuaTeX can say where every line
-landed, so it finds the errors and takes the measurements. Most papers are written
-for pdfTeX, and publishers run pdfTeX, so [`press.rs`](src/press.rs) makes the
-final PDF with that. They run side by side. If a line falls differently in the
-two, `ltx` says so. Documents that use OpenType fonts or Lua stay with LuaTeX.
+**It goes on from where it was.** A running TeX is a value, so `ltx` puts copies aside: at
+`\begin{document}`, and as the paper goes on. After an edit it starts from the last one
+that the edit cannot have touched. The first is kept on disk for next time.
 
-**Builds wait for you.** `--watch` and `mcp` keep engines that have already read
-your preamble and are parked at `\begin{document}`.
+**Documents that use OpenType fonts or Lua** still go to LuaTeX, which arrives like a
+package does.
 
-**Figures are drawn first.** Neither engine reads EPS, so
+**Figures are drawn first.** TeX does not read EPS, so
 [`figures.rs`](src/figures.rs) turns it into PDF with
 [stet](https://github.com/AndyCappDev/stet), a PostScript interpreter built into
 `ltx`. There is no Ghostscript to install.
 
-**Looking changes nothing.** [`look.lua`](src/look.lua) hooks TeX's error handler
-and reads finished pages. The tests compare raw page streams with and without it,
+**Old fonts too.** Some fonts, such as `bbm`, are programs for Metafont. That is inside
+as well, translated the same way.
+
+**Looking changes nothing.** `ltx` hears TeX's errors and reads its finished pages, in
+[`look.rs`](engine/src/look.rs) and [`look.lua`](src/look.lua). The tests compare raw page streams with and without it,
 byte for byte.
 
 **Two lines pin everything.** The lock names an edition and the checksum of its
