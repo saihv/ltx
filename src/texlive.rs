@@ -30,6 +30,9 @@ const OUTLINES: &[(&str, &str)] =
 /// Downloads in flight at once.
 const LANES: usize = 16;
 
+/// How long a server may say nothing before the connection counts as lost.
+const SILENCE: Duration = Duration::from_secs(20);
+
 pub struct TexLive {
     pub edition: String,
     /// Identifies the index, and through it every file in the edition.
@@ -63,7 +66,7 @@ impl TexLive {
         let root = cache_dir().join("ltx");
         let mirror = std::env::var("LTX_MIRROR").unwrap_or_else(|_| format!("{ARCHIVE}/{edition}/tlnet-final"));
         let mirror = mirror.trim_end_matches('/').to_string();
-        let http = ureq::Agent::config_builder().max_idle_connections_per_host(LANES).build().into();
+        let http = agent(SILENCE);
         let home = root.join("editions").join(edition);
         if !home.join("files").exists() {
             fs::create_dir_all(&home)?;
@@ -461,6 +464,11 @@ fn quoted_words(line: &str) -> Vec<String> {
     words
 }
 
+fn agent(silence: Duration) -> ureq::Agent {
+    let config = ureq::Agent::config_builder().max_idle_connections_per_host(LANES);
+    config.timeout_connect(Some(silence)).timeout_per_read(Some(silence)).build().into()
+}
+
 fn download(http: &ureq::Agent, mirror: &str, path: &str, limit: u64) -> Result<Vec<u8>> {
     let url = format!("{mirror}/{path}");
     let get = || http.get(&url).call().and_then(|mut r| r.body_mut().with_config().limit(limit).read_to_vec());
@@ -633,16 +641,17 @@ runfiles size=1
     }
 
     #[test]
-    fn a_download_survives_a_lost_connection() {
+    fn a_download_survives_lost_and_silent_connections() {
         let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let mirror = format!("http://{}", server.local_addr().unwrap());
         thread::spawn(move || {
             drop(server.accept());
+            let _silent = server.accept();
             let (mut stream, _) = server.accept().unwrap();
             let _ = stream.read(&mut [0; 1024]);
             stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nhi").unwrap();
         });
-        assert_eq!(download(&ureq::agent(), &mirror, "file", 10).unwrap(), b"hi");
+        assert_eq!(download(&agent(Duration::from_millis(300)), &mirror, "file", 10).unwrap(), b"hi");
     }
 
     #[test]

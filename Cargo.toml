@@ -24,7 +24,7 @@ stet = { version = "0.13", default-features = false, features = ["pdf-output"] }
 tar = "0.4"
 tempfile = "3"
 toml = "0.8"
-ureq = "3"
+ureq = "3.6"
 
 [profile.release]
 lto = true
