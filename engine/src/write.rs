@@ -142,7 +142,8 @@ pub fn pdf(tex: &mut Tex) -> (Vec<u8>, Vec<String>) {
             chars.iter().for_each(|&c| all[usize::from(c)] = true);
         }
     }
-    let programs: Vec<(usize, [bool; 256])> = used.into_iter().collect();
+    let mut programs: Vec<(usize, [bool; 256])> = used.into_iter().collect();
+    programs.sort_by_key(|p| &fonts.programs[p.0].tfm);
     let embedded = each(&programs, |(i, used)| {
         if let Some(same) = cache.embedded.get(&(*i, *used)) {
             return Ok(same.clone());
@@ -196,9 +197,9 @@ pub fn pdf(tex: &mut Tex) -> (Vec<u8>, Vec<String>) {
                         letters += &format!("/{glyph} {n} 0 R ");
                     }
                     let object = book.plain(format!(
-                        "<< /Type /Font /Subtype /Type3 /Name /F{} /FontMatrix [0.001 0 0 0.001 0 0] /FontBBox [{}] \
+                        "<< /Type /Font /Subtype /Type3 /Name /{} /FontMatrix [0.001 0 0 0.001 0 0] /FontBBox [{}] \
                          /Resources << /ProcSet [/PDF /ImageB] >> {widths}] {encoding}/CharProcs << {letters}>> >>",
-                        program + 1,
+                        fonts.programs[*program].label(),
                         font.descriptor
                     ));
                     font_objects.insert(*program, object);
@@ -249,10 +250,12 @@ pub fn pdf(tex: &mut Tex) -> (Vec<u8>, Vec<String>) {
     let resources = |done: &Painted, own: &[u8]| {
         let mut r = Vec::from("/Resources << ");
         let mut programs: Vec<_> = done.programs.keys().collect();
-        programs.sort();
+        programs.sort_by_key(|p| &fonts.programs[**p].tfm);
         if !programs.is_empty() {
             r.extend(b"/Font << ");
-            programs.iter().for_each(|p| r.extend(format!("/F{} {} 0 R ", *p + 1, font_objects[p]).bytes()));
+            programs
+                .iter()
+                .for_each(|p| r.extend(format!("/{} {} 0 R ", fonts.programs[**p].label(), font_objects[p]).bytes()));
             r.extend(b">> ");
         }
         if !done.objects.is_empty() {

@@ -26,6 +26,7 @@ const MOST_PASSES: usize = 5;
 const TEXMF_CNF: &str = "\
 openout_any = p
 openin_any = a
+max_print_line = 10000
 hash_extra = 600000
 max_strings = 500000
 ent_str_size = 250
@@ -279,7 +280,7 @@ impl Studio {
             |path: &Path, extensions: &[&str]| extensions.iter().any(|e| path.extension().is_some_and(|x| x == *e));
         let asks = |line: &&str| ["\\citation", "\\bibdata", "\\bibstyle"].iter().any(|p| line.starts_with(p));
 
-        let mut hasher = Sha256::new();
+        let mut hasher = Sha256::new_with_prefix(TEXMF_CNF);
         let (mut data, mut styles) = (false, Vec::new());
         for (path, bytes) in written.iter().filter(|w| has(w.0, &["aux"])) {
             hasher.update(slashed(path));

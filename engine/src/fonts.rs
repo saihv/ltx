@@ -372,6 +372,12 @@ pub struct Embedded {
 }
 
 impl Program {
+    /// What pages call it. It does not depend on which fonts came first, so that a document
+    /// comes out the same however it was made.
+    pub fn label(&self) -> String {
+        self.tfm.chars().map(|c| if c.is_ascii_alphanumeric() || "-_.+".contains(c) { c } else { '_' }).collect()
+    }
+
     pub fn embed(&self, used: &[bool; 256]) -> Result<Embedded, String> {
         let chars = (0..=255u8).filter(|&c| used[usize::from(c)]);
         if self.entry.file.ends_with(".gf") {

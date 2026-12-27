@@ -312,7 +312,7 @@ impl Painter<'_> {
             self.end_array();
             let old = self.font.replace((program, face.size, face.by));
             if old.map(|o| (o.0, o.1)) != Some((program, face.size)) {
-                self.out(&format!("/F{} {size} Tf\n", program + 1));
+                self.out(&format!("/{} {size} Tf\n", self.with.fonts.programs[program].label()));
             }
             if old.map_or(0, |o| o.2) != face.by {
                 self.out(&format!("{} Tz\n", f64::from(1000 + face.by) / 10.0));
