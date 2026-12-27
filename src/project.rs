@@ -17,6 +17,13 @@ pub type Overlay = BTreeMap<PathBuf, Vec<u8>>;
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Stamp(SystemTime, u64);
 
+impl Stamp {
+    pub fn of(path: &Path) -> Option<Self> {
+        let meta = fs::metadata(path).ok()?;
+        Some(Self(meta.modified().ok()?, meta.len()))
+    }
+}
+
 pub type Stamps = BTreeMap<PathBuf, Stamp>;
 
 /// Products of a run. They are never copied out of the project, so a stale
@@ -34,13 +41,6 @@ pub enum Dialect {
 }
 
 impl Dialect {
-    pub fn name(self) -> &'static str {
-        match self {
-            Self::PdfLatex => "pdflatex",
-            Self::LuaLatex => "lualatex",
-        }
-    }
-
     /// Only documents that use Unicode fonts or Lua need LuaLaTeX.
     fn of(source: &str) -> Self {
         const SIGNS: &[&str] =
@@ -132,8 +132,7 @@ impl Project {
     }
 
     fn is_product(&self, path: &Path) -> bool {
-        let extension = path.extension().unwrap_or_default().to_string_lossy();
-        PRODUCTS.contains(&extension.as_ref()) || self.root.join(path) == self.pdf() || path == Path::new(Lock::NAME)
+        is_product(path) || self.root.join(path) == self.pdf() || path == Path::new(Lock::NAME)
     }
 
     /// Copy the project somewhere TeX may write. On APFS, Btrfs and XFS the
@@ -159,6 +158,11 @@ impl Project {
         }
         Ok(())
     }
+}
+
+/// Whether TeX makes files like this one.
+pub fn is_product(path: &Path) -> bool {
+    path.extension().is_some_and(|e| PRODUCTS.iter().any(|p| e == *p))
 }
 
 fn sole_document(dir: &Path) -> Result<PathBuf> {

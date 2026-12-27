@@ -95,6 +95,7 @@ exit:end;
 @d acc_kern=2 {|subtype| of kern nodes from accents}
 @y
 @d acc_kern=2 {|subtype| of kern nodes from accents}
+@d auto_kern=5 {|subtype| of kerns between letters that ask for them}
 @d left_margin=3 {|subtype| of kerns that put a letter in the margin}
 @d right_margin=4
 @d is_margin(#)==(not is_char_node(#) and (type(#)=kern_node) and ((subtype(#)=left_margin)or(subtype(#)=right_margin)))
@@ -115,7 +116,8 @@ exit:end;
 @y
   if subtype(p)=acc_kern then print(" (for accent)");
   if subtype(p)=left_margin then print(" (left margin)");
-  if subtype(p)=right_margin then print(" (right margin)");
+  if subtype(p)=right_margin then print(" (right margin)")
+  else if subtype(p)=auto_kern then print(" (for \pdfprependkern/\pdfappendkern)");
 @z
 
 --- 
@@ -283,6 +285,7 @@ warning_index:=cur_cs; ref_count:=cur_chr; r:=link(ref_count); n:=0;
 @!open_links:integer; {links begun and not ended on this page}
 @!at_rest:boolean; {is |main_control| waiting for a token, with nothing half done?}
 @!resuming:boolean; {does |main_control| go on from a checkpoint?}
+@!kerning:boolean; {are kerns put between letters?}
 @!looking:boolean; {is someone watching where things go?}
 @!fuel:integer; {macros to go until we look at the clock}
 @!in_csname:integer; {how many times are we between \.{\\csname} and \.{\\endcsname}?}
@@ -345,6 +348,14 @@ end;
 @y
 selector:=old_setting; link(garbage):=str_toks(b); ins_list(link(temp_head));
 exit:end;
+@z
+
+--- A name with spaces comes in quotes, so that it can be used in another.
+
+@x
+job_name_code: print(job_name);
+@y
+job_name_code: if ltx_on then ltx_print_job else print(job_name);
 @z
 
 --- Conditions.
@@ -854,6 +865,15 @@ resuming:=false;
 big_switch: at_rest:=true; get_x_token; at_rest:=false;@/
 @z
 
+--- The space after a letter may be the letter's own.
+
+@x
+hmode+spacer: if space_factor=1000 then goto append_normal_space
+@y
+hmode+spacer: if space_factor=1000 then goto append_normal_space
+  else if ltx_on and ltx_spacing then goto append_normal_space
+@z
+
 --- 
 
 @x
@@ -863,6 +883,26 @@ fast_get_avail(lig_stack); font(lig_stack):=main_f; cur_l:=qi(cur_chr);
 if looking then ltx_tag(lig_stack);
 @z
 
+--- Letters may have kerns of their own, whatever they are next to.
+
+@x
+cur_q:=tail;
+if cancel_boundary then
+@y
+if ltx_on then kerning:=ltx_kerning(cur_l) else kerning:=false;
+cur_q:=tail;
+if cancel_boundary then
+@z
+
+--- 
+
+@x
+  link(cur_q):=main_p; tail:=main_p; ligature_present:=false;
+@y
+  if kerning then cur_q:=ltx_kern_ligature(cur_q);
+  link(cur_q):=main_p; tail:=main_p; ligature_present:=false;
+@z
+
 --- 
 
 @x
@@ -870,6 +910,34 @@ fast_get_avail(lig_stack); font(lig_stack):=main_f;
 @y
 fast_get_avail(lig_stack); font(lig_stack):=main_f;
 if looking then ltx_tag(lig_stack);
+@z
+
+--- 
+
+@x
+if char_tag(main_i)<>lig_tag then goto main_loop_wrapup;
+if cur_r=non_char then goto main_loop_wrapup;
+@y
+if kerning then
+  begin main_k:=ltx_kern_between(cur_l,cur_r);
+  if main_k<>0 then
+    begin wrapup(rt_hit); tail_append(new_kern(main_k)); subtype(tail):=auto_kern;
+    goto main_loop_move;
+    end;
+  end;
+if char_tag(main_i)<>lig_tag then goto main_loop_wrapup;
+if cur_r=non_char then goto main_loop_wrapup;
+@z
+
+--- 
+
+@x
+link(tail):=temp_ptr; tail:=temp_ptr;
+goto big_switch
+@y
+if ltx_on then ltx_adjust_space;
+link(tail):=temp_ptr; tail:=temp_ptr;
+goto big_switch
 @z
 
 --- Leaving vertical mode, or doing nothing.

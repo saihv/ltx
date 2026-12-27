@@ -1,177 +1,52 @@
 //! From the engine's events to a report.
 
-use crate::engine::Run;
 use crate::explain;
-use crate::project::uncommented;
+use crate::project::{uncommented, Overlay, Project};
 use crate::report::*;
-use crate::texlive::{canonical, slashed};
-use serde::Deserialize;
-use std::collections::{BTreeMap, HashMap};
-use std::fs;
+use crate::run::{complaint, Memory, Run, Sources};
+use engine::look::{Event, Spill};
+use std::collections::BTreeMap;
 use std::path::Path;
 
-#[derive(Deserialize)]
-#[serde(tag = "event", rename_all = "lowercase")]
-enum Event {
-    Error {
-        file: String,
-        line: usize,
-        context: String,
-        command: Option<String>,
-        #[serde(default)]
-        similar: Vec<String>,
-    },
-    Warning {
-        file: String,
-        line: usize,
-        message: String,
-    },
-    Open {
-        id: usize,
-        kind: String,
-        file: String,
-        line: usize,
-        #[serde(default)]
-        level: String,
-        #[serde(default)]
-        title: String,
-    },
-    Close {
-        id: usize,
-        line: usize,
-    },
-    Caption {
-        id: usize,
-        title: String,
-    },
-    Geometry {
-        paper_width: f64,
-        paper_height: f64,
-        top: f64,
-        width: f64,
-        height: f64,
-        column_width: f64,
-        columns: usize,
-        leading: f64,
-    },
-    Page {
-        number: usize,
-        left: f64,
-        lines: Vec<RawLine>,
-        marks: Vec<Mark>,
-        spills: Vec<Spill>,
-        extents: Vec<Extent>,
-    },
-}
-
-#[derive(Deserialize)]
-struct RawLine {
-    text: String,
-    x: f64,
-    y: f64,
-    w: f64,
-    h: f64,
-    d: f64,
-    reach: f64,
-    #[serde(default)]
-    last: bool,
-    tag: Option<usize>,
-    line: Option<usize>,
-    element: Option<usize>,
-    excess: Option<f64>,
-}
-
-#[derive(Deserialize)]
-struct Mark {
-    id: usize,
-    x: f64,
-    y: f64,
-}
-
-#[derive(Deserialize)]
-struct Spill {
-    x: f64,
-    y: f64,
-    excess: f64,
-    element: Option<usize>,
-}
-
-#[derive(Deserialize)]
-struct Extent {
-    id: usize,
-    x0: f64,
-    y0: f64,
-    x1: f64,
-    y1: f64,
-}
-
-/// The sources of a run, as TeX read them.
-pub struct Sources<'a> {
-    dir: &'a Path,
-    files: HashMap<String, Vec<String>>,
-}
-
-impl<'a> Sources<'a> {
-    pub fn new(dir: &'a Path) -> Self {
-        Self { dir, files: HashMap::new() }
+/// Where TeX was, in terms the author can act on.
+fn place(sources: &mut Sources, file: &str, line: i32, said: &str) -> Place {
+    let (file, line) = (tidy(file), line.max(0) as usize);
+    if Path::new(file).is_absolute() {
+        // Inside a package. Its name is useful; its source is not.
+        let name = Path::new(file).file_name().unwrap_or_default().to_string_lossy().into_owned();
+        return Place { file: name, line, ..Place::default() };
     }
-
-    pub fn lines(&mut self, file: &str) -> &[String] {
-        self.files.entry(file.to_string()).or_insert_with(|| {
-            let bytes = fs::read(self.dir.join(file)).unwrap_or_default();
-            String::from_utf8_lossy(&bytes).lines().map(String::from).collect()
-        })
-    }
-
-    /// Where TeX was, in terms the author can act on.
-    fn place(&mut self, file: &str, line: usize, said: &str) -> Place {
-        let file = tidy(file);
-        if Path::new(file).is_absolute() {
-            // Inside a package. Its name is useful; its source is not.
-            let name = Path::new(file).file_name().unwrap_or_default().to_string_lossy().into_owned();
-            return Place { file: name, line, ..Place::default() };
-        }
-        // TeX notices a missing package a line or two after it was asked for.
-        let missing = said
-            .split("File `")
-            .nth(1)
-            .and_then(|s| s.split(['.', '\'']).next())
-            .filter(|_| said.contains("not found"));
-        let line = missing
-            .filter(|name| !self.line(file, line).contains(name))
-            .and_then(|name| self.lines(file).iter().take(line).rposition(|l| l.contains(name)))
-            .map_or(line, |i| i + 1);
-        Place { file: file.into(), line, text: self.line(file, line), ..Place::default() }
-    }
-
-    pub fn line(&mut self, file: &str, line: usize) -> String {
-        line.checked_sub(1).and_then(|i| self.lines(file).get(i).cloned()).unwrap_or_default()
-    }
+    // TeX notices a missing package a line or two after it was asked for.
+    let missing =
+        said.split("File `").nth(1).and_then(|s| s.split(['.', '\'']).next()).filter(|_| said.contains("not found"));
+    let line = missing
+        .filter(|name| !sources.line(file, line).contains(name))
+        .and_then(|name| sources.lines(file).iter().take(line).rposition(|l| l.contains(name)))
+        .map_or(line, |i| i + 1);
+    Place { file: file.into(), line, text: sources.line(file, line), ..Place::default() }
 }
 
-pub fn digest(run: &Run, jobname: &str) -> Report {
-    let dir = run.dir.path();
-    let mut sources = Sources::new(dir);
-    let tags = synctex_inputs(dir, jobname);
+pub fn digest(run: &Run, project: &Project, overlay: &Overlay) -> Report {
+    let mut sources = Sources::new(project, overlay, &run.memory);
     let mut report = Report { schema: SCHEMA, ..Report::default() };
     let mut elements: BTreeMap<usize, Element> = BTreeMap::new();
     let mut spills: Vec<(usize, Spill)> = Vec::new();
     let mut overfull: Vec<(usize, f64)> = Vec::new();
 
-    for (json, said) in &run.events {
-        let Ok(event) = serde_json::from_str::<Event>(json) else { continue };
-        match event {
-            Event::Error { file, line, context, command, similar } => {
-                let at = sources.place(&file, line, said);
-                report.diagnostics.push(explain::error(said, &context, command, similar, at));
+    for event in &run.events {
+        match (**event).clone() {
+            Event::Error { file, line, message, context, command, similar } => {
+                let said = complaint(&message);
+                let at = place(&mut sources, &file, line, &said);
+                report.diagnostics.push(explain::error(&said, &context, command, similar, at));
             }
             Event::Warning { file, line, message } => {
-                let at = sources.place(&file, line, "");
+                let at = place(&mut sources, &file, line, "");
                 report.diagnostics.extend(explain::warning(&message, at));
             }
             Event::Open { id, kind, file, line, level, title } => {
                 let (number, title) = split_title(&title);
-                let file = tidy(&file).to_string();
+                let (file, line) = (tidy(&file).to_string(), line.max(0) as usize);
                 elements.insert(
                     id,
                     Element { id, kind, level, number, title, file, line, end_line: line, ..Element::default() },
@@ -179,7 +54,7 @@ pub fn digest(run: &Run, jobname: &str) -> Report {
             }
             Event::Close { id, line } => {
                 if let Some(e) = elements.get_mut(&id) {
-                    e.end_line = line.max(e.line);
+                    e.end_line = e.line.max(line.max(0) as usize);
                 }
             }
             Event::Caption { id, title } => {
@@ -195,12 +70,12 @@ pub fn digest(run: &Run, jobname: &str) -> Report {
                     width,
                     height,
                     column_width,
-                    columns,
+                    columns: columns.max(1) as usize,
                     leading,
                     left: vec![],
                 };
             }
-            Event::Page { number: page, left, lines, marks, spills: found, extents } => {
+            Event::Page { number: page, left, lines, marks, spills: found, extents, .. } => {
                 report.pages = page;
                 report.geometry.left.push(left);
                 for line in lines {
@@ -210,8 +85,8 @@ pub fn digest(run: &Run, jobname: &str) -> Report {
                     report.lines.push(Line {
                         text: line.text,
                         rect: Rect { page, x: line.x, y: line.y - line.h, width: line.w, height: line.h + line.d },
-                        file: line.tag.and_then(|t| tags.get(&t)).cloned().unwrap_or_default(),
-                        line: line.line.unwrap_or_default(),
+                        file: line.tag.and_then(|t| run.files.get(&t)).cloned().unwrap_or_default(),
+                        line: line.line.unwrap_or_default().max(0) as usize,
                         fill: line.last.then(|| ((line.reach / line.w.max(1.0)) * 1000.0).round() / 1000.0),
                         element: line.element.filter(|&id| id > 0),
                     });
@@ -248,7 +123,7 @@ pub fn digest(run: &Run, jobname: &str) -> Report {
         });
     }
 
-    let made = dir.join(jobname).with_extension("pdf").exists();
+    let made = run.pdf.is_some();
     if !made && !run.timed_out && report.diagnostics.iter().all(|d| d.severity != Severity::Error) {
         report.diagnostics.push(explain::no_pdf(&run.farewell));
     }
@@ -285,20 +160,6 @@ fn drop_echoes(diagnostics: &mut Vec<Diagnostic>) {
 /// TeX names project files `./chapters/intro.tex`.
 fn tidy(file: &str) -> &str {
     file.trim_start_matches("./")
-}
-
-/// SyncTeX numbers its inputs. Keep the ones that belong to the project.
-fn synctex_inputs(dir: &Path, jobname: &str) -> HashMap<usize, String> {
-    let bytes = fs::read(dir.join(jobname).with_extension("synctex")).unwrap_or_default();
-    let root = canonical(dir).unwrap_or_else(|_| dir.to_path_buf());
-    String::from_utf8_lossy(&bytes)
-        .lines()
-        .filter_map(|line| line.strip_prefix("Input:")?.split_once(':'))
-        .filter_map(|(tag, path)| {
-            let inside = [root.as_path(), dir].iter().find_map(|r| Path::new(path).strip_prefix(r).ok())?;
-            Some((tag.parse().ok()?, tidy(&slashed(inside)).to_string()))
-        })
-        .collect()
 }
 
 /// `\numberline {3.1}Some \emph {title}` is number 3.1, titled "Some title".
@@ -354,7 +215,7 @@ fn anchor_floats(report: &mut Report) {
 }
 
 /// `\newlabel{key}{{number}{page}...}` as LaTeX recorded it.
-pub fn labels(memory: &crate::engine::Memory) -> BTreeMap<String, (String, String)> {
+pub fn labels(memory: &Memory) -> BTreeMap<String, (String, String)> {
     let mut labels = BTreeMap::new();
     for (path, bytes) in memory {
         if path.extension().is_none_or(|e| e != "aux") {
@@ -397,7 +258,7 @@ fn groups(text: &str) -> impl Iterator<Item = String> + '_ {
 
 /// Give each label to the element whose source surrounds it, or else to the
 /// heading above it.
-fn attach_labels(report: &mut Report, memory: &crate::engine::Memory, sources: &mut Sources) {
+fn attach_labels(report: &mut Report, memory: &Memory, sources: &mut Sources) {
     let known = labels(memory);
     let mut files: Vec<String> = report.elements.iter().map(|e| e.file.clone()).collect();
     files.sort();
@@ -490,7 +351,7 @@ fn report_overflow(report: &mut Report, overfull: &[(usize, f64)], spills: &[(us
 }
 
 /// Point a dangling `\ref` at the label it most resembles.
-fn suggest_keys(report: &mut Report, memory: &crate::engine::Memory) {
+fn suggest_keys(report: &mut Report, memory: &Memory) {
     let known = labels(memory);
     for d in report.diagnostics.iter_mut().filter(|d| d.code == "undefined-reference") {
         let Some(key) = d.message.split('`').nth(1) else { continue };

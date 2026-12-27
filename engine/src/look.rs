@@ -9,6 +9,7 @@ use crate::primitives::Node;
 use crate::tex::*;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
+use std::ops::Range;
 use std::sync::Arc;
 
 /// Scaled points to a PDF point.
@@ -134,17 +135,28 @@ impl Look {
         &self.files
     }
 
-    pub(crate) fn rest(&mut self) {
-        self.set = self.tags.iter().enumerate().filter(|t| *t.1 != 0).map(|(i, &t)| (i as i32, t)).collect();
-        self.tags = Vec::new();
+    /// A copy to put aside, with only the tags that are set.
+    pub(crate) fn rested(&mut self, used: [Range<usize>; 2]) -> Look {
+        let tags = std::mem::take(&mut self.tags);
+        let mut copy = self.clone();
+        if !tags.is_empty() {
+            copy.set = used.into_iter().flatten().filter(|&i| tags[i] != 0).map(|i| (i as i32, tags[i])).collect();
+        }
+        self.tags = tags;
+        copy
     }
 
-    /// Wake up with the table that `old` had.
+    /// Clear the table, for another to use.
+    pub(crate) fn forget(&mut self, used: [Range<usize>; 2]) {
+        if !self.tags.is_empty() {
+            used.into_iter().for_each(|part| self.tags[part].fill(0));
+        }
+    }
+
+    /// Wake up with the table that `old` had, which is clear.
     pub(crate) fn wake(&mut self, old: &mut Look, size: usize) {
         self.tags = std::mem::take(&mut old.tags);
-        if self.tags.len() == size {
-            self.tags.fill(0);
-        } else {
+        if self.tags.len() != size {
             self.tags = bytemuck::zeroed_vec(size);
         }
         for (i, tag) in std::mem::take(&mut self.set) {
@@ -223,17 +235,19 @@ impl Tex {
         let log = self.host.written(Stream::LogFile);
         let split = self.look.before_context.min(log.len());
         let said = String::from_utf8_lossy(&log[self.look.told.min(split)..split]).into_owned();
-        let message = said.rfind("\n! ").map_or(said.as_str(), |i| &said[i + 1..]).to_string();
+        // LaTeX prints some errors itself and then gives up, so there may be two.
+        let message = said.find("\n! ").map_or(said.as_str(), |i| &said[i + 1..]).to_string();
+        let last = message.rfind("\n! ").map_or(message.as_str(), |i| &message[i + 1..]);
         let context = String::from_utf8_lossy(&log[split..]).trim_matches('\n').to_string();
         self.look.told = log.len();
         let mut command = None;
         let mut similar = Vec::new();
-        if message.starts_with("! Undefined control sequence") {
+        if last.starts_with("! Undefined control sequence") {
             let first = context.lines().next().unwrap_or("").trim_end();
             command = first.rfind('\\').map(|i| &first[i + 1..]).filter(|c| !c.is_empty() && c.bytes().all(|b| b.is_ascii_alphabetic()));
             similar = command.map_or(Vec::new(), |c| self.neighbours(c));
         }
-        let command = command.map(String::from);
+        let (command, message) = (command.map(String::from), message.clone());
         let (file, line) = self.here();
         self.tell(Event::Error { file, line, message, context, command, similar });
     }

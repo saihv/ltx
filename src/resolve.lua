@@ -88,12 +88,3 @@ table.insert(package.searchers, 2, function(name)
     or name:find("%.") and find((name:gsub("%.", "/")), { ".lua" })
   if path then return assert(loadfile(path)), path end
 end)
-
--- OpenType fonts need luaotfload, which starts with LaTeX and then looks at
--- every paragraph. A document for pdfLaTeX has no use for it.
-if os.getenv("LTX_DIALECT") == "pdflatex" then
-  package.preload["luaotfload-main"] = function()
-    luaotfload = { main = function() end }
-    return luaotfload
-  end
-end

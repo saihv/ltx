@@ -1441,6 +1441,13 @@ impl Tex {
         }
     }
 
+    pub(crate) fn ltx_print_job(&mut self) {
+        let quote = self.pool_bytes(self.job_name).contains(&b' ');
+        for part in [quote.then_some(b'"'.into()), Some(self.job_name), quote.then_some(b'"'.into())] {
+            part.into_iter().for_each(|s| self.print(s));
+        }
+    }
+
     /// Now and then, see whether time is up.
     pub(crate) fn ltx_look_at_clock(&mut self) {
         self.fuel = 1 << 14;

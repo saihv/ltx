@@ -1,54 +1,70 @@
-//! A document being worked on: warm engines, what the last run remembered,
+//! A document being worked on: its engine, what the last run remembered,
 //! and the means to try edits without making them.
 
 use crate::digest::digest;
-use crate::engine::{complaint, place, recall, Engine, Kit, Memory, Run};
-use crate::explain;
-use crate::press::{differing_pages, Press};
+use crate::lualatex::{Engine, Kit};
+use crate::pdflatex::{build_id, Document};
 use crate::project::{Dialect, Overlay, Project, Stamps};
-use crate::report::{Diagnostic, Place, Report, Severity};
-use crate::texlive::{cache_dir, slashed, Lock, TexLive, EDITION};
+use crate::report::Report;
+use crate::run::{place, recall, Memory, Run};
+use crate::texlive::{cache_dir, slashed, write_whole, Lock, TexLive, EDITION};
 use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::collections::hash_map::DefaultHasher;
 use std::collections::BTreeSet;
 use std::fs;
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant};
-use tempfile::TempDir;
 
 const MOST_PASSES: usize = 5;
 
+/// What BibTeX will not start without. The limits are TeX Live's.
+const TEXMF_CNF: &str = "\
+openout_any = p
+openin_any = a
+hash_extra = 600000
+max_strings = 500000
+ent_str_size = 250
+glob_str_size = 200000
+max_cites = 5000
+";
+
 pub struct Studio {
-    pub kit: Kit,
+    pub texlive: Arc<TexLive>,
     pub project: Project,
     pub limit: Duration,
-    /// Engines to keep parked between builds.
+    memory: Memory,
+    /// Where an earlier process left a document that had just begun.
+    begun: Option<PathBuf>,
+    /// The document, if it is one for pdfLaTeX.
+    document: Option<Document>,
+    /// What runs the others.
+    kit: OnceLock<Kit>,
+    /// How many engines to keep parked between builds, and those that are.
     warm: usize,
     idle: Mutex<Vec<Engine>>,
-    memory: Memory,
-    /// The same, for the engine that makes the final PDF.
-    press_memory: Memory,
     latest: Option<Proof>,
 }
 
-/// A report and the files it describes.
+/// A report, and the PDF it describes.
 pub struct Proof {
     pub report: Report,
-    pub dir: TempDir,
+    pub pdf: Option<Arc<[u8]>>,
     /// What the document needs from TeX Live.
     pub packages: BTreeSet<String>,
-    /// Whether its PDF is the final one.
-    finished: bool,
     stamps: Stamps,
 }
 
 impl Proof {
-    pub fn pdf(&self, project: &Project) -> PathBuf {
-        self.dir.path().join(project.jobname()).with_extension("pdf")
+    fn new(run: Run, project: &Project, overlay: &Overlay, stamps: &Stamps, passes: usize, start: Instant) -> Self {
+        let mut report = digest(&run, project, overlay);
+        report.passes = passes;
+        report.millis = start.elapsed().as_millis();
+        Self { report, pdf: run.pdf, packages: run.packages, stamps: stamps.clone() }
     }
 }
 
@@ -111,13 +127,15 @@ impl Studio {
             texlive.prefetch(lock.packages.iter().cloned());
         }
         Ok(Self {
-            kit: Kit::new(texlive)?,
+            texlive,
             project,
             limit: Duration::from_secs(120),
+            memory: Memory::new(),
+            begun: None,
+            document: None,
+            kit: OnceLock::new(),
             warm,
             idle: Mutex::default(),
-            memory: Memory::new(),
-            press_memory: Memory::new(),
             latest: None,
         })
     }
@@ -126,153 +144,46 @@ impl Studio {
     pub fn build(&mut self) -> Result<&Proof> {
         let stamps = self.project.stamps()?;
         if self.latest.as_ref().is_none_or(|p| p.stamps != stamps) {
-            let (proof, memory) = self.typeset(&stamps, &Overlay::new(), self.memory.clone())?;
-            self.memory = memory;
-            self.latest = Some(proof);
-            self.refill(&stamps)?;
-        }
-        Ok(self.latest.as_ref().expect("just built"))
-    }
-
-    /// Typeset the project for keeps. The report still comes from the engine that
-    /// can be asked questions; the PDF comes from the one the document was
-    /// written for.
-    pub fn finish(&mut self) -> Result<&Proof> {
-        if self.project.dialect(&self.project.source(&Overlay::new())?) == Dialect::LuaLatex {
-            return self.build();
-        }
-        let start = Instant::now();
-        let stamps = self.project.stamps()?;
-        let known = Lock::read(&self.project.root)?.map(|lock| lock.packages);
-        let this = &*self;
-        let (draft, last) = thread::scope(|scope| {
-            // With a lock there is nothing to learn from the draft: run both.
-            // Without one, at least get ready.
-            let known = known.map(|packages| scope.spawn(|| this.press(&stamps, packages)));
-            let ready = known.is_none().then(|| scope.spawn(|| this.open_press().map(drop)));
-            let draft = this.typeset(&stamps, &Overlay::new(), this.memory.clone());
-            if let Some(ready) = ready {
-                // If this failed, the press will fail the same way and say so.
-                let _ = ready.join().expect("the press does not panic");
-            }
-            let last = match (known, &draft) {
-                (Some(known), _) => known.join().expect("the press does not panic"),
-                (None, Ok((proof, _))) => this.press(&stamps, proof.packages.clone()),
-                (None, Err(_)) => this.press(&stamps, BTreeSet::new()),
+            let proof = match self.dialect()? {
+                Dialect::PdfLatex => {
+                    let mut document = match self.document.take() {
+                        Some(document) => document,
+                        None => {
+                            let mut document =
+                                Document::open(&self.texlive, &self.project, &self.memory, self.warm > 0)?;
+                            if let Some(begun) = self.begun.take() {
+                                document.resume(&begun);
+                            }
+                            document
+                        }
+                    };
+                    let proof = self.typeset(&mut document, &stamps)?;
+                    self.memory = document.memory();
+                    self.document = Some(document);
+                    proof
+                }
+                Dialect::LuaLatex => {
+                    let (proof, memory) = self.typeset_with_lua(&stamps, &Overlay::new(), self.memory.clone())?;
+                    self.memory = memory;
+                    self.refill(&stamps)?;
+                    proof
+                }
             };
-            (draft, last)
-        });
-        let ((mut proof, memory), (last, press_memory)) = (draft?, last?);
-        self.memory = memory;
-        self.press_memory = press_memory;
-        self.settle(&mut proof, last)?;
-        proof.finished = true;
-        proof.report.millis = start.elapsed().as_millis();
-        self.latest = Some(proof);
-        self.refill(&stamps)?;
+            self.latest = Some(proof);
+        }
         Ok(self.latest.as_ref().expect("just built"))
     }
 
-    fn open_press(&self) -> Result<Press> {
-        Press::new(self.kit.texlive.clone(), &self.kit.base)
+    fn dialect(&self) -> Result<Dialect> {
+        Ok(self.project.dialect(&self.project.source(&Overlay::new())?))
     }
 
-    fn press(&self, stamps: &Stamps, packages: BTreeSet<String>) -> Result<(Run, Memory)> {
-        let press = self.open_press()?;
-        press.stock(&packages)?;
-        self.settle_references(self.press_memory.clone(), |_, memory| {
-            press.typeset(&self.project, stamps, memory, self.limit)
-        })
-        .map(|(run, memory, _)| (run, memory))
-    }
-
-    /// An error that only the final engine sees.
-    fn explain_failure(&self, last: &Run) -> Diagnostic {
-        let context = last.farewell.join("\n");
-        let said = match complaint(&last.farewell) {
-            said if said.is_empty() => "The final PDF could not be made".to_string(),
-            said => said,
-        };
-        // It names a line but not a file. The text on that line tells which.
-        let place =
-            last.farewell.last().and_then(|line| line.strip_prefix("l.")?.split_once(' ')).and_then(|(n, text)| {
-                let line: usize = n.parse().ok()?;
-                let text = text.trim_start_matches("...").trim();
-                self.latest_sources(last.dir.path()).into_iter().find_map(|(file, source)| {
-                    let found = source.lines().nth(line.checked_sub(1)?)?;
-                    found.contains(text).then(|| Place { file, line, text: found.into(), ..Place::default() })
-                })
-            });
-        let mut diagnostic = explain::error(&said, &context, None, vec![], place.unwrap_or_default());
-        diagnostic.help.push("everything else is fine, but the final PDF needs this fixed".into());
-        diagnostic
-    }
-
-    fn latest_sources(&self, dir: &Path) -> Vec<(String, String)> {
-        let stamps = self.project.stamps().unwrap_or_default();
-        let sources =
-            stamps.keys().filter(|path| path.extension().is_some_and(|e| e == "tex" || e == "sty" || e == "bbl"));
-        sources.filter_map(|path| Some((slashed(path), fs::read_to_string(dir.join(path)).ok()?))).collect()
-    }
-
-    /// Take the final PDF into the proof, and say where the two disagree.
-    fn settle(&self, proof: &mut Proof, last: Run) -> Result<()> {
-        let report = &mut proof.report;
-        let made = last.dir.path().join(self.project.jobname()).with_extension("pdf");
-        let note = |severity, code, message| Diagnostic {
-            severity,
-            code,
-            message,
-            at: None,
-            trace: vec![],
-            help: vec![],
-            seen: None,
-        };
-        if !made.exists() || !last.farewell.is_empty() || last.timed_out {
-            if report.ok {
-                report.diagnostics.insert(0, self.explain_failure(&last));
-                report.ok = false;
-            }
-            return Ok(());
-        }
-        fs::copy(&made, proof.dir.path().join(self.project.jobname()).with_extension("pdf"))?;
-        proof.packages.extend(last.packages);
-
-        let read = |dir: &Path| {
-            let bytes = fs::read(dir.join(self.project.jobname()).with_extension("synctex")).unwrap_or_default();
-            String::from_utf8_lossy(&bytes).into_owned()
-        };
-        let (here, there) = (read(proof.dir.path()), read(last.dir.path()));
-        let pages = there.lines().filter(|line| line.starts_with('{')).count();
-        if !report.ok {
-            report.diagnostics.retain(|d| d.severity != Severity::Error);
-            let message = "the PDF is good, but some measurements of it are missing".to_string();
-            report.diagnostics.push(note(Severity::Note, "approximate", message));
-            report.ok = true;
-        } else if pages != report.pages {
-            let message = format!("the PDF has {pages} pages, but the measurements are of {}", report.pages);
-            report.diagnostics.push(note(Severity::Warning, "approximate", message));
-        } else {
-            // The engines box displayed maths differently, though they place it
-            // alike. Compare the lines of paragraphs.
-            let g = &report.geometry;
-            let displays: Vec<_> = report
-                .elements
-                .iter()
-                .filter(|e| ["equation", "align", "gather", "multline"].iter().any(|k| e.kind.starts_with(k)))
-                .flat_map(|e| e.rects.iter().map(|r| (r.page, g.column_at(r.page, r.x), r.y, r.bottom())))
-                .collect();
-            let differ = differing_pages(&here, &there, g.column_width, |page, column, y| {
-                displays.iter().any(|d| (d.0, d.1) == (page, column) && d.2 <= y && y <= d.3)
-            });
-            if !differ.is_empty() {
-                let list = differ.iter().map(|p| p.to_string()).collect::<Vec<_>>().join(", ");
-                let message = format!("lines sit slightly differently in the PDF than measured, on page {list}");
-                report.diagnostics.push(note(Severity::Note, "approximate", message));
-            }
-        }
-        report.pages = pages;
-        Ok(())
+    fn typeset(&self, document: &mut Document, stamps: &Stamps) -> Result<Proof> {
+        let start = Instant::now();
+        let overlay = document.overlay().clone();
+        let cite = |written: &Memory, packages: &mut _| self.cite(written, stamps, &overlay, packages);
+        let (run, passes) = document.typeset(self.limit, MOST_PASSES, cite)?;
+        Ok(Proof::new(run, &self.project, &overlay, stamps, passes, start))
     }
 
     /// Typeset every variant at once, touching nothing on disk.
@@ -280,6 +191,10 @@ impl Studio {
         self.build()?;
         let this = &*self;
         let base = this.latest.as_ref().expect("just built");
+        let typeset = |overlay: Overlay| match (this.dialect()?, &this.document) {
+            (Dialect::PdfLatex, Some(document)) => this.typeset(&mut document.with(overlay), &base.stamps),
+            _ => Ok(this.typeset_with_lua(&base.stamps, &overlay, this.memory.clone())?.0),
+        };
         let queue = Mutex::new(variants.iter().enumerate());
         let trials = Mutex::new(Vec::new());
         let workers = thread::available_parallelism().map_or(2, |n| n.get()).min(variants.len());
@@ -288,11 +203,8 @@ impl Studio {
             for _ in 0..workers {
                 scope.spawn(|| loop {
                     let Some((i, variant)) = queue.lock().unwrap().next() else { break };
-                    let typeset = this
-                        .overlay(&variant.edits)
-                        .and_then(|overlay| this.typeset(&base.stamps, &overlay, this.memory.clone()));
-                    let outcome = match typeset {
-                        Ok((proof, _)) => Outcome::Typeset(compare(&base.report, &proof.report)),
+                    let outcome = match this.overlay(&variant.edits).and_then(typeset) {
+                        Ok(proof) => Outcome::Typeset(compare(&base.report, &proof.report)),
                         Err(e) => Outcome::Failed { error: format!("{e:#}") },
                     };
                     trials.lock().unwrap().push((i, Trial { name: variant.name.clone(), outcome }));
@@ -300,7 +212,9 @@ impl Studio {
             }
         });
 
-        self.refill(&self.latest.as_ref().expect("just built").stamps)?;
+        if self.kit.get().is_some() {
+            self.refill(&base.stamps)?;
+        }
         let mut trials = trials.into_inner().unwrap();
         trials.sort_by_key(|(i, _)| *i);
         Ok(trials.into_iter().map(|(_, trial)| trial).collect())
@@ -328,96 +242,119 @@ impl Studio {
         Ok(overlay)
     }
 
-    /// Run an engine until what it writes is what it read. Returns the last run,
-    /// what it remembers, and how many it took.
-    fn settle_references(
-        &self,
-        mut memory: Memory,
-        mut attempt: impl FnMut(usize, &Memory) -> Result<Run>,
-    ) -> Result<(Run, Memory, usize)> {
+    /// Run LuaLaTeX until what it writes is what it read. Returns also what it remembers.
+    fn typeset_with_lua(&self, stamps: &Stamps, overlay: &Overlay, mut memory: Memory) -> Result<(Proof, Memory)> {
+        let start = Instant::now();
         let mut pass = 0;
         loop {
             pass += 1;
-            let mut run = attempt(pass, &memory)?;
-            self.cite(&mut run, &memory)?;
-            let settled = run.memory == memory;
-            memory = run.memory.clone();
-            if settled || run.timed_out || pass == MOST_PASSES {
-                return Ok((run, memory, pass));
-            }
-        }
-    }
-
-    fn typeset(&self, stamps: &Stamps, overlay: &Overlay, memory: Memory) -> Result<(Proof, Memory)> {
-        let start = Instant::now();
-        let (run, memory, passes) = self.settle_references(memory, |pass, memory| {
             let engine = self.engine(stamps, overlay)?;
             if pass == 1 && memory.is_empty() && overlay.is_empty() {
                 // A first build always needs a second pass. Let its preamble
                 // run alongside this one.
-                self.idle.lock().unwrap().push(Engine::start(&self.kit, &self.project, stamps.clone(), overlay)?);
+                self.idle.lock().unwrap().push(Engine::start(self.kit()?, &self.project, stamps.clone(), overlay)?);
             }
-            engine.typeset(&self.project, stamps, overlay, memory, self.limit)
-        })?;
-        let mut report = digest(&run, &self.project.jobname());
-        report.passes = passes;
-        report.millis = start.elapsed().as_millis();
-        Ok((Proof { report, dir: run.dir, packages: run.packages, finished: false, stamps: stamps.clone() }, memory))
+            let mut run = engine.typeset(&self.project, stamps, overlay, &memory, self.limit)?;
+            run.memory.extend(self.cite(&run.memory, stamps, overlay, &mut run.packages)?);
+            let settled = run.memory == memory;
+            memory = run.memory.clone();
+            if settled || run.timed_out || pass == MOST_PASSES {
+                return Ok((Proof::new(run, &self.project, overlay, stamps, pass, start), memory));
+            }
+        }
     }
 
-    /// Run BibTeX or Biber when the citations changed.
-    fn cite(&self, run: &mut Run, before: &Memory) -> Result<()> {
-        let dir = run.dir.path();
+    /// Make the bibliography, if it should be another than the one there is. The same
+    /// citations from the same databases have the same one, so each is only made once.
+    fn cite(
+        &self,
+        written: &Memory,
+        stamps: &Stamps,
+        overlay: &Overlay,
+        packages: &mut BTreeSet<String>,
+    ) -> Result<Option<(PathBuf, Vec<u8>)>> {
         let job = self.project.jobname();
-        let wants = |memory: &Memory| -> BTreeSet<String> {
-            memory
-                .iter()
-                .filter(|(path, _)| path.extension().is_some_and(|e| e == "aux"))
-                .flat_map(|(_, bytes)| String::from_utf8_lossy(bytes).lines().map(String::from).collect::<Vec<_>>())
-                .filter(|l| {
-                    ["\\citation", "\\bibdata", "\\bibstyle", "\\abx@aux@cite"].iter().any(|p| l.starts_with(p))
-                })
-                .collect()
+        let named = |extension: &str| Path::new(&job).with_extension(extension);
+        let has =
+            |path: &Path, extensions: &[&str]| extensions.iter().any(|e| path.extension().is_some_and(|x| x == *e));
+        let asks = |line: &&str| ["\\citation", "\\bibdata", "\\bibstyle"].iter().any(|p| line.starts_with(p));
+
+        let mut hasher = Sha256::new();
+        let (mut data, mut styles) = (false, Vec::new());
+        for (path, bytes) in written.iter().filter(|w| has(w.0, &["aux"])) {
+            hasher.update(slashed(path));
+            for line in String::from_utf8_lossy(bytes).lines().filter(asks) {
+                hasher.update(line);
+                data |= line.starts_with("\\bibdata");
+                styles.extend(line.strip_prefix("\\bibstyle{").and_then(|l| l.strip_suffix('}')).map(String::from));
+            }
+        }
+        let control = written.get(&named("bcf"));
+        let sources = stamps.keys().chain(overlay.keys()).collect::<BTreeSet<_>>();
+        let sources: Vec<_> = sources.into_iter().filter(|p| has(p, &["bib", "bst"])).collect();
+        let tool = match control {
+            Some(control) => {
+                hasher.update(control);
+                "biber"
+            }
+            None if data && sources.iter().any(|p| has(p, &["bib"])) => "bibtex",
+            None => return Ok(None),
         };
-        let wanted = wants(&run.memory);
-        let bibliography = Path::new(&job).with_extension("bbl");
-        let has = |extension: &str| {
-            fs::read_dir(dir)
-                .is_ok_and(|mut d| d.any(|e| e.is_ok_and(|e| e.path().extension().is_some_and(|x| x == extension))))
-        };
-        let tool = if dir.join(&job).with_extension("bcf").exists() {
-            "biber"
-        } else if wanted.iter().any(|l| l.starts_with("\\bibdata")) && has("bib") {
-            "bibtex"
-        } else {
-            return Ok(());
-        };
-        if wanted == wants(before) && run.memory.contains_key(&bibliography) {
-            return Ok(());
+        // A folder with only what these programs read.
+        let dir = tempfile::Builder::new().prefix("ltx-").tempdir()?;
+        for path in sources {
+            let bytes = overlay.get(path).cloned().map_or_else(|| fs::read(self.project.root.join(path)), Ok)?;
+            hasher.update(slashed(path));
+            hasher.update(&bytes);
+            place(dir.path(), path, &bytes)?;
         }
         // Styles come from TeX Live like everything else.
         let mut search = std::ffi::OsString::from(".");
-        for style in wanted.iter().filter_map(|l| l.strip_prefix("\\bibstyle{")?.strip_suffix('}')) {
-            let name = format!("{style}.bst");
-            if let Some(answer) = self.kit.texlive.resolve(&name)?.filter(|_| !dir.join(&name).exists()) {
+        for name in styles.iter().map(|style| format!("{style}.bst")).filter(|n| !dir.path().join(n).exists()) {
+            if let Some(answer) = self.texlive.resolve(&name)? {
+                hasher.update(slashed(&answer.path));
                 search.push(if cfg!(windows) { ";" } else { ":" });
                 search.push(answer.path.parent().expect("files have parents"));
-                run.packages.insert(answer.package);
+                packages.insert(answer.package);
             }
         }
-        let program = self.kit.texlive.program(tool)?;
-        self.kit
-            .command(&program, dir)
-            .arg(&job)
-            .env("BSTINPUTS", search)
-            .env("BIBINPUTS", ".")
-            .status()
-            .with_context(|| format!("cannot run {tool}"))?;
-        if !dir.join(&job).with_extension("blg").exists() {
-            bail!("{tool} did not start");
+
+        let key: String = hasher.finalize().iter().take(16).map(|b| format!("{b:02x}")).collect();
+        let kept = cache_dir().join("ltx").join("bibliographies").join(key).with_extension("bbl");
+        let made = match fs::read(&kept) {
+            Ok(made) => made,
+            Err(_) => {
+                for (path, bytes) in written.iter().filter(|w| has(w.0, &["aux", "bcf"])) {
+                    place(dir.path(), path, bytes)?;
+                }
+                fs::write(dir.path().join("texmf.cnf"), TEXMF_CNF)?;
+                let program = self.texlive.program(tool)?;
+                self.texlive
+                    .command(&program, dir.path())
+                    .arg(&job)
+                    .env("TEXMFCNF", slashed(dir.path()))
+                    .env("BSTINPUTS", search)
+                    .env("BIBINPUTS", ".")
+                    .status()
+                    .with_context(|| format!("cannot run {tool}"))?;
+                if !dir.path().join(named("blg")).exists() {
+                    bail!("{tool} did not start");
+                }
+                let made = fs::read(dir.path().join(named("bbl"))).unwrap_or_default();
+                write_whole(&kept, &made)?;
+                made
+            }
+        };
+        Ok((written.get(&named("bbl")) != Some(&made)).then(|| (named("bbl"), made)))
+    }
+
+    /// LuaLaTeX, got ready the first time a document needs it.
+    fn kit(&self) -> Result<&Kit> {
+        if let Some(kit) = self.kit.get() {
+            return Ok(kit);
         }
-        run.memory = recall(dir)?;
-        Ok(())
+        let kit = Kit::new(self.texlive.clone())?;
+        Ok(self.kit.get_or_init(|| kit))
     }
 
     /// A parked engine if one fits, or a new one.
@@ -427,7 +364,7 @@ impl Studio {
             return Ok(idle.remove(i));
         }
         drop(idle);
-        Engine::start(&self.kit, &self.project, stamps.clone(), overlay)
+        Engine::start(self.kit()?, &self.project, stamps.clone(), overlay)
     }
 
     /// Replace the engines that were used or went stale. Returns at once; they
@@ -436,26 +373,18 @@ impl Studio {
         let mut idle = self.idle.lock().unwrap();
         idle.retain(|e| e.suits(&self.project, stamps, &Overlay::new()));
         while idle.len() < self.warm {
-            idle.push(Engine::start(&self.kit, &self.project, stamps.clone(), &Overlay::new())?);
+            idle.push(Engine::start(self.kit()?, &self.project, stamps.clone(), &Overlay::new())?);
         }
         Ok(())
-    }
-
-    fn finished(&self) -> bool {
-        self.latest.as_ref().is_some_and(|proof| proof.finished)
     }
 
     /// Record what the latest build used, if that has changed.
     pub fn lock(&self) -> Result<()> {
         let Some(proof) = self.latest.as_ref().filter(|p| p.report.ok) else { return Ok(()) };
-        let texlive = &self.kit.texlive;
-        let lock =
-            Lock { edition: texlive.edition.clone(), index: texlive.digest.clone(), packages: proof.packages.clone() };
-        match Lock::read(&self.project.root)? {
-            // A draft may use less than the final PDF did. Leave the lock be.
-            Some(old) if old.index == lock.index && old.packages.is_superset(&lock.packages) && !self.finished() => {}
-            Some(old) if old == lock => {}
-            _ => lock.write(&self.project.root)?,
+        let (edition, index) = (self.texlive.edition.clone(), self.texlive.digest.clone());
+        let lock = Lock { edition, index, packages: proof.packages.clone() };
+        if Lock::read(&self.project.root)?.as_ref() != Some(&lock) {
+            lock.write(&self.project.root)?;
         }
         Ok(())
     }
@@ -467,25 +396,26 @@ impl Studio {
         cache_dir().join("ltx").join("memory").join(format!("{:016x}", hasher.finish()))
     }
 
-    /// Bring back what an earlier process remembered, to save a pass.
+    /// Bring back what an earlier process remembered.
     pub fn remember(&mut self, cache: &Path) {
-        for (memory, name) in [(&mut self.memory, "draft"), (&mut self.press_memory, "final")] {
-            if cache.join(name).is_dir() {
-                *memory = recall(&cache.join(name)).unwrap_or_default();
-            }
-        }
+        self.memory = recall(&cache.join("memory")).unwrap_or_default();
+        self.begun = Some(cache.join(build_id()));
     }
 
     pub fn save(&self, cache: &Path) -> Result<()> {
-        if cache.exists() {
-            fs::remove_dir_all(cache)?;
-        }
-        for (memory, name) in [(&self.memory, "draft"), (&self.press_memory, "final")] {
-            for (path, bytes) in memory {
-                place(&cache.join(name), path, bytes)?;
+        // What another build of this program left is of no use now.
+        for old in fs::read_dir(cache).into_iter().flatten().flatten() {
+            if old.file_name() == "memory" {
+                fs::remove_dir_all(old.path())?;
+            } else if old.file_name() != build_id().as_str() {
+                fs::remove_file(old.path())?;
             }
         }
-        Ok(())
+        fs::create_dir_all(cache)?;
+        for (path, bytes) in &self.memory {
+            place(&cache.join("memory"), path, bytes)?;
+        }
+        self.document.as_ref().map_or(Ok(()), |d| d.leave(&cache.join(build_id())))
     }
 }
 

@@ -572,6 +572,11 @@ impl Host {
         self.writers.get(&stream).map_or(&[], |w| &w.1)
     }
 
+    /// The transcript, once it is closed.
+    pub fn transcript(&self) -> &[u8] {
+        &self.last_log
+    }
+
     /// The names of all files that were asked for and found.
     pub fn read_files(&self) -> impl Iterator<Item = (&str, Kind)> {
         self.seen.iter().filter(|s| s.stamp.is_some()).map(|s| (s.name.as_str(), s.kind))

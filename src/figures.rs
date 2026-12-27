@@ -29,6 +29,14 @@ pub fn converted_name(path: &Path) -> Option<PathBuf> {
     Some(path.with_file_name(format!("{stem}-{extension}-converted-to.pdf")))
 }
 
+/// The figure that a name like that is the converted form of, if it is there.
+pub fn original(converted: &Path) -> Option<PathBuf> {
+    let stem = converted.file_name()?.to_str()?.strip_suffix("-converted-to.pdf")?;
+    let (name, extension) = stem.rsplit_once('-')?;
+    let figure = converted.with_file_name(format!("{name}.{extension}"));
+    (extension.eq_ignore_ascii_case("eps") && figure.is_file()).then_some(figure)
+}
+
 /// The PDF of an EPS figure, made once for each figure there is.
 pub fn convert(eps: &[u8]) -> Result<Vec<u8>> {
     let digest = Sha256::digest(eps).iter().take(16).map(|b| format!("{b:02x}")).collect::<String>();

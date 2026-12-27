@@ -57,6 +57,7 @@ impl Tables {
 #[derive(Default)]
 pub struct Keeper {
     points: Vec<Arc<Point>>,
+    lasting: bool,
     /// When the last point was made, and how long that took.
     last: Option<(Instant, Duration)>,
     pub cache: Cache,
@@ -135,7 +136,7 @@ impl Tex {
         let due = keeper.last.is_some_and(|(at, cost)| at.elapsed() > cost.max(Duration::from_millis(4)) * WORTH);
         // Before the document begins only its beginning matters: that is where most time goes.
         let begun = keeper.points.iter().any(|p| p.begins);
-        if !(first || begins && !begun || begun && due) {
+        if !(first || begins && !begun || begun && due && keeper.lasting) {
             return None;
         }
         let start = Instant::now();
@@ -148,8 +149,8 @@ impl Tex {
         self.line += 1;
         let mut host = self.host.clone();
         host.rest();
-        let mut look = self.look.clone();
-        look.rest();
+        let used = self.used();
+        let look = self.look.rested(used);
         let (extra, pdf) = (self.extra.clone(), self.pdf.clone());
         let point = Arc::new(Point { host, extra, pdf, look, tables: Tables::Made(tables), begins });
         let keeper = self.keeper.as_mut().unwrap();
@@ -166,7 +167,13 @@ impl Tex {
         None
     }
 
+    /// The parts of memory that are in use.
+    fn used(&self) -> [std::ops::Range<usize>; 2] {
+        [0..self.lo_mem_max as usize + 1, self.hi_mem_min as usize..self.mem_end as usize + 1]
+    }
+
     fn go_back(&mut self, point: &Point, world: &Arc<dyn World>) -> Option<()> {
+        self.look.forget(self.used());
         self.thaw(point.tables.bytes())?;
         (self.host, self.extra, self.pdf) = (point.host.clone(), point.extra.clone(), point.pdf.clone());
         self.host.wake(world.clone());
@@ -201,6 +208,8 @@ pub struct Session {
     pub job: Option<String>,
     /// Whether to note where everything lands.
     pub watch: bool,
+    /// Whether to keep points through the whole document, for runs to come.
+    pub lasting: bool,
     /// How long one run may take.
     pub limit: Option<Duration>,
     tex: Option<Tex>,
@@ -210,7 +219,7 @@ pub struct Session {
 
 impl Session {
     pub fn new(world: Arc<dyn World>, line: impl Into<String>) -> Self {
-        Session { world, line: line.into(), job: None, watch: false, limit: None, tex: None, brought: None }
+        Session { world, line: line.into(), job: None, watch: false, lasting: true, limit: None, tex: None, brought: None }
     }
 
     /// Another session, on the same document in another world, that goes on from what this
@@ -218,7 +227,7 @@ impl Session {
     pub fn fork(&self, world: Arc<dyn World>) -> Session {
         let kept = self.tex.as_ref().and_then(|t| t.keeper.as_deref()).or(self.brought.as_deref());
         let brought =
-            kept.map(|k| Box::new(Keeper { points: k.points.clone(), last: None, cache: k.cache.clone() }));
+            kept.map(|k| Box::new(Keeper { points: k.points.clone(), cache: k.cache.clone(), ..Keeper::default() }));
         Session { world, line: self.line.clone(), job: self.job.clone(), tex: None, brought, ..*self }
     }
 
@@ -244,7 +253,7 @@ impl Session {
 
     /// The transcript of the last run.
     pub fn log(&self) -> &[u8] {
-        self.tex.as_ref().map_or(&[], |t| &t.host.last_log)
+        self.tex.as_ref().map_or(&[], |t| t.host.transcript())
     }
 
     /// Leave the moment before the document began in a file, for another process to go on
@@ -285,7 +294,7 @@ impl Session {
         while keeper.points.last().is_some_and(|p| !p.host.still_good(&*self.world)) {
             keeper.points.pop();
         }
-        keeper.last = Some((Instant::now(), Duration::ZERO));
+        (keeper.last, keeper.lasting) = (Some((Instant::now(), Duration::ZERO)), self.lasting);
         let mut reused = 0;
         let mut tex = match old {
             Some(tex) if !keeper.points.is_empty() => tex,

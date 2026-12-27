@@ -40,8 +40,7 @@ local function encode(v)
 end
 
 local function emit(kind, event)
-  event.event = kind
-  io.stdout:write("\n@@event ", encode(event), "\n")
+  io.stdout:write("\n@@event {", quote(kind), ":", encode(event), "}\n")
 end
 
 local function here(event)
@@ -446,34 +445,6 @@ function look.geometry(two_column)
     columns = two_column and 2 or 1,
   })
 end
-
----------------------------------------------------------------------------
--- Speak pdfLaTeX. Left alone, LuaLaTeX gives a document written for pdfLaTeX
--- different fonts, and so different line breaks and page counts. This restores
--- pdfLaTeX's defaults: 8-bit encodings, Computer Modern, and accented letters
--- built from the current font instead of looked up in a Unicode one.
-
-local function speak_pdflatex()
-  tex.print {
-    [[\makeatletter]],
-    [[\def\encodingdefault{OT1}\def\rmdefault{cmr}\def\sfdefault{cmss}\def\ttdefault{cmtt}]],
-    [[\fontencoding{OT1}\fontfamily{cmr}\selectfont]],
-    [[\let\pdfpagewidth\pagewidth\let\pdfpageheight\pageheight\let\pdfoutput\outputmode]],
-    [[\protected\def\pdfinfo{\pdfextension info}]],
-  }
-  local path = kpse.find_file("utf8enc.dfu", "tex")
-  for line in path and io.lines(path) or function() end do
-    local code, meaning = line:match("^%s*\\DeclareUnicodeCharacter{(%x+)}{(.*)}")
-    code = code and tonumber(code, 16)
-    if code and code > 127 then
-      tex.print(("\\catcode%d=13 "):format(code))
-      tex.print(("\\protected\\gdef %s{%s}"):format(utf8.char(code), meaning))
-    end
-  end
-  tex.print([[\makeatother]])
-end
-
-if os.getenv("LTX_DIALECT") == "pdflatex" then speak_pdflatex() end
 
 -- For the test that proves looking changes nothing.
 if os.getenv("LTX_BLINDFOLD") then return end

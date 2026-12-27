@@ -105,6 +105,7 @@ pub const FILLL: i32 = 3;
 pub const KERN_NODE: i32 = 11;
 pub const EXPLICIT: i32 = 1;
 pub const ACC_KERN: i32 = 2;
+pub const AUTO_KERN: i32 = 5;
 pub const LEFT_MARGIN: i32 = 3;
 pub const RIGHT_MARGIN: i32 = 4;
 pub const PENALTY_NODE: i32 = 12;
@@ -555,7 +556,7 @@ pub const OR_CODE: i32 = 4;
 pub const FORMAT_DEFAULT_LENGTH: i32 = 20;
 pub const FORMAT_AREA_LENGTH: i32 = 11;
 pub const FORMAT_EXT_LENGTH: i32 = 4;
-pub const FORMAT_EXTENSION: i32 = 797;
+pub const FORMAT_EXTENSION: i32 = 798;
 pub const NO_TAG: i32 = 0;
 pub const LIG_TAG: i32 = 1;
 pub const LIST_TAG: i32 = 2;
@@ -659,7 +660,7 @@ pub const DONE_WITH_NOAD: i32 = 80;
 pub const DONE_WITH_NODE: i32 = 81;
 pub const CHECK_DIMENSIONS: i32 = 82;
 pub const DELETE_Q: i32 = 83;
-pub const MATH_SPACING: i32 = 904;
+pub const MATH_SPACING: i32 = 905;
 pub const ALIGN_STACK_NODE_SIZE: i32 = 5;
 pub const SPAN_CODE: i32 = 256;
 pub const CR_CODE: i32 = 257;
@@ -913,6 +914,7 @@ pub ltx_on: bool,
 pub open_links: i32,
 pub at_rest: bool,
 pub resuming: bool,
+pub kerning: bool,
 pub looking: bool,
 pub fuel: i32,
 pub in_csname: i32,
@@ -1265,6 +1267,7 @@ ltx_on: Default::default(),
 open_links: Default::default(),
 at_rest: Default::default(),
 resuming: Default::default(),
+kerning: Default::default(),
 looking: Default::default(),
 fuel: Default::default(),
 in_csname: Default::default(),
@@ -1614,6 +1617,7 @@ self.ltx_on.put(out);
 self.open_links.put(out);
 self.at_rest.put(out);
 self.resuming.put(out);
+self.kerning.put(out);
 self.looking.put(out);
 self.fuel.put(out);
 self.in_csname.put(out);
@@ -1963,6 +1967,7 @@ self.ltx_on.take_from(from)?;
 self.open_links.take_from(from)?;
 self.at_rest.take_from(from)?;
 self.resuming.take_from(from)?;
+self.kerning.take_from(from)?;
 self.looking.take_from(from)?;
 self.fuel.take_from(from)?;
 self.in_csname.take_from(from)?;
@@ -2608,10 +2613,10 @@ self.eqtb[(k - ACTIVE_BASE) as usize].set_int(0);
 self.hash_used = FROZEN_CONTROL_SEQUENCE;
 self.cs_count = 0;
 self.eqtb[(FROZEN_DONT_EXPAND - ACTIVE_BASE) as usize].set_b0(DONT_EXPAND);
-self.hash[(FROZEN_DONT_EXPAND - HASH_BASE) as usize].set_rh(505);
+self.hash[(FROZEN_DONT_EXPAND - HASH_BASE) as usize].set_rh(506);
 self.font_ptr = FONT_BASE;
 self.fmem_ptr = 7;
-self.font_name[(FONT_BASE - FONT_BASE) as usize] = 812;
+self.font_name[(FONT_BASE - FONT_BASE) as usize] = 813;
 self.font_area[(FONT_BASE - FONT_BASE) as usize] = 339;
 self.hyphen_char[(FONT_BASE - FONT_BASE) as usize] = 45;
 self.skew_char[(FONT_BASE - FONT_BASE) as usize] = -1;
@@ -2647,15 +2652,15 @@ self.trie_not_ready = true;
 self.trie_l[0] = 0;
 self.trie_c[0] = (0) as u8;
 self.trie_ptr = 0;
-self.hash[(FROZEN_PROTECTION - HASH_BASE) as usize].set_rh(1206);
-self.format_ident = 1271;
-self.hash[(END_WRITE - HASH_BASE) as usize].set_rh(1305);
+self.hash[(FROZEN_PROTECTION - HASH_BASE) as usize].set_rh(1207);
+self.format_ident = 1272;
+self.hash[(END_WRITE - HASH_BASE) as usize].set_rh(1306);
 self.eqtb[(END_WRITE - ACTIVE_BASE) as usize].set_b1(LEVEL_ONE);
 self.eqtb[(END_WRITE - ACTIVE_BASE) as usize].set_b0(OUTER_CALL);
 self.eqtb[(END_WRITE - ACTIVE_BASE) as usize].set_rh(0);
 self.etex_mode = 0;
 self.max_reg_num = 255;
-self.max_reg_help_line = 697;
+self.max_reg_help_line = 698;
 for t284 in INT_VAL..=TOK_VAL { i = t284;
 self.sa_root[(i - INT_VAL) as usize] = 0;
 }
@@ -2865,8 +2870,8 @@ pub fn print_cs(&mut self, mut p: i32) {
 if p < HASH_BASE {
 if p >= SINGLE_BASE {
 if p == NULL_CS {
-self.print_esc(507);
 self.print_esc(508);
+self.print_esc(509);
 self.print_char(32);
 } else {
 self.print_esc(p - SINGLE_BASE);
@@ -2876,17 +2881,17 @@ self.print_char(32);
 }
 } else {
 if p < ACTIVE_BASE {
-self.print_esc(509);
+self.print_esc(510);
 } else {
 self.print(p - ACTIVE_BASE);
 }
 }
 } else {
 if p >= UNDEFINED_CONTROL_SEQUENCE {
-self.print_esc(509);
+self.print_esc(510);
 } else {
 if (self.hash[(p - HASH_BASE) as usize].rh() < 0) || (self.hash[(p - HASH_BASE) as usize].rh() >= self.str_ptr) {
-self.print_esc(510);
+self.print_esc(511);
 } else {
 self.print_esc(self.hash[(p - HASH_BASE) as usize].rh());
 self.print_char(32);
@@ -2903,8 +2908,8 @@ self.print(p - ACTIVE_BASE);
 if p < NULL_CS {
 self.print_esc(p - SINGLE_BASE);
 } else {
-self.print_esc(507);
 self.print_esc(508);
+self.print_esc(509);
 }
 }
 } else {
@@ -2920,12 +2925,12 @@ self.slow_print(e);
 
 pub fn print_size(&mut self, mut s: i32) {
 if s == TEXT_SIZE {
-self.print_esc(417);
-} else {
-if s == SCRIPT_SIZE {
 self.print_esc(418);
 } else {
+if s == SCRIPT_SIZE {
 self.print_esc(419);
+} else {
+self.print_esc(420);
 }
 }
 }
@@ -3032,12 +3037,12 @@ if self.cur_input.state_field != TOKEN_LIST {
 if self.cur_input.name_field <= 17 {
 if self.cur_input.name_field == 0 {
 if self.base_ptr == 0 {
-self.print_nl(582);
-} else {
 self.print_nl(583);
-}
 } else {
 self.print_nl(584);
+}
+} else {
+self.print_nl(585);
 if self.cur_input.name_field == 17 {
 self.print_char(42);
 } else {
@@ -3046,7 +3051,7 @@ self.print_int(self.cur_input.name_field - 1);
 self.print_char(62);
 }
 } else {
-self.print_nl(585);
+self.print_nl(586);
 if self.cur_input.index_field == self.in_open {
 self.print_int(self.line);
 } else {
@@ -3078,57 +3083,57 @@ self.print(i32::from(self.buffer[i as usize]));
 } else {
 match self.cur_input.index_field {
 0 => { // parameter
-self.print_nl(586);
+self.print_nl(587);
 }
 1 | 2 => { // u_template, v_template
-self.print_nl(587);
+self.print_nl(588);
 }
 3 => { // backed_up
 if self.cur_input.loc_field == 0 {
-self.print_nl(588);
-} else {
 self.print_nl(589);
+} else {
+self.print_nl(590);
 }
 }
 4 => { // inserted
-self.print_nl(590);
+self.print_nl(591);
 }
 5 => { // macro
 self.print_ln();
 self.print_cs(self.cur_input.name_field);
 }
 6 => { // output_text
-self.print_nl(591);
-}
-7 => { // every_par_text
 self.print_nl(592);
 }
-8 => { // every_math_text
+7 => { // every_par_text
 self.print_nl(593);
 }
-9 => { // every_display_text
+8 => { // every_math_text
 self.print_nl(594);
 }
-10 => { // every_hbox_text
+9 => { // every_display_text
 self.print_nl(595);
 }
-11 => { // every_vbox_text
+10 => { // every_hbox_text
 self.print_nl(596);
 }
-12 => { // every_job_text
+11 => { // every_vbox_text
 self.print_nl(597);
 }
-13 => { // every_cr_text
+12 => { // every_job_text
 self.print_nl(598);
 }
-14 => { // mark_text
+13 => { // every_cr_text
 self.print_nl(599);
 }
-15 => { // every_eof_text
+14 => { // mark_text
 self.print_nl(600);
 }
-20 => { // write_text
+15 => { // every_eof_text
 self.print_nl(601);
+}
+20 => { // write_text
+self.print_nl(602);
 }
 _ => {
 self.print_nl(63);
@@ -3202,7 +3207,7 @@ self.cur_input = self.input_stack[self.input_ptr as usize];
 
 pub fn begin_file_reading(&mut self) {
 if self.in_open == self.size.max_in_open {
-self.overflow(605, self.size.max_in_open);
+self.overflow(606, self.size.max_in_open);
 }
 if self.first == self.size.buf_size {
 self.overflow(257, self.size.buf_size);
@@ -3211,7 +3216,7 @@ self.in_open = self.in_open + 1;
 if self.input_ptr > self.max_in_stack {
 self.max_in_stack = self.input_ptr;
 if self.input_ptr == self.size.stack_size {
-self.overflow(602, self.size.stack_size);
+self.overflow(603, self.size.stack_size);
 }
 }
 let t1 = self.input_ptr as usize;
@@ -3242,12 +3247,12 @@ let mut l: i32 = Default::default();
 let mut months: Vec<u8> = zeros::<u8>((36) - (1) + 1);
 old_setting = self.selector;
 if self.job_name == 0 {
-self.job_name = 807;
+self.job_name = 808;
 }
-self.pack_job_name(808);
+self.pack_job_name(809);
 while !self.a_open_out(Stream::LogFile) {
 self.selector = TERM_ONLY;
-self.prompt_file_name(810, 808);
+self.prompt_file_name(811, 809);
 }
 self.log_name = self.a_make_name_string(Stream::LogFile);
 self.selector = LOG_ONLY;
@@ -3255,7 +3260,7 @@ self.log_opened = true;
 self.write_text(Stream::LogFile, "This is e-TeX, Version 3.141592653");
 self.write_text(Stream::LogFile, "-2.6");
 self.slow_print(self.format_ident);
-self.print(811);
+self.print(812);
 self.print_int(self.sys_day);
 self.print_char(32);
 months = b"JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC".to_vec();
@@ -3275,7 +3280,7 @@ self.write_text(Stream::LogFile, "entering extended mode");
 let t2 = self.input_ptr as usize;
 let t3 = self.cur_input;
 self.input_stack[t2] = t3;
-self.print_nl(809);
+self.print_nl(810);
 l = self.input_stack[0].limit_field;
 if i32::from(self.buffer[l as usize]) == self.eqtb[(INT_BASE + END_LINE_CHAR_CODE - ACTIVE_BASE) as usize].int() {
 l = l - 1;
@@ -3397,7 +3402,7 @@ self.total_pages = self.total_pages + 1;
 self.cur_s = self.cur_s - 1;
 }
 if self.total_pages == 0 {
-self.print_nl(848);
+self.print_nl(849);
 } else {
 let t7 = self.dvi_ptr as usize;
 let t8 = (POST) as u8;
@@ -3480,17 +3485,17 @@ self.write_dvi(self.half_buf, self.size.dvi_buf_size - 1);
 if self.dvi_ptr > 0 {
 self.write_dvi(0, self.dvi_ptr - 1);
 }
-self.print_nl(849);
+self.print_nl(850);
 self.slow_print(self.output_file_name);
 self.print(287);
 self.print_int(self.total_pages);
-self.print(850);
+self.print(851);
 if self.total_pages != 1 {
 self.print_char(115);
 }
-self.print(851);
-self.print_int(self.dvi_offset + self.dvi_ptr);
 self.print(852);
+self.print_int(self.dvi_offset + self.dvi_ptr);
+self.print(853);
 self.b_close(Stream::DviFile);
 }
 }
@@ -3499,7 +3504,7 @@ self.write_byte(Stream::LogFile, b'\n');
 self.a_close(Stream::LogFile);
 self.selector = self.selector - 2;
 if self.selector == TERM_ONLY {
-self.print_nl(1289);
+self.print_nl(1290);
 self.slow_print(self.log_name);
 self.print_char(46);
 }
@@ -4187,7 +4192,7 @@ self.print_cs(self.mem[p as usize].lh() - 4095);
 m = self.mem[p as usize].lh() / 256;
 c = self.mem[p as usize].lh() % 256;
 if self.mem[p as usize].lh() < 0 {
-self.print_esc(562);
+self.print_esc(563);
 } else {
 match m {
 1 | 2 | 3 | 4 | 7 | 8 | 10 | 11 | 12 => { // left_brace, right_brace, math_shift, tab_mark, sup_mark, sub_mark, spacer, letter, other_char
@@ -4217,11 +4222,11 @@ break 'exit_on1;
 }
 14 => { // end_match
 if c == 0 {
-self.print(563);
+self.print(564);
 }
 }
 _ => {
-self.print_esc(562);
+self.print_esc(563);
 }
 }
 }
@@ -4229,7 +4234,7 @@ self.print_esc(562);
 p = self.mem[p as usize].rh();
 }
 if p != 0 {
-self.print_esc(413);
+self.print_esc(414);
 }
 }
 }
@@ -4237,22 +4242,22 @@ self.print_esc(413);
 pub fn runaway(&mut self) {
 let mut p: i32 = Default::default();
 if self.scanner_status > SKIPPING {
-self.print_nl(577);
+self.print_nl(578);
 match self.scanner_status {
 2 => { // defining
-self.print(578);
+self.print(579);
 p = self.def_ref;
 }
 3 => { // matching
-self.print(579);
+self.print(580);
 p = self.size.mem_top - 3;
 }
 4 => { // aligning
-self.print(580);
+self.print(581);
 p = self.size.mem_top - 4;
 }
 5 => { // absorbing
-self.print(581);
+self.print(582);
 p = self.def_ref;
 }
 _ => {
@@ -4747,7 +4752,7 @@ self.print_glue(self.mem[(p + 3) as usize].int(), self.mem[p as usize].b1(), s);
 }
 
 pub fn print_fam_and_char(&mut self, mut p: i32) {
-self.print_esc(469);
+self.print_esc(470);
 self.print_int(self.mem[p as usize].b0());
 self.print_char(32);
 self.print(self.mem[p as usize].b1() - MIN_QUARTERWORD);
@@ -4792,7 +4797,7 @@ self.show_info();
 if self.mem[p as usize].lh() == 0 {
 self.print_ln();
 self.print_current_string();
-self.print(871);
+self.print(872);
 } else {
 self.show_info();
 }
@@ -4807,19 +4812,19 @@ self.pool_ptr = self.pool_ptr - 1;
 pub fn print_style(&mut self, mut c: i32) {
 match c / 2 {
 0 => { // 0
-self.print_esc(872);
-}
-1 => { // 1
 self.print_esc(873);
 }
-2 => { // 2
+1 => { // 1
 self.print_esc(874);
 }
-3 => { // 3
+2 => { // 2
 self.print_esc(875);
 }
+3 => { // 3
+self.print_esc(876);
+}
 _ => {
-self.print(876);
+self.print(877);
 }
 }
 }
@@ -4827,61 +4832,61 @@ self.print(876);
 pub fn print_skip_param(&mut self, mut n: i32) {
 match n {
 0 => { // line_skip_code
-self.print_esc(381);
-}
-1 => { // baseline_skip_code
 self.print_esc(382);
 }
-2 => { // par_skip_code
+1 => { // baseline_skip_code
 self.print_esc(383);
 }
-3 => { // above_display_skip_code
+2 => { // par_skip_code
 self.print_esc(384);
 }
-4 => { // below_display_skip_code
+3 => { // above_display_skip_code
 self.print_esc(385);
 }
-5 => { // above_display_short_skip_code
+4 => { // below_display_skip_code
 self.print_esc(386);
 }
-6 => { // below_display_short_skip_code
+5 => { // above_display_short_skip_code
 self.print_esc(387);
 }
-7 => { // left_skip_code
+6 => { // below_display_short_skip_code
 self.print_esc(388);
 }
-8 => { // right_skip_code
+7 => { // left_skip_code
 self.print_esc(389);
 }
-9 => { // top_skip_code
+8 => { // right_skip_code
 self.print_esc(390);
 }
-10 => { // split_top_skip_code
+9 => { // top_skip_code
 self.print_esc(391);
 }
-11 => { // tab_skip_code
+10 => { // split_top_skip_code
 self.print_esc(392);
 }
-12 => { // space_skip_code
+11 => { // tab_skip_code
 self.print_esc(393);
 }
-13 => { // xspace_skip_code
+12 => { // space_skip_code
 self.print_esc(394);
 }
-14 => { // par_fill_skip_code
+13 => { // xspace_skip_code
 self.print_esc(395);
 }
-15 => { // thin_mu_skip_code
+14 => { // par_fill_skip_code
 self.print_esc(396);
 }
-16 => { // med_mu_skip_code
+15 => { // thin_mu_skip_code
 self.print_esc(397);
 }
-17 => { // thick_mu_skip_code
+16 => { // med_mu_skip_code
 self.print_esc(398);
 }
+17 => { // thick_mu_skip_code
+self.print_esc(399);
+}
 _ => {
-self.print(399);
+self.print(400);
 }
 }
 }
@@ -4971,7 +4976,7 @@ self.print_scaled(self.mem[(p + 4) as usize].int());
 }
 if self.etex_mode == 1 {
 if (self.mem[p as usize].b0() == HLIST_NODE) && ((self.mem[p as usize].b1() - MIN_QUARTERWORD) == DLIST) {
-self.print(1365);
+self.print(1366);
 }
 }
 }
@@ -5011,25 +5016,25 @@ self.pool_ptr = self.pool_ptr - 1;
 8 => { // whatsit_node
 match self.mem[p as usize].b1() {
 0 => { // open_node
-self.print_write_whatsit(1299, p);
+self.print_write_whatsit(1300, p);
 self.print_char(61);
 self.print_file_name(self.mem[(p + 1) as usize].rh(), self.mem[(p + 2) as usize].lh(), self.mem[(p + 2) as usize].rh());
 }
 1 => { // write_node
-self.print_write_whatsit(603, p);
+self.print_write_whatsit(604, p);
 self.print_mark(self.mem[(p + 1) as usize].rh());
 }
 2 => { // close_node
-self.print_write_whatsit(1300, p);
+self.print_write_whatsit(1301, p);
 }
 3 => { // special_node
-self.print_esc(1301);
+self.print_esc(1302);
 self.print_mark(self.mem[(p + 1) as usize].rh());
 }
 4 => { // language_node
-self.print_esc(1303);
+self.print_esc(1304);
 self.print_int(self.mem[(p + 1) as usize].rh());
-self.print(1304);
+self.print(1305);
 self.print_int(self.mem[(p + 1) as usize].b0());
 self.print_char(44);
 self.print_int(self.mem[(p + 1) as usize].b1());
@@ -5098,9 +5103,13 @@ self.print(343);
 }
 if self.mem[p as usize].b1() == RIGHT_MARGIN {
 self.print(344);
+} else {
+if self.mem[p as usize].b1() == AUTO_KERN {
+self.print(345);
+}
 }
 } else {
-self.print_esc(345);
+self.print_esc(346);
 self.print_scaled(self.mem[(p + WIDTH_OFFSET) as usize].int());
 self.print(338);
 }
@@ -5108,9 +5117,9 @@ self.print(338);
 9 => { // math_node
 if self.mem[p as usize].b1() > AFTER {
 if (self.mem[p as usize].b1() & 1 != 0) {
-self.print_esc(346);
-} else {
 self.print_esc(347);
+} else {
+self.print_esc(348);
 }
 if self.mem[p as usize].b1() > R_CODE {
 self.print_char(82);
@@ -5122,21 +5131,21 @@ self.print_char(77);
 }
 }
 } else {
-self.print_esc(348);
+self.print_esc(349);
 if self.mem[p as usize].b1() == BEFORE {
-self.print(349);
-} else {
 self.print(350);
+} else {
+self.print(351);
 }
 if self.mem[(p + WIDTH_OFFSET) as usize].int() != 0 {
-self.print(351);
+self.print(352);
 self.print_scaled(self.mem[(p + WIDTH_OFFSET) as usize].int());
 }
 }
 }
 6 => { // ligature_node
 self.print_font_and_char(p + 1);
-self.print(352);
+self.print(353);
 if self.mem[p as usize].b1() > 1 {
 self.print_char(124);
 }
@@ -5148,13 +5157,13 @@ self.print_char(124);
 self.print_char(41);
 }
 12 => { // penalty_node
-self.print_esc(353);
+self.print_esc(354);
 self.print_int(self.mem[(p + 1) as usize].int());
 }
 7 => { // disc_node
-self.print_esc(354);
+self.print_esc(355);
 if self.mem[p as usize].b1() > 0 {
-self.print(355);
+self.print(356);
 self.print_int(self.mem[p as usize].b1());
 }
 let t8 = self.pool_ptr as usize;
@@ -5171,7 +5180,7 @@ self.show_node_list(self.mem[(p + 1) as usize].rh());
 self.pool_ptr = self.pool_ptr - 1;
 }
 4 => { // mark_node
-self.print_esc(356);
+self.print_esc(357);
 if self.mem[(p + 1) as usize].lh() != 0 {
 self.print_char(115);
 self.print_int(self.mem[(p + 1) as usize].lh());
@@ -5179,7 +5188,7 @@ self.print_int(self.mem[(p + 1) as usize].lh());
 self.print_mark(self.mem[(p + 1) as usize].rh());
 }
 5 => { // adjust_node
-self.print_esc(357);
+self.print_esc(358);
 let t12 = self.pool_ptr as usize;
 let t13 = (46) as u8;
 self.str_pool[t12] = t13;
@@ -5191,7 +5200,7 @@ self.pool_ptr = self.pool_ptr - 1;
 self.print_style(self.mem[p as usize].b1());
 }
 15 => { // choice_node
-self.print_esc(528);
+self.print_esc(529);
 let t14 = self.pool_ptr as usize;
 let t15 = (68) as u8;
 self.str_pool[t14] = t15;
@@ -5220,55 +5229,55 @@ self.pool_ptr = self.pool_ptr - 1;
 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 27 | 26 | 29 | 28 | 30 | 31 => { // ord_noad, op_noad, bin_noad, rel_noad, open_noad, close_noad, punct_noad, inner_noad, radical_noad, over_noad, under_noad, vcenter_noad, accent_noad, left_noad, right_noad
 match self.mem[p as usize].b0() {
 16 => { // ord_noad
-self.print_esc(877);
-}
-17 => { // op_noad
 self.print_esc(878);
 }
-18 => { // bin_noad
+17 => { // op_noad
 self.print_esc(879);
 }
-19 => { // rel_noad
+18 => { // bin_noad
 self.print_esc(880);
 }
-20 => { // open_noad
+19 => { // rel_noad
 self.print_esc(881);
 }
-21 => { // close_noad
+20 => { // open_noad
 self.print_esc(882);
 }
-22 => { // punct_noad
+21 => { // close_noad
 self.print_esc(883);
 }
-23 => { // inner_noad
+22 => { // punct_noad
 self.print_esc(884);
 }
-27 => { // over_noad
+23 => { // inner_noad
 self.print_esc(885);
 }
-26 => { // under_noad
+27 => { // over_noad
 self.print_esc(886);
 }
+26 => { // under_noad
+self.print_esc(887);
+}
 29 => { // vcenter_noad
-self.print_esc(543);
+self.print_esc(544);
 }
 24 => { // radical_noad
-self.print_esc(537);
+self.print_esc(538);
 self.print_delimiter(p + 4);
 }
 28 => { // accent_noad
-self.print_esc(511);
+self.print_esc(512);
 self.print_fam_and_char(p + 4);
 }
 30 => { // left_noad
-self.print_esc(887);
+self.print_esc(888);
 self.print_delimiter(p + 1);
 }
 31 => { // right_noad
 if self.mem[p as usize].b1() == NORMAL {
-self.print_esc(888);
-} else {
 self.print_esc(889);
+} else {
+self.print_esc(890);
 }
 self.print_delimiter(p + 1);
 }
@@ -5278,9 +5287,9 @@ _ => {
 if self.mem[p as usize].b0() < LEFT_NOAD {
 if self.mem[p as usize].b1() != NORMAL {
 if self.mem[p as usize].b1() == LIMITS {
-self.print_esc(890);
-} else {
 self.print_esc(891);
+} else {
+self.print_esc(892);
 }
 }
 self.print_subsidiary_data(p + 1, 46);
@@ -5289,18 +5298,18 @@ self.print_subsidiary_data(p + 2, 94);
 self.print_subsidiary_data(p + 3, 95);
 }
 25 => { // fraction_noad
-self.print_esc(892);
+self.print_esc(893);
 if self.mem[(p + WIDTH_OFFSET) as usize].int() == 1073741824 {
-self.print(893);
+self.print(894);
 } else {
 self.print_scaled(self.mem[(p + WIDTH_OFFSET) as usize].int());
 }
 if (((self.mem[(p + 4) as usize].b0() != 0) || (self.mem[(p + 4) as usize].b1() != MIN_QUARTERWORD)) || (self.mem[(p + 4) as usize].b2() != 0)) || (self.mem[(p + 4) as usize].b3() != MIN_QUARTERWORD) {
-self.print(894);
+self.print(895);
 self.print_delimiter(p + 4);
 }
 if (((self.mem[(p + 5) as usize].b0() != 0) || (self.mem[(p + 5) as usize].b1() != MIN_QUARTERWORD)) || (self.mem[(p + 5) as usize].b2() != 0)) || (self.mem[(p + 5) as usize].b3() != MIN_QUARTERWORD) {
-self.print(895);
+self.print(896);
 self.print_delimiter(p + 5);
 }
 self.print_subsidiary_data(p + 2, 92);
@@ -5467,7 +5476,7 @@ self.free_node(p, FRACTION_NOAD_SIZE);
 break 'done_on3;
 }
 _ => {
-self.confusion(358);
+self.confusion(359);
 }
 }
 self.free_node(p, SMALL_NODE_SIZE);
@@ -5592,7 +5601,7 @@ let t32 = (r + 1) as usize;
 self.mem[t32].set_int(t31);
 }
 _ => {
-self.confusion(359);
+self.confusion(360);
 }
 }
 }
@@ -5623,44 +5632,44 @@ pub fn print_mode(&mut self, mut m: i32) {
 if m > 0 {
 match m / (MAX_COMMAND + 1) {
 0 => { // 0
-self.print(360);
-}
-1 => { // 1
 self.print(361);
 }
-2 => { // 2
+1 => { // 1
 self.print(362);
+}
+2 => { // 2
+self.print(363);
 }
 _ => {
 }
 }
 } else {
 if m == 0 {
-self.print(363);
+self.print(364);
 } else {
 match (-m) / (MAX_COMMAND + 1) {
 0 => { // 0
-self.print(364);
-}
-1 => { // 1
 self.print(365);
 }
+1 => { // 1
+self.print(366);
+}
 2 => { // 2
-self.print(348);
+self.print(349);
 }
 _ => {
 }
 }
 }
 }
-self.print(366);
+self.print(367);
 }
 
 pub fn push_nest(&mut self) {
 if self.nest_ptr > self.max_nest_stack {
 self.max_nest_stack = self.nest_ptr;
 if self.nest_ptr == self.size.nest_size {
-self.overflow(367, self.size.nest_size);
+self.overflow(368, self.size.nest_size);
 }
 }
 let t1 = self.nest_ptr as usize;
@@ -5700,12 +5709,12 @@ self.print(312);
 if self.page_so_far[4] != 0 {
 self.print(313);
 self.print_scaled(self.page_so_far[4]);
-self.print(990);
+self.print(991);
 }
 if self.page_so_far[5] != 0 {
 self.print(313);
 self.print_scaled(self.page_so_far[5]);
-self.print(991);
+self.print(992);
 }
 if self.page_so_far[6] != 0 {
 self.print(314);
@@ -5728,15 +5737,15 @@ self.print_ln();
 for t3 in (0..=self.nest_ptr).rev() { p = t3;
 m = self.nest[p as usize].mode_field;
 a = self.nest[p as usize].aux_field;
-self.print_nl(368);
+self.print_nl(369);
 self.print_mode(m);
-self.print(369);
+self.print(370);
 self.print_int(self.nest[p as usize].ml_field.abs());
 if m == HMODE {
 if self.nest[p as usize].pg_field != 8585216 {
-self.print(370);
-self.print_int(self.nest[p as usize].pg_field % 65536);
 self.print(371);
+self.print_int(self.nest[p as usize].pg_field % 65536);
+self.print(372);
 self.print_int(self.nest[p as usize].pg_field / 4194304);
 self.print_char(44);
 self.print_int((self.nest[p as usize].pg_field / 65536) % 64);
@@ -5744,19 +5753,19 @@ self.print_char(41);
 }
 }
 if self.nest[p as usize].ml_field < 0 {
-self.print(372);
+self.print(373);
 }
 if p == 0 {
 if (self.size.mem_top - 2) != self.page_tail {
-self.print_nl(992);
+self.print_nl(993);
 if self.output_active {
-self.print(993);
+self.print(994);
 }
 self.show_box(self.mem[(self.size.mem_top - 2) as usize].rh());
 if self.page_contents > EMPTY {
-self.print_nl(994);
-self.print_totals();
 self.print_nl(995);
+self.print_totals();
+self.print_nl(996);
 self.print_scaled(self.page_so_far[0]);
 r = self.mem[self.size.mem_top as usize].rh();
 while r != self.size.mem_top {
@@ -5764,7 +5773,7 @@ self.print_ln();
 self.print_esc(331);
 t = self.mem[r as usize].b1() - MIN_QUARTERWORD;
 self.print_int(t);
-self.print(996);
+self.print(997);
 if self.eqtb[(COUNT_BASE + t - ACTIVE_BASE) as usize].int() == 1000 {
 t = self.mem[(r + HEIGHT_OFFSET) as usize].int();
 } else {
@@ -5780,49 +5789,49 @@ if (self.mem[q as usize].b0() == INS_NODE) && (self.mem[q as usize].b1() == self
 t = t + 1;
 }
 if q == self.mem[(r + 1) as usize].lh() { break; } }
-self.print(997);
-self.print_int(t);
 self.print(998);
+self.print_int(t);
+self.print(999);
 }
 r = self.mem[r as usize].rh();
 }
 }
 }
 if self.mem[(self.size.mem_top - 1) as usize].rh() != 0 {
-self.print_nl(373);
+self.print_nl(374);
 }
 }
 self.show_box(self.mem[self.nest[p as usize].head_field as usize].rh());
 match m.abs() / (MAX_COMMAND + 1) {
 0 => { // 0
-self.print_nl(374);
+self.print_nl(375);
 if a.int() <= (-65536000) {
-self.print(375);
+self.print(376);
 } else {
 self.print_scaled(a.int());
 }
 if self.nest[p as usize].pg_field != 0 {
-self.print(376);
-self.print_int(self.nest[p as usize].pg_field);
 self.print(377);
+self.print_int(self.nest[p as usize].pg_field);
+self.print(378);
 if self.nest[p as usize].pg_field != 1 {
 self.print_char(115);
 }
 }
 }
 1 => { // 1
-self.print_nl(378);
+self.print_nl(379);
 self.print_int(a.lh());
 if m > 0 {
 if a.rh() > 0 {
-self.print(379);
+self.print(380);
 self.print_int(a.rh());
 }
 }
 }
 2 => { // 2
 if a.int() != 0 {
-self.print(380);
+self.print(381);
 self.show_box(a.int());
 }
 }
@@ -5835,199 +5844,199 @@ _ => {
 pub fn print_param(&mut self, mut n: i32) {
 match n {
 0 => { // pretolerance_code
-self.print_esc(425);
-}
-1 => { // tolerance_code
 self.print_esc(426);
 }
-2 => { // line_penalty_code
+1 => { // tolerance_code
 self.print_esc(427);
 }
-3 => { // hyphen_penalty_code
+2 => { // line_penalty_code
 self.print_esc(428);
 }
-4 => { // ex_hyphen_penalty_code
+3 => { // hyphen_penalty_code
 self.print_esc(429);
 }
-5 => { // club_penalty_code
+4 => { // ex_hyphen_penalty_code
 self.print_esc(430);
 }
-6 => { // widow_penalty_code
+5 => { // club_penalty_code
 self.print_esc(431);
 }
-7 => { // display_widow_penalty_code
+6 => { // widow_penalty_code
 self.print_esc(432);
 }
-8 => { // broken_penalty_code
+7 => { // display_widow_penalty_code
 self.print_esc(433);
 }
-9 => { // bin_op_penalty_code
+8 => { // broken_penalty_code
 self.print_esc(434);
 }
-10 => { // rel_penalty_code
+9 => { // bin_op_penalty_code
 self.print_esc(435);
 }
-11 => { // pre_display_penalty_code
+10 => { // rel_penalty_code
 self.print_esc(436);
 }
-12 => { // post_display_penalty_code
+11 => { // pre_display_penalty_code
 self.print_esc(437);
 }
-13 => { // inter_line_penalty_code
+12 => { // post_display_penalty_code
 self.print_esc(438);
 }
-14 => { // double_hyphen_demerits_code
+13 => { // inter_line_penalty_code
 self.print_esc(439);
 }
-15 => { // final_hyphen_demerits_code
+14 => { // double_hyphen_demerits_code
 self.print_esc(440);
 }
-16 => { // adj_demerits_code
+15 => { // final_hyphen_demerits_code
 self.print_esc(441);
 }
-17 => { // mag_code
+16 => { // adj_demerits_code
 self.print_esc(442);
 }
-18 => { // delimiter_factor_code
+17 => { // mag_code
 self.print_esc(443);
 }
-19 => { // looseness_code
+18 => { // delimiter_factor_code
 self.print_esc(444);
 }
-20 => { // time_code
+19 => { // looseness_code
 self.print_esc(445);
 }
-21 => { // day_code
+20 => { // time_code
 self.print_esc(446);
 }
-22 => { // month_code
+21 => { // day_code
 self.print_esc(447);
 }
-23 => { // year_code
+22 => { // month_code
 self.print_esc(448);
 }
-24 => { // show_box_breadth_code
+23 => { // year_code
 self.print_esc(449);
 }
-25 => { // show_box_depth_code
+24 => { // show_box_breadth_code
 self.print_esc(450);
 }
-26 => { // hbadness_code
+25 => { // show_box_depth_code
 self.print_esc(451);
 }
-27 => { // vbadness_code
+26 => { // hbadness_code
 self.print_esc(452);
 }
-28 => { // pausing_code
+27 => { // vbadness_code
 self.print_esc(453);
 }
-29 => { // tracing_online_code
+28 => { // pausing_code
 self.print_esc(454);
 }
-30 => { // tracing_macros_code
+29 => { // tracing_online_code
 self.print_esc(455);
 }
-31 => { // tracing_stats_code
+30 => { // tracing_macros_code
 self.print_esc(456);
 }
-32 => { // tracing_paragraphs_code
+31 => { // tracing_stats_code
 self.print_esc(457);
 }
-33 => { // tracing_pages_code
+32 => { // tracing_paragraphs_code
 self.print_esc(458);
 }
-34 => { // tracing_output_code
+33 => { // tracing_pages_code
 self.print_esc(459);
 }
-35 => { // tracing_lost_chars_code
+34 => { // tracing_output_code
 self.print_esc(460);
 }
-36 => { // tracing_commands_code
+35 => { // tracing_lost_chars_code
 self.print_esc(461);
 }
-37 => { // tracing_restores_code
+36 => { // tracing_commands_code
 self.print_esc(462);
 }
-38 => { // uc_hyph_code
+37 => { // tracing_restores_code
 self.print_esc(463);
 }
-39 => { // output_penalty_code
+38 => { // uc_hyph_code
 self.print_esc(464);
 }
-40 => { // max_dead_cycles_code
+39 => { // output_penalty_code
 self.print_esc(465);
 }
-41 => { // hang_after_code
+40 => { // max_dead_cycles_code
 self.print_esc(466);
 }
-42 => { // floating_penalty_code
+41 => { // hang_after_code
 self.print_esc(467);
 }
-43 => { // global_defs_code
+42 => { // floating_penalty_code
 self.print_esc(468);
 }
-44 => { // cur_fam_code
+43 => { // global_defs_code
 self.print_esc(469);
 }
-45 => { // escape_char_code
+44 => { // cur_fam_code
 self.print_esc(470);
 }
-46 => { // default_hyphen_char_code
+45 => { // escape_char_code
 self.print_esc(471);
 }
-47 => { // default_skew_char_code
+46 => { // default_hyphen_char_code
 self.print_esc(472);
 }
-48 => { // end_line_char_code
+47 => { // default_skew_char_code
 self.print_esc(473);
 }
-49 => { // new_line_char_code
+48 => { // end_line_char_code
 self.print_esc(474);
 }
-50 => { // language_code
+49 => { // new_line_char_code
 self.print_esc(475);
 }
-51 => { // left_hyphen_min_code
+50 => { // language_code
 self.print_esc(476);
 }
-52 => { // right_hyphen_min_code
+51 => { // left_hyphen_min_code
 self.print_esc(477);
 }
-53 => { // holding_inserts_code
+52 => { // right_hyphen_min_code
 self.print_esc(478);
 }
-54 => { // error_context_lines_code
+53 => { // holding_inserts_code
 self.print_esc(479);
 }
-55 => { // tracing_assigns_code
-self.print_esc(1313);
+54 => { // error_context_lines_code
+self.print_esc(480);
 }
-56 => { // tracing_groups_code
+55 => { // tracing_assigns_code
 self.print_esc(1314);
 }
-57 => { // tracing_ifs_code
+56 => { // tracing_groups_code
 self.print_esc(1315);
 }
-58 => { // tracing_scan_tokens_code
+57 => { // tracing_ifs_code
 self.print_esc(1316);
 }
-59 => { // tracing_nesting_code
+58 => { // tracing_scan_tokens_code
 self.print_esc(1317);
 }
-60 => { // pre_display_direction_code
+59 => { // tracing_nesting_code
 self.print_esc(1318);
 }
-61 => { // last_line_fit_code
+60 => { // pre_display_direction_code
 self.print_esc(1319);
 }
-62 => { // saving_vdiscards_code
+61 => { // last_line_fit_code
 self.print_esc(1320);
 }
-63 => { // saving_hyph_codes_code
+62 => { // saving_vdiscards_code
 self.print_esc(1321);
 }
+63 => { // saving_hyph_codes_code
+self.print_esc(1322);
+}
 64 => { // etex_state_code+texxet_code
-self.print_esc(1360);
+self.print_esc(1361);
 }
 _ => {
 self.ltx_print(ASSIGN_INT, INT_BASE + n);
@@ -6078,67 +6087,67 @@ self.selector = self.old_setting;
 pub fn print_length_param(&mut self, mut n: i32) {
 match n {
 0 => { // par_indent_code
-self.print_esc(482);
-}
-1 => { // math_surround_code
 self.print_esc(483);
 }
-2 => { // line_skip_limit_code
+1 => { // math_surround_code
 self.print_esc(484);
 }
-3 => { // hsize_code
+2 => { // line_skip_limit_code
 self.print_esc(485);
 }
-4 => { // vsize_code
+3 => { // hsize_code
 self.print_esc(486);
 }
-5 => { // max_depth_code
+4 => { // vsize_code
 self.print_esc(487);
 }
-6 => { // split_max_depth_code
+5 => { // max_depth_code
 self.print_esc(488);
 }
-7 => { // box_max_depth_code
+6 => { // split_max_depth_code
 self.print_esc(489);
 }
-8 => { // hfuzz_code
+7 => { // box_max_depth_code
 self.print_esc(490);
 }
-9 => { // vfuzz_code
+8 => { // hfuzz_code
 self.print_esc(491);
 }
-10 => { // delimiter_shortfall_code
+9 => { // vfuzz_code
 self.print_esc(492);
 }
-11 => { // null_delimiter_space_code
+10 => { // delimiter_shortfall_code
 self.print_esc(493);
 }
-12 => { // script_space_code
+11 => { // null_delimiter_space_code
 self.print_esc(494);
 }
-13 => { // pre_display_size_code
+12 => { // script_space_code
 self.print_esc(495);
 }
-14 => { // display_width_code
+13 => { // pre_display_size_code
 self.print_esc(496);
 }
-15 => { // display_indent_code
+14 => { // display_width_code
 self.print_esc(497);
 }
-16 => { // overfull_rule_code
+15 => { // display_indent_code
 self.print_esc(498);
 }
-17 => { // hang_indent_code
+16 => { // overfull_rule_code
 self.print_esc(499);
 }
-18 => { // h_offset_code
+17 => { // hang_indent_code
 self.print_esc(500);
 }
-19 => { // v_offset_code
+18 => { // h_offset_code
 self.print_esc(501);
 }
-20 => { // emergency_stretch_code
+19 => { // v_offset_code
 self.print_esc(502);
+}
+20 => { // emergency_stretch_code
+self.print_esc(503);
 }
 _ => {
 self.ltx_print(ASSIGN_DIMEN, DIMEN_BASE + n);
@@ -6150,42 +6159,42 @@ pub fn print_cmd_chr(&mut self, mut cmd: i32, mut chr_code: i32) {
 let mut n: i32 = Default::default();
 match cmd {
 1 => { // left_brace
-self.print(564);
-self.print(chr_code);
-}
-2 => { // right_brace
 self.print(565);
 self.print(chr_code);
 }
-3 => { // math_shift
+2 => { // right_brace
 self.print(566);
 self.print(chr_code);
 }
-6 => { // mac_param
+3 => { // math_shift
 self.print(567);
 self.print(chr_code);
 }
-7 => { // sup_mark
+6 => { // mac_param
 self.print(568);
 self.print(chr_code);
 }
-8 => { // sub_mark
+7 => { // sup_mark
 self.print(569);
 self.print(chr_code);
 }
-9 => { // endv
+8 => { // sub_mark
 self.print(570);
-}
-10 => { // spacer
-self.print(571);
 self.print(chr_code);
 }
-11 => { // letter
+9 => { // endv
+self.print(571);
+}
+10 => { // spacer
 self.print(572);
 self.print(chr_code);
 }
-12 => { // other_char
+11 => { // letter
 self.print(573);
+self.print(chr_code);
+}
+12 => { // other_char
+self.print(574);
 self.print(chr_code);
 }
 75 | 76 => { // assign_glue, assign_mu_glue
@@ -6193,49 +6202,49 @@ if chr_code < SKIP_BASE {
 self.print_skip_param(chr_code - GLUE_BASE);
 } else {
 if chr_code < MU_SKIP_BASE {
-self.print_esc(400);
+self.print_esc(401);
 self.print_int(chr_code - SKIP_BASE);
 } else {
-self.print_esc(401);
+self.print_esc(402);
 self.print_int(chr_code - MU_SKIP_BASE);
 }
 }
 }
 72 => { // assign_toks
 if chr_code >= TOKS_BASE {
-self.print_esc(412);
+self.print_esc(413);
 self.print_int(chr_code - TOKS_BASE);
 } else {
 match chr_code {
 263457 => { // output_routine_loc
-self.print_esc(403);
-}
-263458 => { // every_par_loc
 self.print_esc(404);
 }
-263459 => { // every_math_loc
+263458 => { // every_par_loc
 self.print_esc(405);
 }
-263460 => { // every_display_loc
+263459 => { // every_math_loc
 self.print_esc(406);
 }
-263461 => { // every_hbox_loc
+263460 => { // every_display_loc
 self.print_esc(407);
 }
-263462 => { // every_vbox_loc
+263461 => { // every_hbox_loc
 self.print_esc(408);
 }
-263463 => { // every_job_loc
+263462 => { // every_vbox_loc
 self.print_esc(409);
 }
-263464 => { // every_cr_loc
+263463 => { // every_job_loc
 self.print_esc(410);
 }
+263464 => { // every_cr_loc
+self.print_esc(411);
+}
 263466 => { // every_eof_loc
-self.print_esc(1312);
+self.print_esc(1313);
 }
 263465 => { // err_help_loc
-self.print_esc(411);
+self.print_esc(412);
 }
 _ => {
 self.ltx_print(ASSIGN_TOKS, chr_code);
@@ -6247,7 +6256,7 @@ self.ltx_print(ASSIGN_TOKS, chr_code);
 if chr_code < COUNT_BASE {
 self.print_param(chr_code - INT_BASE);
 } else {
-self.print_esc(480);
+self.print_esc(481);
 self.print_int(chr_code - COUNT_BASE);
 }
 }
@@ -6255,70 +6264,70 @@ self.print_int(chr_code - COUNT_BASE);
 if chr_code < SCALED_BASE {
 self.print_length_param(chr_code - DIMEN_BASE);
 } else {
-self.print_esc(503);
+self.print_esc(504);
 self.print_int(chr_code - SCALED_BASE);
 }
 }
 45 => { // accent
-self.print_esc(511);
-}
-90 => { // advance
 self.print_esc(512);
 }
-40 => { // after_assignment
+90 => { // advance
 self.print_esc(513);
 }
-41 => { // after_group
+40 => { // after_assignment
 self.print_esc(514);
 }
-77 => { // assign_font_dimen
-self.print_esc(522);
-}
-61 => { // begin_group
+41 => { // after_group
 self.print_esc(515);
 }
-42 => { // break_penalty
-self.print_esc(535);
+77 => { // assign_font_dimen
+self.print_esc(523);
 }
-16 => { // char_num
+61 => { // begin_group
 self.print_esc(516);
 }
-107 => { // cs_name
-self.print_esc(507);
+42 => { // break_penalty
+self.print_esc(536);
 }
-88 => { // def_font
-self.print_esc(521);
-}
-15 => { // delim_num
+16 => { // char_num
 self.print_esc(517);
 }
-92 => { // divide
-self.print_esc(518);
-}
-67 => { // end_cs_name
+107 => { // cs_name
 self.print_esc(508);
 }
-62 => { // end_group
+88 => { // def_font
+self.print_esc(522);
+}
+15 => { // delim_num
+self.print_esc(518);
+}
+92 => { // divide
 self.print_esc(519);
+}
+67 => { // end_cs_name
+self.print_esc(509);
+}
+62 => { // end_group
+self.print_esc(520);
 }
 64 => { // ex_space
 self.print_esc(32);
 }
 102 => { // expand_after
 if chr_code == 0 {
-self.print_esc(520);
+self.print_esc(521);
 } else {
-self.print_esc(784);
+self.print_esc(785);
 }
 }
 32 => { // halign
-self.print_esc(523);
-}
-36 => { // hrule
 self.print_esc(524);
 }
-39 => { // ignore_spaces
+36 => { // hrule
 self.print_esc(525);
+}
+39 => { // ignore_spaces
+self.print_esc(526);
 }
 37 => { // insert
 self.print_esc(331);
@@ -6327,73 +6336,73 @@ self.print_esc(331);
 self.print_esc(47);
 }
 18 => { // mark
-self.print_esc(356);
+self.print_esc(357);
 if chr_code > 0 {
 self.print_char(115);
 }
 }
 46 => { // math_accent
-self.print_esc(526);
-}
-17 => { // math_char_num
 self.print_esc(527);
 }
-54 => { // math_choice
+17 => { // math_char_num
 self.print_esc(528);
 }
-91 => { // multiply
+54 => { // math_choice
 self.print_esc(529);
 }
-34 => { // no_align
+91 => { // multiply
 self.print_esc(530);
 }
-65 => { // no_boundary
+34 => { // no_align
 self.print_esc(531);
 }
-103 => { // no_expand
+65 => { // no_boundary
 self.print_esc(532);
+}
+103 => { // no_expand
+self.print_esc(533);
 }
 55 => { // non_script
 self.print_esc(336);
 }
 63 => { // omit
-self.print_esc(533);
+self.print_esc(534);
 }
 66 => { // radical
-self.print_esc(537);
+self.print_esc(538);
 }
 96 => { // read_to_cs
 if chr_code == 0 {
-self.print_esc(538);
+self.print_esc(539);
 } else {
-self.print_esc(1375);
+self.print_esc(1376);
 }
 }
 0 => { // relax
-self.print_esc(539);
-}
-98 => { // set_box
 self.print_esc(540);
 }
+98 => { // set_box
+self.print_esc(541);
+}
 80 => { // set_prev_graf
-self.print_esc(536);
+self.print_esc(537);
 }
 84 => { // set_shape
 match chr_code {
 263456 => { // par_shape_loc
-self.print_esc(534);
+self.print_esc(535);
 }
 263727 => { // inter_line_penalties_loc
-self.print_esc(1409);
-}
-263728 => { // club_penalties_loc
 self.print_esc(1410);
 }
-263729 => { // widow_penalties_loc
+263728 => { // club_penalties_loc
 self.print_esc(1411);
 }
-263730 => { // display_widow_penalties_loc
+263729 => { // widow_penalties_loc
 self.print_esc(1412);
+}
+263730 => { // display_widow_penalties_loc
+self.print_esc(1413);
 }
 _ => {
 }
@@ -6401,80 +6410,80 @@ _ => {
 }
 109 => { // the
 if chr_code == 0 {
-self.print_esc(541);
+self.print_esc(542);
 } else {
 if chr_code == 1 {
-self.print_esc(1350);
-} else {
 self.print_esc(1351);
+} else {
+self.print_esc(1352);
 }
 }
 }
 71 => { // toks_register
-self.print_esc(412);
+self.print_esc(413);
 if chr_code != self.size.mem_bot {
 self.print_sa_num(chr_code);
 }
 }
 38 => { // vadjust
-self.print_esc(357);
+self.print_esc(358);
 }
 33 => { // valign
 if chr_code == 0 {
-self.print_esc(542);
+self.print_esc(543);
 } else {
 match chr_code {
 6 => { // begin_l_code
-self.print_esc(1361);
-}
-7 => { // end_l_code
 self.print_esc(1362);
 }
-10 => { // begin_r_code
+7 => { // end_l_code
 self.print_esc(1363);
 }
-_ => {
+10 => { // begin_r_code
 self.print_esc(1364);
+}
+_ => {
+self.print_esc(1365);
 }
 }
 }
 }
 56 => { // vcenter
-self.print_esc(543);
-}
-35 => { // vrule
 self.print_esc(544);
 }
+35 => { // vrule
+self.print_esc(545);
+}
 13 => { // par_end
-self.print_esc(606);
+self.print_esc(607);
 }
 104 => { // input
 if chr_code == 0 {
-self.print_esc(638);
+self.print_esc(639);
 } else {
 if chr_code == 2 {
-self.print_esc(1373);
+self.print_esc(1374);
 } else {
-self.print_esc(639);
+self.print_esc(640);
 }
 }
 }
 110 => { // top_bot_mark
 match chr_code % 5 {
 1 => { // first_mark_code
-self.print_esc(641);
-}
-2 => { // bot_mark_code
 self.print_esc(642);
 }
-3 => { // split_first_mark_code
+2 => { // bot_mark_code
 self.print_esc(643);
 }
-4 => { // split_bot_mark_code
+3 => { // split_first_mark_code
 self.print_esc(644);
 }
+4 => { // split_bot_mark_code
+self.print_esc(645);
+}
 _ => {
-self.print_esc(640);
+self.print_esc(641);
 }
 }
 if chr_code >= 5 {
@@ -6489,15 +6498,15 @@ cmd = chr_code - self.size.mem_bot;
 chr_code = 0;
 }
 if cmd == INT_VAL {
-self.print_esc(480);
+self.print_esc(481);
 } else {
 if cmd == DIMEN_VAL {
-self.print_esc(503);
+self.print_esc(504);
 } else {
 if cmd == GLUE_VAL {
-self.print_esc(400);
-} else {
 self.print_esc(401);
+} else {
+self.print_esc(402);
 }
 }
 }
@@ -6507,121 +6516,121 @@ self.print_sa_num(chr_code);
 }
 79 => { // set_aux
 if chr_code == VMODE {
-self.print_esc(678);
+self.print_esc(679);
 } else {
-self.print_esc(677);
+self.print_esc(678);
 }
 }
 82 => { // set_page_int
 if chr_code == 0 {
-self.print_esc(679);
+self.print_esc(680);
 } else {
 if chr_code == 2 {
-self.print_esc(1356);
+self.print_esc(1357);
 } else {
-self.print_esc(680);
+self.print_esc(681);
 }
 }
 }
 83 => { // set_box_dimen
 if chr_code == WIDTH_OFFSET {
-self.print_esc(681);
-} else {
-if chr_code == HEIGHT_OFFSET {
 self.print_esc(682);
 } else {
+if chr_code == HEIGHT_OFFSET {
 self.print_esc(683);
+} else {
+self.print_esc(684);
 }
 }
 }
 70 => { // last_item
 match chr_code {
 0 => { // int_val
-self.print_esc(684);
-}
-1 => { // dimen_val
 self.print_esc(685);
 }
-2 => { // glue_val
+1 => { // dimen_val
 self.print_esc(686);
 }
-4 => { // input_line_no_code
+2 => { // glue_val
 self.print_esc(687);
 }
-3 => { // last_node_type_code
-self.print_esc(1309);
+4 => { // input_line_no_code
+self.print_esc(688);
 }
-6 => { // etex_version_code
+3 => { // last_node_type_code
 self.print_esc(1310);
 }
-7 => { // current_group_level_code
-self.print_esc(1335);
+6 => { // etex_version_code
+self.print_esc(1311);
 }
-8 => { // current_group_type_code
+7 => { // current_group_level_code
 self.print_esc(1336);
 }
-9 => { // current_if_level_code
+8 => { // current_group_type_code
 self.print_esc(1337);
 }
-10 => { // current_if_type_code
+9 => { // current_if_level_code
 self.print_esc(1338);
 }
-11 => { // current_if_branch_code
+10 => { // current_if_type_code
 self.print_esc(1339);
 }
-14 => { // font_char_wd_code
+11 => { // current_if_branch_code
 self.print_esc(1340);
 }
-15 => { // font_char_ht_code
+14 => { // font_char_wd_code
 self.print_esc(1341);
 }
-16 => { // font_char_dp_code
+15 => { // font_char_ht_code
 self.print_esc(1342);
 }
-17 => { // font_char_ic_code
+16 => { // font_char_dp_code
 self.print_esc(1343);
 }
-18 => { // par_shape_length_code
+17 => { // font_char_ic_code
 self.print_esc(1344);
 }
-19 => { // par_shape_indent_code
+18 => { // par_shape_length_code
 self.print_esc(1345);
 }
-20 => { // par_shape_dimen_code
+19 => { // par_shape_indent_code
 self.print_esc(1346);
 }
-25 => { // etex_expr-int_val+int_val
-self.print_esc(1384);
+20 => { // par_shape_dimen_code
+self.print_esc(1347);
 }
-26 => { // etex_expr-int_val+dimen_val
+25 => { // etex_expr-int_val+int_val
 self.print_esc(1385);
 }
-27 => { // etex_expr-int_val+glue_val
+26 => { // etex_expr-int_val+dimen_val
 self.print_esc(1386);
 }
-28 => { // etex_expr-int_val+mu_val
+27 => { // etex_expr-int_val+glue_val
 self.print_esc(1387);
 }
-12 => { // glue_stretch_order_code
-self.print_esc(1392);
+28 => { // etex_expr-int_val+mu_val
+self.print_esc(1388);
 }
-13 => { // glue_shrink_order_code
+12 => { // glue_stretch_order_code
 self.print_esc(1393);
 }
-21 => { // glue_stretch_code
+13 => { // glue_shrink_order_code
 self.print_esc(1394);
 }
-22 => { // glue_shrink_code
+21 => { // glue_stretch_code
 self.print_esc(1395);
 }
-23 => { // mu_to_glue_code
+22 => { // glue_shrink_code
 self.print_esc(1396);
 }
-24 => { // glue_to_mu_code
+23 => { // mu_to_glue_code
 self.print_esc(1397);
 }
+24 => { // glue_to_mu_code
+self.print_esc(1398);
+}
 5 => { // badness_code
-self.print_esc(688);
+self.print_esc(689);
 }
 _ => {
 self.ltx_print(LAST_ITEM, chr_code);
@@ -6631,25 +6640,25 @@ self.ltx_print(LAST_ITEM, chr_code);
 108 => { // convert
 match chr_code {
 0 => { // number_code
-self.print_esc(744);
-}
-1 => { // roman_numeral_code
 self.print_esc(745);
 }
-2 => { // string_code
+1 => { // roman_numeral_code
 self.print_esc(746);
 }
-3 => { // meaning_code
+2 => { // string_code
 self.print_esc(747);
 }
-4 => { // font_name_code
+3 => { // meaning_code
 self.print_esc(748);
 }
+4 => { // font_name_code
+self.print_esc(749);
+}
 5 => { // etex_revision_code
-self.print_esc(750);
+self.print_esc(751);
 }
 6 => { // job_name_code
-self.print_esc(749);
+self.print_esc(750);
 }
 _ => {
 self.ltx_print(CONVERT, chr_code);
@@ -6658,68 +6667,68 @@ self.ltx_print(CONVERT, chr_code);
 }
 105 => { // if_test
 if chr_code >= UNLESS_CODE {
-self.print_esc(784);
+self.print_esc(785);
 }
 match chr_code % UNLESS_CODE {
 1 => { // if_cat_code
-self.print_esc(768);
-}
-2 => { // if_int_code
 self.print_esc(769);
 }
-3 => { // if_dim_code
+2 => { // if_int_code
 self.print_esc(770);
 }
-4 => { // if_odd_code
+3 => { // if_dim_code
 self.print_esc(771);
 }
-5 => { // if_vmode_code
+4 => { // if_odd_code
 self.print_esc(772);
 }
-6 => { // if_hmode_code
+5 => { // if_vmode_code
 self.print_esc(773);
 }
-7 => { // if_mmode_code
+6 => { // if_hmode_code
 self.print_esc(774);
 }
-8 => { // if_inner_code
+7 => { // if_mmode_code
 self.print_esc(775);
 }
-9 => { // if_void_code
+8 => { // if_inner_code
 self.print_esc(776);
 }
-10 => { // if_hbox_code
+9 => { // if_void_code
 self.print_esc(777);
 }
-11 => { // if_vbox_code
+10 => { // if_hbox_code
 self.print_esc(778);
 }
-12 => { // ifx_code
+11 => { // if_vbox_code
 self.print_esc(779);
 }
-13 => { // if_eof_code
+12 => { // ifx_code
 self.print_esc(780);
 }
-14 => { // if_true_code
+13 => { // if_eof_code
 self.print_esc(781);
 }
-15 => { // if_false_code
+14 => { // if_true_code
 self.print_esc(782);
 }
-16 => { // if_case_code
+15 => { // if_false_code
 self.print_esc(783);
 }
-17 => { // if_def_code
-self.print_esc(1376);
+16 => { // if_case_code
+self.print_esc(784);
 }
-18 => { // if_cs_code
+17 => { // if_def_code
 self.print_esc(1377);
 }
-19 => { // if_font_char_code
+18 => { // if_cs_code
 self.print_esc(1378);
 }
+19 => { // if_font_char_code
+self.print_esc(1379);
+}
 0 => { // if_char_code
-self.print_esc(767);
+self.print_esc(768);
 }
 _ => {
 self.ltx_print(IF_TEST, chr_code % UNLESS_CODE);
@@ -6728,100 +6737,100 @@ self.ltx_print(IF_TEST, chr_code % UNLESS_CODE);
 }
 106 => { // fi_or_else
 if chr_code == FI_CODE {
-self.print_esc(785);
-} else {
-if chr_code == OR_CODE {
 self.print_esc(786);
 } else {
+if chr_code == OR_CODE {
 self.print_esc(787);
+} else {
+self.print_esc(788);
 }
 }
 }
 4 => { // tab_mark
 if chr_code == SPAN_CODE {
-self.print_esc(910);
+self.print_esc(911);
 } else {
-self.print(914);
+self.print(915);
 self.print(chr_code);
 }
 }
 5 => { // car_ret
 if chr_code == CR_CODE {
-self.print_esc(911);
-} else {
 self.print_esc(912);
+} else {
+self.print_esc(913);
 }
 }
 81 => { // set_page_dimen
 match chr_code {
 0 => { // 0
-self.print_esc(982);
-}
-1 => { // 1
 self.print_esc(983);
 }
-2 => { // 2
+1 => { // 1
 self.print_esc(984);
 }
-3 => { // 3
+2 => { // 2
 self.print_esc(985);
 }
-4 => { // 4
+3 => { // 3
 self.print_esc(986);
 }
-5 => { // 5
+4 => { // 4
 self.print_esc(987);
 }
-6 => { // 6
+5 => { // 5
 self.print_esc(988);
 }
-_ => {
+6 => { // 6
 self.print_esc(989);
+}
+_ => {
+self.print_esc(990);
 }
 }
 }
 14 => { // stop
 if chr_code == 1 {
-self.print_esc(1037);
+self.print_esc(1038);
 } else {
-self.print_esc(346);
+self.print_esc(347);
 }
 }
 26 => { // hskip
 match chr_code {
 4 => { // skip_code
-self.print_esc(1038);
-}
-0 => { // fil_code
 self.print_esc(1039);
 }
-1 => { // fill_code
+0 => { // fil_code
 self.print_esc(1040);
 }
-2 => { // ss_code
+1 => { // fill_code
 self.print_esc(1041);
 }
-_ => {
+2 => { // ss_code
 self.print_esc(1042);
+}
+_ => {
+self.print_esc(1043);
 }
 }
 }
 27 => { // vskip
 match chr_code {
 4 => { // skip_code
-self.print_esc(1043);
-}
-0 => { // fil_code
 self.print_esc(1044);
 }
-1 => { // fill_code
+0 => { // fil_code
 self.print_esc(1045);
 }
-2 => { // ss_code
+1 => { // fill_code
 self.print_esc(1046);
 }
-_ => {
+2 => { // ss_code
 self.print_esc(1047);
+}
+_ => {
+self.print_esc(1048);
 }
 }
 }
@@ -6832,98 +6841,98 @@ self.print_esc(337);
 self.print_esc(341);
 }
 30 => { // mkern
-self.print_esc(345);
+self.print_esc(346);
 }
 21 => { // hmove
 if chr_code == 1 {
-self.print_esc(1065);
-} else {
 self.print_esc(1066);
+} else {
+self.print_esc(1067);
 }
 }
 22 => { // vmove
 if chr_code == 1 {
-self.print_esc(1067);
-} else {
 self.print_esc(1068);
+} else {
+self.print_esc(1069);
 }
 }
 20 => { // make_box
 match chr_code {
 0 => { // box_code
-self.print_esc(414);
+self.print_esc(415);
 }
 1 => { // copy_code
-self.print_esc(1069);
-}
-2 => { // last_box_code
 self.print_esc(1070);
 }
-3 => { // vsplit_code
-self.print_esc(977);
-}
-4 => { // vtop_code
+2 => { // last_box_code
 self.print_esc(1071);
 }
+3 => { // vsplit_code
+self.print_esc(978);
+}
+4 => { // vtop_code
+self.print_esc(1072);
+}
 5 => { // vtop_code+vmode
-self.print_esc(979);
+self.print_esc(980);
 }
 _ => {
-self.print_esc(1072);
+self.print_esc(1073);
 }
 }
 }
 31 => { // leader_ship
 if chr_code == A_LEADERS {
-self.print_esc(1074);
-} else {
-if chr_code == C_LEADERS {
 self.print_esc(1075);
 } else {
-if chr_code == X_LEADERS {
+if chr_code == C_LEADERS {
 self.print_esc(1076);
 } else {
-self.print_esc(1073);
+if chr_code == X_LEADERS {
+self.print_esc(1077);
+} else {
+self.print_esc(1074);
 }
 }
 }
 }
 43 => { // start_par
 if chr_code == 0 {
-self.print_esc(1093);
+self.print_esc(1094);
 } else {
-self.print_esc(1092);
+self.print_esc(1093);
 }
 }
 25 => { // remove_item
 if chr_code == GLUE_NODE {
-self.print_esc(1104);
+self.print_esc(1105);
 } else {
 if chr_code == KERN_NODE {
-self.print_esc(1103);
+self.print_esc(1104);
 } else {
-self.print_esc(1102);
+self.print_esc(1103);
 }
 }
 }
 23 => { // un_hbox
 if chr_code == COPY_CODE {
-self.print_esc(1106);
+self.print_esc(1107);
 } else {
-self.print_esc(1105);
+self.print_esc(1106);
 }
 }
 24 => { // un_vbox
 if chr_code == COPY_CODE {
-self.print_esc(1108);
+self.print_esc(1109);
 } else {
 if chr_code == LAST_BOX_CODE {
-self.print_esc(1407);
-} else {
-if chr_code == VSPLIT_CODE {
 self.print_esc(1408);
 } else {
-self.print_esc(1107);
+if chr_code == VSPLIT_CODE {
+self.print_esc(1409);
+} else {
+self.print_esc(1108);
 }
 }
 }
@@ -6932,58 +6941,58 @@ self.print_esc(1107);
 if chr_code == 1 {
 self.print_esc(45);
 } else {
-self.print_esc(354);
+self.print_esc(355);
 }
 }
 48 => { // eq_no
 if chr_code == 1 {
-self.print_esc(1140);
+self.print_esc(1141);
 } else {
-self.print_esc(1139);
+self.print_esc(1140);
 }
 }
 50 => { // math_comp
 match chr_code {
 16 => { // ord_noad
-self.print_esc(877);
-}
-17 => { // op_noad
 self.print_esc(878);
 }
-18 => { // bin_noad
+17 => { // op_noad
 self.print_esc(879);
 }
-19 => { // rel_noad
+18 => { // bin_noad
 self.print_esc(880);
 }
-20 => { // open_noad
+19 => { // rel_noad
 self.print_esc(881);
 }
-21 => { // close_noad
+20 => { // open_noad
 self.print_esc(882);
 }
-22 => { // punct_noad
+21 => { // close_noad
 self.print_esc(883);
 }
-23 => { // inner_noad
+22 => { // punct_noad
 self.print_esc(884);
 }
+23 => { // inner_noad
+self.print_esc(885);
+}
 26 => { // under_noad
-self.print_esc(886);
+self.print_esc(887);
 }
 _ => {
-self.print_esc(885);
+self.print_esc(886);
 }
 }
 }
 51 => { // limit_switch
 if chr_code == LIMITS {
-self.print_esc(890);
-} else {
-if chr_code == NO_LIMITS {
 self.print_esc(891);
 } else {
-self.print_esc(1141);
+if chr_code == NO_LIMITS {
+self.print_esc(892);
+} else {
+self.print_esc(1142);
 }
 }
 }
@@ -6993,123 +7002,123 @@ self.print_style(chr_code);
 52 => { // above
 match chr_code {
 1 => { // over_code
-self.print_esc(1160);
-}
-2 => { // atop_code
 self.print_esc(1161);
 }
-3 => { // delimited_code+above_code
+2 => { // atop_code
 self.print_esc(1162);
 }
-4 => { // delimited_code+over_code
+3 => { // delimited_code+above_code
 self.print_esc(1163);
 }
-5 => { // delimited_code+atop_code
+4 => { // delimited_code+over_code
 self.print_esc(1164);
 }
+5 => { // delimited_code+atop_code
+self.print_esc(1165);
+}
 _ => {
-self.print_esc(1159);
+self.print_esc(1160);
 }
 }
 }
 49 => { // left_right
 if chr_code == LEFT_NOAD {
-self.print_esc(887);
+self.print_esc(888);
 } else {
 if chr_code == 1 {
-self.print_esc(889);
+self.print_esc(890);
 } else {
-self.print_esc(888);
+self.print_esc(889);
 }
 }
 }
 93 => { // prefix
 if chr_code == 1 {
-self.print_esc(1184);
-} else {
-if chr_code == 2 {
 self.print_esc(1185);
 } else {
-if chr_code == 8 {
-self.print_esc(1198);
-} else {
+if chr_code == 2 {
 self.print_esc(1186);
+} else {
+if chr_code == 8 {
+self.print_esc(1199);
+} else {
+self.print_esc(1187);
 }
 }
 }
 }
 97 => { // def
 if chr_code == 0 {
-self.print_esc(1187);
-} else {
-if chr_code == 1 {
 self.print_esc(1188);
 } else {
-if chr_code == 2 {
+if chr_code == 1 {
 self.print_esc(1189);
 } else {
+if chr_code == 2 {
 self.print_esc(1190);
+} else {
+self.print_esc(1191);
 }
 }
 }
 }
 94 => { // let
 if chr_code != NORMAL {
-self.print_esc(1208);
+self.print_esc(1209);
 } else {
-self.print_esc(1207);
+self.print_esc(1208);
 }
 }
 95 => { // shorthand_def
 match chr_code {
 0 => { // char_def_code
-self.print_esc(1209);
-}
-1 => { // math_char_def_code
 self.print_esc(1210);
 }
-2 => { // count_def_code
+1 => { // math_char_def_code
 self.print_esc(1211);
 }
-3 => { // dimen_def_code
+2 => { // count_def_code
 self.print_esc(1212);
 }
-4 => { // skip_def_code
+3 => { // dimen_def_code
 self.print_esc(1213);
 }
-5 => { // mu_skip_def_code
+4 => { // skip_def_code
 self.print_esc(1214);
 }
-_ => {
+5 => { // mu_skip_def_code
 self.print_esc(1215);
+}
+_ => {
+self.print_esc(1216);
 }
 }
 }
 68 => { // char_given
-self.print_esc(516);
+self.print_esc(517);
 self.print_hex(chr_code);
 }
 69 => { // math_given
-self.print_esc(527);
+self.print_esc(528);
 self.print_hex(chr_code);
 }
 85 => { // def_code
 if chr_code == CAT_CODE_BASE {
-self.print_esc(420);
-} else {
-if chr_code == MATH_CODE_BASE {
-self.print_esc(424);
-} else {
-if chr_code == LC_CODE_BASE {
 self.print_esc(421);
 } else {
-if chr_code == UC_CODE_BASE {
+if chr_code == MATH_CODE_BASE {
+self.print_esc(425);
+} else {
+if chr_code == LC_CODE_BASE {
 self.print_esc(422);
 } else {
-if chr_code == SF_CODE_BASE {
+if chr_code == UC_CODE_BASE {
 self.print_esc(423);
 } else {
-self.print_esc(481);
+if chr_code == SF_CODE_BASE {
+self.print_esc(424);
+} else {
+self.print_esc(482);
 }
 }
 }
@@ -7121,9 +7130,9 @@ self.print_size(chr_code - MATH_FONT_BASE);
 }
 99 => { // hyph_data
 if chr_code == 1 {
-self.print_esc(965);
+self.print_esc(966);
 } else {
-self.print_esc(953);
+self.print_esc(954);
 }
 }
 78 => { // assign_font_int
@@ -7131,19 +7140,19 @@ if chr_code >= LTX_BASE {
 self.ltx_print(cmd, chr_code);
 } else {
 if chr_code == 0 {
-self.print_esc(1233);
-} else {
 self.print_esc(1234);
+} else {
+self.print_esc(1235);
 }
 }
 }
 87 => { // set_font
-self.print(1242);
+self.print(1243);
 self.slow_print(self.font_name[(chr_code - FONT_BASE) as usize]);
 if self.font_size[(chr_code - FONT_BASE) as usize] != self.font_dsize[(chr_code - FONT_BASE) as usize] {
-self.print(751);
+self.print(752);
 self.print_scaled(self.font_size[(chr_code - FONT_BASE) as usize]);
-self.print(402);
+self.print(403);
 }
 }
 100 => { // set_interaction
@@ -7158,58 +7167,58 @@ self.print_esc(276);
 self.print_esc(277);
 }
 _ => {
-self.print_esc(1243);
+self.print_esc(1244);
 }
 }
 }
 60 => { // in_stream
 if chr_code == 0 {
-self.print_esc(1245);
+self.print_esc(1246);
 } else {
-self.print_esc(1244);
+self.print_esc(1245);
 }
 }
 58 => { // message
 if chr_code == 0 {
-self.print_esc(1246);
-} else {
 self.print_esc(1247);
+} else {
+self.print_esc(1248);
 }
 }
 57 => { // case_shift
 if chr_code == LC_CODE_BASE {
-self.print_esc(1253);
-} else {
 self.print_esc(1254);
+} else {
+self.print_esc(1255);
 }
 }
 19 => { // xray
 match chr_code {
 1 => { // show_box_code
-self.print_esc(1256);
-}
-2 => { // show_the_code
 self.print_esc(1257);
 }
-3 => { // show_lists_code
+2 => { // show_the_code
 self.print_esc(1258);
 }
+3 => { // show_lists_code
+self.print_esc(1259);
+}
 4 => { // show_groups
-self.print_esc(1347);
+self.print_esc(1348);
 }
 5 => { // show_tokens
-self.print_esc(1349);
+self.print_esc(1350);
 }
 6 => { // show_ifs
-self.print_esc(1352);
+self.print_esc(1353);
 }
 _ => {
-self.print_esc(1255);
+self.print_esc(1256);
 }
 }
 }
 101 => { // undefined_cs
-self.print(1265);
+self.print(1266);
 }
 111 | 112 | 113 | 114 => { // call, long_call, outer_call, long_outer_call
 n = cmd - CALL;
@@ -7217,41 +7226,41 @@ if self.mem[self.mem[chr_code as usize].rh() as usize].lh() == PROTECTED_TOKEN {
 n = n + 4;
 }
 if ((n / 4) & 1 != 0) {
-self.print_esc(1198);
+self.print_esc(1199);
 }
 if (n & 1 != 0) {
-self.print_esc(1184);
+self.print_esc(1185);
 }
 if ((n / 2) & 1 != 0) {
-self.print_esc(1185);
+self.print_esc(1186);
 }
 if n > 0 {
 self.print_char(32);
 }
-self.print(1266);
+self.print(1267);
 }
 115 => { // end_template
-self.print_esc(1267);
+self.print_esc(1268);
 }
 59 => { // extension
 match chr_code {
 0 => { // open_node
-self.print_esc(1299);
-}
-1 => { // write_node
-self.print_esc(603);
-}
-2 => { // close_node
 self.print_esc(1300);
 }
-3 => { // special_node
+1 => { // write_node
+self.print_esc(604);
+}
+2 => { // close_node
 self.print_esc(1301);
 }
-4 => { // immediate_code
+3 => { // special_node
 self.print_esc(1302);
 }
-5 => { // set_language_code
+4 => { // immediate_code
 self.print_esc(1303);
+}
+5 => { // set_language_code
+self.print_esc(1304);
 }
 _ => {
 self.ltx_print(EXTENSION, chr_code);
@@ -7259,7 +7268,7 @@ self.ltx_print(EXTENSION, chr_code);
 }
 }
 _ => {
-self.print(574);
+self.print(575);
 }
 }
 }
@@ -7282,18 +7291,18 @@ if n < SKIP_BASE {
 self.print_skip_param(n - GLUE_BASE);
 self.print_char(61);
 if n < (GLUE_BASE + THIN_MU_SKIP_CODE) {
-self.print_spec(self.eqtb[(n - ACTIVE_BASE) as usize].rh(), 402);
+self.print_spec(self.eqtb[(n - ACTIVE_BASE) as usize].rh(), 403);
 } else {
 self.print_spec(self.eqtb[(n - ACTIVE_BASE) as usize].rh(), 338);
 }
 } else {
 if n < MU_SKIP_BASE {
-self.print_esc(400);
+self.print_esc(401);
 self.print_int(n - SKIP_BASE);
 self.print_char(61);
-self.print_spec(self.eqtb[(n - ACTIVE_BASE) as usize].rh(), 402);
+self.print_spec(self.eqtb[(n - ACTIVE_BASE) as usize].rh(), 403);
 } else {
-self.print_esc(401);
+self.print_esc(402);
 self.print_int(n - MU_SKIP_BASE);
 self.print_char(61);
 self.print_spec(self.eqtb[(n - ACTIVE_BASE) as usize].rh(), 338);
@@ -7312,7 +7321,7 @@ self.print_int(self.mem[(self.eqtb[(n - ACTIVE_BASE) as usize].rh() + 1) as usiz
 self.print_char(32);
 self.print_int(self.mem[((self.eqtb[(n - ACTIVE_BASE) as usize].rh() + 1) + 1) as usize].int());
 if self.mem[(self.eqtb[(n - ACTIVE_BASE) as usize].rh() + 1) as usize].int() > 1 {
-self.print_esc(413);
+self.print_esc(414);
 }
 } else {
 self.print_int(self.mem[self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].rh() as usize].lh());
@@ -7327,7 +7336,7 @@ self.show_token_list(self.mem[self.eqtb[(n - ACTIVE_BASE) as usize].rh() as usiz
 }
 } else {
 if n < BOX_BASE {
-self.print_esc(412);
+self.print_esc(413);
 self.print_int(n - TOKS_BASE);
 self.print_char(61);
 if self.eqtb[(n - ACTIVE_BASE) as usize].rh() != 0 {
@@ -7335,11 +7344,11 @@ self.show_token_list(self.mem[self.eqtb[(n - ACTIVE_BASE) as usize].rh() as usiz
 }
 } else {
 if n < CUR_FONT_LOC {
-self.print_esc(414);
+self.print_esc(415);
 self.print_int(n - BOX_BASE);
 self.print_char(61);
 if self.eqtb[(n - ACTIVE_BASE) as usize].rh() == 0 {
-self.print(415);
+self.print(416);
 } else {
 self.depth_threshold = 0;
 self.breadth_max = 1;
@@ -7348,17 +7357,17 @@ self.show_node_list(self.eqtb[(n - ACTIVE_BASE) as usize].rh());
 } else {
 if n < CAT_CODE_BASE {
 if n == CUR_FONT_LOC {
-self.print(416);
+self.print(417);
 } else {
 if n < (MATH_FONT_BASE + 16) {
-self.print_esc(417);
+self.print_esc(418);
 self.print_int(n - MATH_FONT_BASE);
 } else {
 if n < (MATH_FONT_BASE + 32) {
-self.print_esc(418);
+self.print_esc(419);
 self.print_int((n - MATH_FONT_BASE) - 16);
 } else {
-self.print_esc(419);
+self.print_esc(420);
 self.print_int((n - MATH_FONT_BASE) - 32);
 }
 }
@@ -7368,18 +7377,18 @@ self.print_esc(self.hash[(FONT_ID_BASE + self.eqtb[(n - ACTIVE_BASE) as usize].r
 } else {
 if n < MATH_CODE_BASE {
 if n < LC_CODE_BASE {
-self.print_esc(420);
+self.print_esc(421);
 self.print_int(n - CAT_CODE_BASE);
 } else {
 if n < UC_CODE_BASE {
-self.print_esc(421);
+self.print_esc(422);
 self.print_int(n - LC_CODE_BASE);
 } else {
 if n < SF_CODE_BASE {
-self.print_esc(422);
+self.print_esc(423);
 self.print_int(n - UC_CODE_BASE);
 } else {
-self.print_esc(423);
+self.print_esc(424);
 self.print_int(n - SF_CODE_BASE);
 }
 }
@@ -7387,7 +7396,7 @@ self.print_int(n - SF_CODE_BASE);
 self.print_char(61);
 self.print_int(self.eqtb[(n - ACTIVE_BASE) as usize].rh());
 } else {
-self.print_esc(424);
+self.print_esc(425);
 self.print_int(n - MATH_CODE_BASE);
 self.print_char(61);
 self.print_int(self.eqtb[(n - ACTIVE_BASE) as usize].rh() - 0);
@@ -7403,10 +7412,10 @@ if n < COUNT_BASE {
 self.print_param(n - INT_BASE);
 } else {
 if n < DEL_CODE_BASE {
-self.print_esc(480);
+self.print_esc(481);
 self.print_int(n - COUNT_BASE);
 } else {
-self.print_esc(481);
+self.print_esc(482);
 self.print_int(n - DEL_CODE_BASE);
 }
 }
@@ -7417,12 +7426,12 @@ if n <= EQTB_SIZE {
 if n < SCALED_BASE {
 self.print_length_param(n - DIMEN_BASE);
 } else {
-self.print_esc(503);
+self.print_esc(504);
 self.print_int(n - SCALED_BASE);
 }
 self.print_char(61);
 self.print_scaled(self.eqtb[(n - ACTIVE_BASE) as usize].int());
-self.print(402);
+self.print(403);
 } else {
 self.print_char(63);
 }
@@ -7463,7 +7472,7 @@ p = UNDEFINED_CONTROL_SEQUENCE;
 if self.hash[(p - HASH_BASE) as usize].rh() > 0 {
 loop {
 if self.hash_used == HASH_BASE {
-self.overflow(506, HASH_SIZE);
+self.overflow(507, HASH_SIZE);
 }
 self.hash_used = self.hash_used - 1;
 if self.hash[(self.hash_used - HASH_BASE) as usize].rh() == 0 { break; } }
@@ -7547,55 +7556,55 @@ pub fn print_group(&mut self, mut e: bool) {
 'exit_on1: {
 match self.cur_group {
 0 => { // bottom_level
-self.print(1322);
+self.print(1323);
 break 'exit_on1;
 }
 1 | 14 => { // simple_group, semi_simple_group
 if self.cur_group == SEMI_SIMPLE_GROUP {
-self.print(1323);
-}
 self.print(1324);
+}
+self.print(1325);
 }
 2 | 3 => { // hbox_group, adjusted_hbox_group
 if self.cur_group == ADJUSTED_HBOX_GROUP {
-self.print(1325);
+self.print(1326);
 }
-self.print(1072);
+self.print(1073);
 }
 4 => { // vbox_group
-self.print(979);
+self.print(980);
 }
 5 => { // vtop_group
-self.print(1071);
+self.print(1072);
 }
 6 | 7 => { // align_group, no_align_group
 if self.cur_group == NO_ALIGN_GROUP {
-self.print(1326);
-}
 self.print(1327);
 }
+self.print(1328);
+}
 8 => { // output_group
-self.print(403);
+self.print(404);
 }
 10 => { // disc_group
-self.print(1328);
+self.print(1329);
 }
 11 => { // insert_group
 self.print(331);
 }
 12 => { // vcenter_group
-self.print(543);
+self.print(544);
 }
 9 | 13 | 15 | 16 => { // math_group, math_choice_group, math_shift_group, math_left_group
-self.print(348);
+self.print(349);
 if self.cur_group == MATH_CHOICE_GROUP {
-self.print(1329);
-} else {
-if self.cur_group == MATH_SHIFT_GROUP {
 self.print(1330);
 } else {
-if self.cur_group == MATH_LEFT_GROUP {
+if self.cur_group == MATH_SHIFT_GROUP {
 self.print(1331);
+} else {
+if self.cur_group == MATH_LEFT_GROUP {
+self.print(1332);
 }
 }
 }
@@ -7603,12 +7612,12 @@ self.print(1331);
 _ => {
 }
 }
-self.print(1332);
+self.print(1333);
 self.print_int(self.cur_level - MIN_QUARTERWORD);
 self.print_char(41);
 if self.save_stack[(self.save_ptr + (-1)) as usize].int() != 0 {
 if e {
-self.print(369);
+self.print(370);
 } else {
 self.print(267);
 }
@@ -7621,9 +7630,9 @@ pub fn group_trace(&mut self, mut e: bool) {
 self.begin_diagnostic();
 self.print_char(123);
 if e {
-self.print(1333);
-} else {
 self.print(1334);
+} else {
+self.print(1335);
 }
 self.print_group(e);
 self.print_char(125);
@@ -7726,9 +7735,9 @@ self.grp_stack[t3] = t4;
 i = i - 1;
 }
 if w {
-self.print_nl(1380);
+self.print_nl(1381);
 self.print_group(true);
-self.print(1381);
+self.print(1382);
 self.print_ln();
 if self.eqtb[(INT_BASE + TRACING_NESTING_CODE - ACTIVE_BASE) as usize].int() > 1 {
 self.show_context();
@@ -7763,13 +7772,13 @@ self.if_stack[t3] = t4;
 i = i - 1;
 }
 if w {
-self.print_nl(1380);
+self.print_nl(1381);
 self.print_cmd_chr(IF_TEST, self.cur_if);
 if self.if_line != 0 {
-self.print(1353);
+self.print(1354);
 self.print_int(self.if_line);
 }
-self.print(1381);
+self.print(1382);
 self.print_ln();
 if self.eqtb[(INT_BASE + TRACING_NESTING_CODE - ACTIVE_BASE) as usize].int() > 1 {
 self.show_context();
@@ -7791,9 +7800,9 @@ c = self.cur_group;
 self.save_ptr = self.cur_boundary;
 while self.grp_stack[self.in_open as usize] != self.save_ptr {
 self.cur_level = self.cur_level - 1;
-self.print_nl(1382);
+self.print_nl(1383);
 self.print_group(true);
-self.print(1383);
+self.print(1384);
 self.cur_group = self.save_stack[self.save_ptr as usize].b1();
 self.save_ptr = self.save_stack[self.save_ptr as usize].rh();
 }
@@ -7805,16 +7814,16 @@ l = self.if_limit;
 c = self.cur_if;
 i = self.if_line;
 while self.if_stack[self.in_open as usize] != self.cond_ptr {
-self.print_nl(1382);
+self.print_nl(1383);
 self.print_cmd_chr(IF_TEST, self.cur_if);
 if self.if_limit == FI_CODE {
-self.print_esc(787);
+self.print_esc(788);
 }
 if self.if_line != 0 {
-self.print(1353);
+self.print(1354);
 self.print_int(self.if_line);
 }
-self.print(1383);
+self.print(1384);
 self.if_line = self.mem[(self.cond_ptr + 1) as usize].int();
 self.cur_if = self.mem[self.cond_ptr as usize].b1();
 self.if_limit = self.mem[self.cond_ptr as usize].b0();
@@ -7900,7 +7909,7 @@ if t < 4 {
 self.print_cmd_chr(REGISTER, p);
 } else {
 if t == 4 {
-self.print_esc(414);
+self.print_esc(415);
 self.print_sa_num(p);
 } else {
 if t == TOK_VAL {
@@ -7916,18 +7925,18 @@ self.print_int(self.mem[(p + 2) as usize].int());
 } else {
 if t == DIMEN_VAL {
 self.print_scaled(self.mem[(p + 2) as usize].int());
-self.print(402);
+self.print(403);
 } else {
 p = self.mem[(p + 1) as usize].rh();
 if t == GLUE_VAL {
-self.print_spec(p, 402);
+self.print_spec(p, 403);
 } else {
 if t == MU_VAL {
 self.print_spec(p, 338);
 } else {
 if t == 4 {
 if p == 0 {
-self.print(415);
+self.print(416);
 } else {
 self.depth_threshold = 0;
 self.breadth_max = 1;
@@ -7958,7 +7967,7 @@ if self.cur_level != self.sa_level {
 if self.save_ptr > self.max_save_stack {
 self.max_save_stack = self.save_ptr;
 if self.max_save_stack > (self.size.save_size - 7) {
-self.overflow(545, self.size.save_size);
+self.overflow(546, self.size.save_size);
 }
 }
 let t1 = self.save_ptr as usize;
@@ -8025,12 +8034,12 @@ let t2 = self.mem[(p + 1) as usize].lh() + 1;
 self.mem[t1].set_lh(t2);
 if self.mem[(p + 1) as usize].rh() == e {
 if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.show_sa(p, 547);
+self.show_sa(p, 548);
 }
 self.sa_destroy(p);
 } else {
 if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.show_sa(p, 548);
+self.show_sa(p, 549);
 }
 if self.mem[p as usize].b1() == self.cur_level {
 self.sa_destroy(p);
@@ -8042,7 +8051,7 @@ let t4 = self.cur_level;
 self.mem[t3].set_b1(t4);
 self.mem[(p + 1) as usize].set_rh(e);
 if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.show_sa(p, 549);
+self.show_sa(p, 550);
 }
 }
 self.delete_sa_ref(p);
@@ -8054,11 +8063,11 @@ let t2 = self.mem[(p + 1) as usize].lh() + 1;
 self.mem[t1].set_lh(t2);
 if self.mem[(p + 2) as usize].int() == w {
 if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.show_sa(p, 547);
+self.show_sa(p, 548);
 }
 } else {
 if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.show_sa(p, 548);
+self.show_sa(p, 549);
 }
 if self.mem[p as usize].b1() != self.cur_level {
 self.sa_save(p);
@@ -8068,7 +8077,7 @@ let t4 = self.cur_level;
 self.mem[t3].set_b1(t4);
 self.mem[(p + 2) as usize].set_int(w);
 if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.show_sa(p, 549);
+self.show_sa(p, 550);
 }
 }
 self.delete_sa_ref(p);
@@ -8079,13 +8088,13 @@ let t1 = (p + 1) as usize;
 let t2 = self.mem[(p + 1) as usize].lh() + 1;
 self.mem[t1].set_lh(t2);
 if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.show_sa(p, 550);
+self.show_sa(p, 551);
 }
 self.sa_destroy(p);
 self.mem[p as usize].set_b1(LEVEL_ONE);
 self.mem[(p + 1) as usize].set_rh(e);
 if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.show_sa(p, 549);
+self.show_sa(p, 550);
 }
 self.delete_sa_ref(p);
 }
@@ -8095,12 +8104,12 @@ let t1 = (p + 1) as usize;
 let t2 = self.mem[(p + 1) as usize].lh() + 1;
 self.mem[t1].set_lh(t2);
 if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.show_sa(p, 550);
+self.show_sa(p, 551);
 }
 self.mem[p as usize].set_b1(LEVEL_ONE);
 self.mem[(p + 2) as usize].set_int(w);
 if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.show_sa(p, 549);
+self.show_sa(p, 550);
 }
 self.delete_sa_ref(p);
 }
@@ -8114,7 +8123,7 @@ if self.mem[p as usize].b0() >= DIMEN_VAL_LIMIT {
 self.sa_destroy(self.sa_chain);
 }
 if self.eqtb[(INT_BASE + TRACING_RESTORES_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.show_sa(p, 552);
+self.show_sa(p, 553);
 }
 } else {
 if self.mem[p as usize].b0() < DIMEN_VAL_LIMIT {
@@ -8135,7 +8144,7 @@ let t6 = p as usize;
 let t7 = self.mem[self.sa_chain as usize].b1();
 self.mem[t6].set_b1(t7);
 if self.eqtb[(INT_BASE + TRACING_RESTORES_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.show_sa(p, 553);
+self.show_sa(p, 554);
 }
 }
 self.delete_sa_ref(p);
@@ -8153,7 +8162,7 @@ pub fn new_save_level(&mut self, mut c: i32) {
 if self.save_ptr > self.max_save_stack {
 self.max_save_stack = self.save_ptr;
 if self.max_save_stack > (self.size.save_size - 7) {
-self.overflow(545, self.size.save_size);
+self.overflow(546, self.size.save_size);
 }
 }
 if self.etex_mode == 1 {
@@ -8171,7 +8180,7 @@ let t6 = self.save_ptr as usize;
 let t7 = self.cur_boundary;
 self.save_stack[t6].set_rh(t7);
 if self.cur_level == MAX_QUARTERWORD {
-self.overflow(546, MAX_QUARTERWORD - MIN_QUARTERWORD);
+self.overflow(547, MAX_QUARTERWORD - MIN_QUARTERWORD);
 }
 self.cur_boundary = self.save_ptr;
 self.cur_group = c;
@@ -8214,7 +8223,7 @@ pub fn eq_save(&mut self, mut p: i32, mut l: i32) {
 if self.save_ptr > self.max_save_stack {
 self.max_save_stack = self.save_ptr;
 if self.max_save_stack > (self.size.save_size - 7) {
-self.overflow(545, self.size.save_size);
+self.overflow(546, self.size.save_size);
 }
 }
 if l == LEVEL_ZERO {
@@ -8239,13 +8248,13 @@ pub fn eq_define(&mut self, mut p: i32, mut t: i32, mut e: i32) {
 'exit_on1: {
 if ((self.etex_mode == 1) && (self.eqtb[(p - ACTIVE_BASE) as usize].b0() == t)) && (self.eqtb[(p - ACTIVE_BASE) as usize].rh() == e) {
 if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.restore_trace(p, 547);
+self.restore_trace(p, 548);
 }
 self.eq_destroy(self.eqtb[(p - ACTIVE_BASE) as usize]);
 break 'exit_on1;
 }
 if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.restore_trace(p, 548);
+self.restore_trace(p, 549);
 }
 if self.eqtb[(p - ACTIVE_BASE) as usize].b1() == self.cur_level {
 self.eq_destroy(self.eqtb[(p - ACTIVE_BASE) as usize]);
@@ -8260,7 +8269,7 @@ self.eqtb[t2].set_b1(t3);
 self.eqtb[(p - ACTIVE_BASE) as usize].set_b0(t);
 self.eqtb[(p - ACTIVE_BASE) as usize].set_rh(e);
 if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.restore_trace(p, 549);
+self.restore_trace(p, 550);
 }
 }
 }
@@ -8269,12 +8278,12 @@ pub fn eq_word_define(&mut self, mut p: i32, mut w: i32) {
 'exit_on1: {
 if (self.etex_mode == 1) && (self.eqtb[(p - ACTIVE_BASE) as usize].int() == w) {
 if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.restore_trace(p, 547);
+self.restore_trace(p, 548);
 }
 break 'exit_on1;
 }
 if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.restore_trace(p, 548);
+self.restore_trace(p, 549);
 }
 if self.xeq_level[(p - INT_BASE) as usize] != self.cur_level {
 self.eq_save(p, self.xeq_level[(p - INT_BASE) as usize]);
@@ -8284,32 +8293,32 @@ self.xeq_level[t2] = t3;
 }
 self.eqtb[(p - ACTIVE_BASE) as usize].set_int(w);
 if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.restore_trace(p, 549);
+self.restore_trace(p, 550);
 }
 }
 }
 
 pub fn geq_define(&mut self, mut p: i32, mut t: i32, mut e: i32) {
 if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.restore_trace(p, 550);
+self.restore_trace(p, 551);
 }
 self.eq_destroy(self.eqtb[(p - ACTIVE_BASE) as usize]);
 self.eqtb[(p - ACTIVE_BASE) as usize].set_b1(LEVEL_ONE);
 self.eqtb[(p - ACTIVE_BASE) as usize].set_b0(t);
 self.eqtb[(p - ACTIVE_BASE) as usize].set_rh(e);
 if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.restore_trace(p, 549);
+self.restore_trace(p, 550);
 }
 }
 
 pub fn geq_word_define(&mut self, mut p: i32, mut w: i32) {
 if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.restore_trace(p, 550);
+self.restore_trace(p, 551);
 }
 self.eqtb[(p - ACTIVE_BASE) as usize].set_int(w);
 self.xeq_level[(p - INT_BASE) as usize] = LEVEL_ONE;
 if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.restore_trace(p, 549);
+self.restore_trace(p, 550);
 }
 }
 
@@ -8318,7 +8327,7 @@ if self.cur_level > LEVEL_ONE {
 if self.save_ptr > self.max_save_stack {
 self.max_save_stack = self.save_ptr;
 if self.max_save_stack > (self.size.save_size - 7) {
-self.overflow(545, self.size.save_size);
+self.overflow(546, self.size.save_size);
 }
 }
 let t1 = self.save_ptr as usize;
@@ -8350,7 +8359,7 @@ self.align_state = self.align_state + 1;
 if self.input_ptr > self.max_in_stack {
 self.max_in_stack = self.input_ptr;
 if self.input_ptr == self.size.stack_size {
-self.overflow(602, self.size.stack_size);
+self.overflow(603, self.size.stack_size);
 }
 }
 let t3 = self.input_ptr as usize;
@@ -8421,7 +8430,7 @@ if p < INT_BASE {
 if self.eqtb[(p - ACTIVE_BASE) as usize].b1() == LEVEL_ONE {
 self.eq_destroy(self.save_stack[self.save_ptr as usize]);
 if self.eqtb[(INT_BASE + TRACING_RESTORES_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.restore_trace(p, 552);
+self.restore_trace(p, 553);
 }
 } else {
 self.eq_destroy(self.eqtb[(p - ACTIVE_BASE) as usize]);
@@ -8429,7 +8438,7 @@ let t8 = (p - ACTIVE_BASE) as usize;
 let t9 = self.save_stack[self.save_ptr as usize];
 self.eqtb[t8] = t9;
 if self.eqtb[(INT_BASE + TRACING_RESTORES_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.restore_trace(p, 553);
+self.restore_trace(p, 554);
 }
 }
 } else {
@@ -8439,11 +8448,11 @@ let t11 = self.save_stack[self.save_ptr as usize];
 self.eqtb[t10] = t11;
 self.xeq_level[(p - INT_BASE) as usize] = l;
 if self.eqtb[(INT_BASE + TRACING_RESTORES_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.restore_trace(p, 553);
+self.restore_trace(p, 554);
 }
 } else {
 if self.eqtb[(INT_BASE + TRACING_RESTORES_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.restore_trace(p, 552);
+self.restore_trace(p, 553);
 }
 }
 }
@@ -8463,7 +8472,7 @@ if self.etex_mode == 1 {
 self.save_ptr = self.save_ptr - 1;
 }
 } else {
-self.confusion(551);
+self.confusion(552);
 }
 }
 
@@ -8472,13 +8481,13 @@ if (self.mag_set > 0) && (self.eqtb[(INT_BASE + MAG_CODE - ACTIVE_BASE) as usize
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(555);
-self.print_int(self.eqtb[(INT_BASE + MAG_CODE - ACTIVE_BASE) as usize].int());
 self.print(556);
-self.print_nl(557);
+self.print_int(self.eqtb[(INT_BASE + MAG_CODE - ACTIVE_BASE) as usize].int());
+self.print(557);
+self.print_nl(558);
 self.help_ptr = 2;
-self.help_line[1] = 558;
-self.help_line[0] = 559;
+self.help_line[1] = 559;
+self.help_line[0] = 560;
 self.int_error(self.mag_set);
 self.geq_word_define(INT_BASE + MAG_CODE, self.mag_set);
 }
@@ -8486,9 +8495,9 @@ if (self.eqtb[(INT_BASE + MAG_CODE - ACTIVE_BASE) as usize].int() <= 0) || (self
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(560);
+self.print(561);
 self.help_ptr = 1;
-self.help_line[0] = 561;
+self.help_line[0] = 562;
 self.int_error(self.eqtb[(INT_BASE + MAG_CODE - ACTIVE_BASE) as usize].int());
 self.geq_word_define(INT_BASE + MAG_CODE, 1000);
 }
@@ -8524,14 +8533,14 @@ self.begin_diagnostic();
 self.print_nl(123);
 if self.cur_list.mode_field != self.shown_mode {
 self.print_mode(self.cur_list.mode_field);
-self.print(575);
+self.print(576);
 self.shown_mode = self.cur_list.mode_field;
 }
 self.print_cmd_chr(self.cur_cmd, self.cur_chr);
 if self.eqtb[(INT_BASE + TRACING_IFS_CODE - ACTIVE_BASE) as usize].int() > 0 {
 if self.cur_cmd >= IF_TEST {
 if self.cur_cmd <= FI_OR_ELSE {
-self.print(575);
+self.print(576);
 if self.cur_cmd == FI_OR_ELSE {
 self.print_cmd_chr(IF_TEST, self.cur_if);
 self.print_char(32);
@@ -8546,11 +8555,11 @@ while p != 0 {
 n = n + 1;
 p = self.mem[p as usize].rh();
 }
-self.print(576);
+self.print(577);
 self.print_int(n);
 self.print_char(41);
 if l != 0 {
-self.print(1353);
+self.print(1354);
 self.print_int(l);
 }
 }
@@ -8564,7 +8573,7 @@ pub fn begin_token_list(&mut self, mut p: i32, mut t: i32) {
 if self.input_ptr > self.max_in_stack {
 self.max_in_stack = self.input_ptr;
 if self.input_ptr == self.size.stack_size {
-self.overflow(602, self.size.stack_size);
+self.overflow(603, self.size.stack_size);
 }
 }
 let t1 = self.input_ptr as usize;
@@ -8587,16 +8596,16 @@ self.begin_diagnostic();
 self.print_nl(339);
 match t {
 14 => { // mark_text
-self.print_esc(356);
+self.print_esc(357);
 }
 20 => { // write_text
-self.print_esc(603);
+self.print_esc(604);
 }
 _ => {
 self.print_cmd_chr(ASSIGN_TOKS, (t - OUTPUT_TEXT) + OUTPUT_ROUTINE_LOC);
 }
 }
-self.print(563);
+self.print(564);
 self.token_show(p);
 self.end_diagnostic(false);
 }
@@ -8624,7 +8633,7 @@ if self.cur_input.index_field == U_TEMPLATE {
 if self.align_state > 500000 {
 self.align_state = 0;
 } else {
-self.fatal_error(604);
+self.fatal_error(605);
 }
 }
 }
@@ -8687,30 +8696,30 @@ if self.cur_cs == 0 {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(613);
+self.print(614);
 } else {
 self.cur_cs = 0;
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(614);
-}
 self.print(615);
+}
+self.print(616);
 p = self.get_avail();
 match self.scanner_status {
 2 => { // defining
-self.print(578);
+self.print(579);
 self.mem[p as usize].set_lh(RIGHT_BRACE_TOKEN + 125);
 }
 3 => { // matching
-self.print(621);
+self.print(622);
 let t4 = p as usize;
 let t5 = self.par_token;
 self.mem[t4].set_lh(t5);
 self.long_state = OUTER_CALL;
 }
 4 => { // aligning
-self.print(580);
+self.print(581);
 self.mem[p as usize].set_lh(RIGHT_BRACE_TOKEN + 125);
 q = p;
 p = self.get_avail();
@@ -8719,37 +8728,37 @@ self.mem[p as usize].set_lh(4095 + FROZEN_CR);
 self.align_state = -1000000;
 }
 5 => { // absorbing
-self.print(581);
+self.print(582);
 self.mem[p as usize].set_lh(RIGHT_BRACE_TOKEN + 125);
 }
 _ => {
 }
 }
 self.begin_token_list(p, INSERTED);
-self.print(616);
+self.print(617);
 self.sprint_cs(self.warning_index);
 self.help_ptr = 4;
-self.help_line[3] = 617;
-self.help_line[2] = 618;
-self.help_line[1] = 619;
-self.help_line[0] = 620;
+self.help_line[3] = 618;
+self.help_line[2] = 619;
+self.help_line[1] = 620;
+self.help_line[0] = 621;
 self.error();
 } else {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(607);
-self.print_cmd_chr(IF_TEST, self.cur_if);
 self.print(608);
+self.print_cmd_chr(IF_TEST, self.cur_if);
+self.print(609);
 self.print_int(self.skip_line);
 self.help_ptr = 3;
-self.help_line[2] = 609;
-self.help_line[1] = 610;
-self.help_line[0] = 611;
+self.help_line[2] = 610;
+self.help_line[1] = 611;
+self.help_line[0] = 612;
 if self.cur_cs != 0 {
 self.cur_cs = 0;
 } else {
-self.help_line[2] = 612;
+self.help_line[2] = 613;
 }
 self.cur_tok = 4095 + FROZEN_FI;
 self.ins_error();
@@ -8770,7 +8779,7 @@ self.print(i32::from(self.buffer[k as usize]));
 }
 }
 self.first = self.cur_input.limit_field;
-self.print(627);
+self.print(628);
 self.term_input();
 if self.last > self.first {
 for t2 in self.first..=self.last - 1 { k = t2;
@@ -9004,10 +9013,10 @@ self.cur_input.state_field = MID_LINE;
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(622);
+self.print(623);
 self.help_ptr = 2;
-self.help_line[1] = 623;
-self.help_line[0] = 624;
+self.help_line[1] = 624;
+self.help_line[0] = 625;
 self.deletions_allowed = false;
 self.error();
 self.deletions_allowed = true;
@@ -9135,7 +9144,7 @@ if (self.eqtb[(INT_BASE + END_LINE_CHAR_CODE - ACTIVE_BASE) as usize].int() < 0)
 self.cur_input.limit_field = self.cur_input.limit_field + 1;
 }
 if self.cur_input.limit_field == self.cur_input.start_field {
-self.print_nl(625);
+self.print_nl(626);
 }
 self.print_ln();
 self.first = self.cur_input.start_field;
@@ -9152,7 +9161,7 @@ self.buffer[t28] = t29;
 self.first = self.cur_input.limit_field + 1;
 self.cur_input.loc_field = self.cur_input.start_field;
 } else {
-self.fatal_error(626);
+self.fatal_error(627);
 }
 }
 if self.interrupt != 0 {
@@ -9210,7 +9219,7 @@ if self.cur_cmd <= CAR_RET {
 if self.cur_cmd >= TAB_MARK {
 if self.align_state == 0 {
 if (self.scanner_status == ALIGNING) || (self.cur_align == 0) {
-self.fatal_error(604);
+self.fatal_error(605);
 }
 self.cur_cmd = self.mem[(self.cur_align + LIST_OFFSET) as usize].lh();
 let t30 = (self.cur_align + LIST_OFFSET) as usize;
@@ -9304,14 +9313,14 @@ if s == 0 {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(659);
-self.sprint_cs(self.warning_index);
 self.print(660);
+self.sprint_cs(self.warning_index);
+self.print(661);
 self.help_ptr = 4;
-self.help_line[3] = 661;
-self.help_line[2] = 662;
-self.help_line[1] = 663;
-self.help_line[0] = 664;
+self.help_line[3] = 662;
+self.help_line[2] = 663;
+self.help_line[1] = 664;
+self.help_line[0] = 665;
 self.error();
 break 'exit_on1;
 } else {
@@ -9355,13 +9364,13 @@ self.runaway();
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(654);
-self.sprint_cs(self.warning_index);
 self.print(655);
+self.sprint_cs(self.warning_index);
+self.print(656);
 self.help_ptr = 3;
-self.help_line[2] = 656;
-self.help_line[1] = 657;
-self.help_line[0] = 658;
+self.help_line[2] = 657;
+self.help_line[1] = 658;
+self.help_line[0] = 659;
 self.back_error();
 }
 let t15 = n as usize;
@@ -9400,13 +9409,13 @@ self.runaway();
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(654);
-self.sprint_cs(self.warning_index);
 self.print(655);
+self.sprint_cs(self.warning_index);
+self.print(656);
 self.help_ptr = 3;
-self.help_line[2] = 656;
-self.help_line[1] = 657;
-self.help_line[0] = 658;
+self.help_line[2] = 657;
+self.help_line[1] = 658;
+self.help_line[0] = 659;
 self.back_error();
 }
 let t26 = n as usize;
@@ -9443,16 +9452,16 @@ self.back_input();
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(646);
-self.sprint_cs(self.warning_index);
 self.print(647);
+self.sprint_cs(self.warning_index);
+self.print(648);
 self.help_ptr = 6;
-self.help_line[5] = 648;
-self.help_line[4] = 649;
-self.help_line[3] = 650;
-self.help_line[2] = 651;
-self.help_line[1] = 652;
-self.help_line[0] = 653;
+self.help_line[5] = 649;
+self.help_line[4] = 650;
+self.help_line[3] = 651;
+self.help_line[2] = 652;
+self.help_line[1] = 653;
+self.help_line[0] = 654;
 self.align_state = self.align_state + 1;
 self.long_state = CALL;
 self.cur_tok = self.par_token;
@@ -9510,7 +9519,7 @@ if self.eqtb[(INT_BASE + TRACING_MACROS_CODE - ACTIVE_BASE) as usize].int() > 0 
 self.begin_diagnostic();
 self.print_nl(match_chr);
 self.print_int(n);
-self.print(665);
+self.print(666);
 self.show_token_list(self.pstack[(n - 1) as usize], 0, 1000);
 self.end_diagnostic(false);
 }
@@ -9527,7 +9536,7 @@ if n > 0 {
 if (self.param_ptr + n) > self.max_param_stack {
 self.max_param_stack = self.param_ptr + n;
 if self.max_param_stack > self.size.param_size {
-self.overflow(645, self.size.param_size);
+self.overflow(646, self.size.param_size);
 }
 }
 for t50 in 0..=n - 1 { m = t50;
@@ -9644,7 +9653,7 @@ self.print_char(32);
 }
 }
 self.cur_input.name_field = 19;
-self.print(1374);
+self.print(1375);
 self.open_parens = self.open_parens + 1;
 self.flush_terminal();
 } else {
@@ -9658,12 +9667,12 @@ if (self.cur_val < 0) || (self.cur_val > self.max_reg_num) {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(696);
+self.print(697);
 self.help_ptr = 2;
 let t1 = 1;
 let t2 = self.max_reg_help_line;
 self.help_line[t1] = t2;
-self.help_line[0] = 698;
+self.help_line[0] = 699;
 self.int_error(self.cur_val);
 self.cur_val = 0;
 }
@@ -9901,7 +9910,7 @@ self.show_cur_cmd_chr();
 pub fn start_input(&mut self) {
 self.scan_file_name();
 if self.cur_ext == 339 {
-self.cur_ext = 802;
+self.cur_ext = 803;
 }
 self.pack_file_name(self.cur_name, self.cur_area, self.cur_ext);
 'done_on1: {
@@ -9911,13 +9920,13 @@ if self.a_open_in(Stream::InputFile(self.cur_input.index_field)) {
 break 'done_on1;
 }
 if self.cur_area == 339 {
-self.pack_file_name(self.cur_name, 795, self.cur_ext);
+self.pack_file_name(self.cur_name, 796, self.cur_ext);
 if self.a_open_in(Stream::InputFile(self.cur_input.index_field)) {
 break 'done_on1;
 }
 }
 self.end_file_reading();
-self.prompt_file_name(798, 802);
+self.prompt_file_name(799, 803);
 }
 }
 let t2 = self.a_make_name_string(Stream::InputFile(self.cur_input.index_field));
@@ -10048,10 +10057,10 @@ r = self.cur_tok - OTHER_TOKEN;
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(792);
+self.print(793);
 self.print_cmd_chr(IF_TEST, this_if);
 self.help_ptr = 1;
-self.help_line[0] = 793;
+self.help_line[0] = 794;
 self.back_error();
 r = 61;
 }
@@ -10186,12 +10195,12 @@ if self.cur_cmd != END_CS_NAME {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(634);
-self.print_esc(508);
 self.print(635);
+self.print_esc(509);
+self.print(636);
 self.help_ptr = 2;
-self.help_line[1] = 636;
-self.help_line[0] = 637;
+self.help_line[1] = 637;
+self.help_line[0] = 638;
 self.back_error();
 }
 m = self.first;
@@ -10239,7 +10248,7 @@ self.scan_int();
 n = self.cur_val;
 if self.eqtb[(INT_BASE + TRACING_COMMANDS_CODE - ACTIVE_BASE) as usize].int() > 1 {
 self.begin_diagnostic();
-self.print(794);
+self.print(795);
 self.print_int(n);
 self.print_char(125);
 self.end_diagnostic(false);
@@ -10278,9 +10287,9 @@ b = !b;
 if self.eqtb[(INT_BASE + TRACING_COMMANDS_CODE - ACTIVE_BASE) as usize].int() > 1 {
 self.begin_diagnostic();
 if b {
-self.print(790);
-} else {
 self.print(791);
+} else {
+self.print(792);
 }
 self.end_diagnostic(false);
 }
@@ -10297,10 +10306,10 @@ break 'common_ending_on1;
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(788);
-self.print_esc(786);
+self.print(789);
+self.print_esc(787);
 self.help_ptr = 1;
-self.help_line[0] = 789;
+self.help_line[0] = 790;
 self.error();
 } else {
 if self.cur_chr == FI_CODE {
@@ -10422,16 +10431,20 @@ self.print_meaning();
 4 => { // font_name_code
 self.print(self.font_name[(self.cur_val - FONT_BASE) as usize]);
 if self.font_size[(self.cur_val - FONT_BASE) as usize] != self.font_dsize[(self.cur_val - FONT_BASE) as usize] {
-self.print(751);
+self.print(752);
 self.print_scaled(self.font_size[(self.cur_val - FONT_BASE) as usize]);
-self.print(402);
+self.print(403);
 }
 }
 5 => { // etex_revision_code
 self.print(256);
 }
 6 => { // job_name_code
+if self.ltx_on {
+self.ltx_print_job();
+} else {
 self.print(self.job_name);
+}
 }
 _ => {
 }
@@ -10518,13 +10531,13 @@ continue 'reswitch_again1;
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(694);
-self.print_esc(784);
-self.print(1379);
+self.print(695);
+self.print_esc(785);
+self.print(1380);
 self.print_cmd_chr(self.cur_cmd, self.cur_chr);
 self.print_char(39);
 self.help_ptr = 1;
-self.help_line[0] = 624;
+self.help_line[0] = 625;
 self.back_error();
 }
 }
@@ -10565,12 +10578,12 @@ if self.cur_cmd != END_CS_NAME {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(634);
-self.print_esc(508);
 self.print(635);
+self.print_esc(509);
+self.print(636);
 self.help_ptr = 2;
-self.help_line[1] = 636;
-self.help_line[0] = 637;
+self.help_line[1] = 637;
+self.help_line[0] = 638;
 self.back_error();
 }
 j = self.first;
@@ -10628,10 +10641,10 @@ self.insert_relax();
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(788);
+self.print(789);
 self.print_cmd_chr(FI_OR_ELSE, self.cur_chr);
 self.help_ptr = 1;
-self.help_line[0] = 789;
+self.help_line[0] = 790;
 self.error();
 }
 } else {
@@ -10668,13 +10681,13 @@ _ => {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(628);
+self.print(629);
 self.help_ptr = 5;
-self.help_line[4] = 629;
-self.help_line[3] = 630;
-self.help_line[2] = 631;
-self.help_line[1] = 632;
-self.help_line[0] = 633;
+self.help_line[4] = 630;
+self.help_line[3] = 631;
+self.help_line[2] = 632;
+self.help_line[1] = 633;
+self.help_line[0] = 634;
 self.error();
 }
 }
@@ -10714,12 +10727,12 @@ if self.cur_cmd != LEFT_BRACE {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(666);
+self.print(667);
 self.help_ptr = 4;
-self.help_line[3] = 667;
-self.help_line[2] = 668;
-self.help_line[1] = 669;
-self.help_line[0] = 670;
+self.help_line[3] = 668;
+self.help_line[2] = 669;
+self.help_line[1] = 670;
+self.help_line[0] = 671;
 self.back_error();
 self.cur_tok = LEFT_BRACE_TOKEN + 123;
 self.cur_cmd = LEFT_BRACE;
@@ -10776,9 +10789,9 @@ pub fn mu_error(&mut self) {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(671);
+self.print(672);
 self.help_ptr = 1;
-self.help_line[0] = 672;
+self.help_line[0] = 673;
 self.error();
 }
 
@@ -10822,10 +10835,10 @@ if self.cur_val > 255 {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(707);
+self.print(708);
 self.help_ptr = 2;
-self.help_line[1] = 708;
-self.help_line[0] = 709;
+self.help_line[1] = 709;
+self.help_line[0] = 710;
 self.cur_val = 48;
 self.back_error();
 } else {
@@ -10878,10 +10891,10 @@ if ok_so_far {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(710);
+self.print(711);
 self.help_ptr = 2;
-self.help_line[1] = 711;
-self.help_line[0] = 712;
+self.help_line[1] = 712;
+self.help_line[0] = 713;
 self.error();
 self.cur_val = 2147483647;
 ok_so_far = false;
@@ -10896,11 +10909,11 @@ if vacuous {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(673);
+self.print(674);
 self.help_ptr = 3;
-self.help_line[2] = 674;
-self.help_line[1] = 675;
-self.help_line[0] = 676;
+self.help_line[2] = 675;
+self.help_line[1] = 676;
+self.help_line[0] = 677;
 self.back_error();
 } else {
 if self.cur_cmd != SPACER {
@@ -10920,10 +10933,10 @@ if (self.cur_val < 0) || (self.cur_val > 255) {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(696);
+self.print(697);
 self.help_ptr = 2;
-self.help_line[1] = 697;
-self.help_line[0] = 698;
+self.help_line[1] = 698;
+self.help_line[0] = 699;
 self.int_error(self.cur_val);
 self.cur_val = 0;
 }
@@ -10935,10 +10948,10 @@ if (self.cur_val < 0) || (self.cur_val > 255) {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(699);
+self.print(700);
 self.help_ptr = 2;
-self.help_line[1] = 700;
-self.help_line[0] = 698;
+self.help_line[1] = 701;
+self.help_line[0] = 699;
 self.int_error(self.cur_val);
 self.cur_val = 0;
 }
@@ -10950,10 +10963,10 @@ if (self.cur_val < 0) || (self.cur_val > 15) {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(701);
+self.print(702);
 self.help_ptr = 2;
-self.help_line[1] = 702;
-self.help_line[0] = 698;
+self.help_line[1] = 703;
+self.help_line[0] = 699;
 self.int_error(self.cur_val);
 self.cur_val = 0;
 }
@@ -10965,10 +10978,10 @@ if (self.cur_val < 0) || (self.cur_val > 32767) {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(703);
+self.print(704);
 self.help_ptr = 2;
-self.help_line[1] = 704;
-self.help_line[0] = 698;
+self.help_line[1] = 705;
+self.help_line[0] = 699;
 self.int_error(self.cur_val);
 self.cur_val = 0;
 }
@@ -10980,10 +10993,10 @@ if (self.cur_val < 0) || (self.cur_val > 134217727) {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(705);
+self.print(706);
 self.help_ptr = 2;
-self.help_line[1] = 706;
-self.help_line[0] = 698;
+self.help_line[1] = 707;
+self.help_line[0] = 699;
 self.int_error(self.cur_val);
 self.cur_val = 0;
 }
@@ -11081,7 +11094,7 @@ b = false;
 p = 0;
 self.expand_depth_count = self.expand_depth_count + 1;
 if self.expand_depth_count >= self.size.expand_depth {
-self.overflow(1388, self.size.expand_depth);
+self.overflow(1389, self.size.expand_depth);
 }
 'restart_again1: loop {
 r = EXPR_NONE;
@@ -11151,9 +11164,9 @@ if self.cur_tok != (OTHER_TOKEN + 41) {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1390);
+self.print(1391);
 self.help_ptr = 1;
-self.help_line[0] = 1391;
+self.help_line[0] = 1392;
 self.back_error();
 }
 }
@@ -11338,10 +11351,10 @@ if b {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1223);
+self.print(1224);
 self.help_ptr = 2;
-self.help_line[1] = 1389;
-self.help_line[0] = 1225;
+self.help_line[1] = 1390;
+self.help_line[0] = 1226;
 self.error();
 if l >= GLUE_VAL {
 self.delete_glue_ref(e);
@@ -11386,10 +11399,10 @@ f = self.eqtb[(m + self.cur_val - ACTIVE_BASE) as usize].rh();
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(828);
+self.print(829);
 self.help_ptr = 2;
-self.help_line[1] = 829;
-self.help_line[0] = 830;
+self.help_line[1] = 830;
+self.help_line[0] = 831;
 self.back_error();
 f = FONT_BASE;
 }
@@ -11419,7 +11432,7 @@ self.cur_val = self.fmem_ptr;
 } else {
 loop {
 if self.fmem_ptr == self.size.font_mem_size {
-self.overflow(835, self.size.font_mem_size);
+self.overflow(836, self.size.font_mem_size);
 }
 let t2 = self.fmem_ptr as usize;
 self.font_info[t2].set_int(0);
@@ -11438,14 +11451,14 @@ if self.cur_val == self.fmem_ptr {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(813);
+self.print(814);
 self.print_esc(self.hash[(FONT_ID_BASE + f - HASH_BASE) as usize].rh());
-self.print(831);
-self.print_int(self.font_params[(f - FONT_BASE) as usize]);
 self.print(832);
+self.print_int(self.font_params[(f - FONT_BASE) as usize]);
+self.print(833);
 self.help_ptr = 2;
-self.help_line[1] = 833;
-self.help_line[0] = 834;
+self.help_line[1] = 834;
+self.help_line[0] = 835;
 self.error();
 }
 }
@@ -11480,11 +11493,11 @@ if level != TOK_VAL {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(673);
+self.print(674);
 self.help_ptr = 3;
-self.help_line[2] = 674;
-self.help_line[1] = 675;
-self.help_line[0] = 676;
+self.help_line[2] = 675;
+self.help_line[1] = 676;
+self.help_line[0] = 677;
 self.back_error();
 self.cur_val = 0;
 self.cur_val_level = DIMEN_VAL;
@@ -11539,13 +11552,13 @@ if self.cur_list.mode_field.abs() != m {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(689);
+self.print(690);
 self.print_cmd_chr(SET_AUX, m);
 self.help_ptr = 4;
-self.help_line[3] = 690;
-self.help_line[2] = 691;
-self.help_line[1] = 692;
-self.help_line[0] = 693;
+self.help_line[3] = 691;
+self.help_line[2] = 692;
+self.help_line[1] = 693;
+self.help_line[0] = 694;
 self.error();
 if level != TOK_VAL {
 self.cur_val = 0;
@@ -11982,12 +11995,12 @@ _ => {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(694);
-self.print_cmd_chr(self.cur_cmd, self.cur_chr);
 self.print(695);
-self.print_esc(541);
+self.print_cmd_chr(self.cur_cmd, self.cur_chr);
+self.print(696);
+self.print_esc(542);
 self.help_ptr = 1;
-self.help_line[0] = 693;
+self.help_line[0] = 694;
 self.error();
 if level != TOK_VAL {
 self.cur_val = 0;
@@ -12148,10 +12161,10 @@ if self.cur_order == FILLL {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(714);
 self.print(715);
+self.print(716);
 self.help_ptr = 1;
-self.help_line[0] = 716;
+self.help_line[0] = 717;
 self.error();
 } else {
 self.cur_order = self.cur_order + 1;
@@ -12188,10 +12201,10 @@ break 'found_on1;
 if mu {
 break 'not_found_on1;
 }
-if self.scan_keyword(717) {
+if self.scan_keyword(718) {
 v = self.font_info[(QUAD_CODE + self.param_base[(self.eqtb[(CUR_FONT_LOC - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
 } else {
-if self.scan_keyword(718) {
+if self.scan_keyword(719) {
 v = self.font_info[(X_HEIGHT_CODE + self.param_base[(self.eqtb[(CUR_FONT_LOC - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
 } else {
 break 'not_found_on1;
@@ -12212,18 +12225,18 @@ break 'attach_fraction_on1;
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(714);
-self.print(719);
+self.print(715);
+self.print(720);
 self.help_ptr = 4;
-self.help_line[3] = 720;
-self.help_line[2] = 721;
-self.help_line[1] = 722;
-self.help_line[0] = 723;
+self.help_line[3] = 721;
+self.help_line[2] = 722;
+self.help_line[1] = 723;
+self.help_line[0] = 724;
 self.error();
 break 'attach_fraction_on1;
 }
 }
-if self.scan_keyword(713) {
+if self.scan_keyword(714) {
 self.prepare_mag();
 if self.eqtb[(INT_BASE + MAG_CODE - ACTIVE_BASE) as usize].int() != 1000 {
 self.cur_val = self.xn_over_d(self.cur_val, 1000, self.eqtb[(INT_BASE + MAG_CODE - ACTIVE_BASE) as usize].int());
@@ -12232,53 +12245,53 @@ self.cur_val = self.cur_val + (f / 65536);
 f = f % 65536;
 }
 }
-if self.scan_keyword(402) {
+if self.scan_keyword(403) {
 break 'attach_fraction_on1;
 }
 'done2_on1: {
-if self.scan_keyword(724) {
+if self.scan_keyword(725) {
 num = 7227;
 denom = 100;
 } else {
-if self.scan_keyword(725) {
+if self.scan_keyword(726) {
 num = 12;
 denom = 1;
 } else {
-if self.scan_keyword(726) {
+if self.scan_keyword(727) {
 num = 7227;
 denom = 254;
 } else {
-if self.scan_keyword(727) {
+if self.scan_keyword(728) {
 num = 7227;
 denom = 2540;
 } else {
-if self.scan_keyword(728) {
+if self.scan_keyword(729) {
 num = 7227;
 denom = 7200;
 } else {
-if self.scan_keyword(729) {
+if self.scan_keyword(730) {
 num = 1238;
 denom = 1157;
 } else {
-if self.scan_keyword(730) {
+if self.scan_keyword(731) {
 num = 14856;
 denom = 1157;
 } else {
-if self.scan_keyword(731) {
+if self.scan_keyword(732) {
 break 'done_on1;
 } else {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(714);
-self.print(732);
+self.print(715);
+self.print(733);
 self.help_ptr = 6;
-self.help_line[5] = 733;
-self.help_line[4] = 734;
-self.help_line[3] = 735;
-self.help_line[2] = 721;
-self.help_line[1] = 722;
-self.help_line[0] = 723;
+self.help_line[5] = 734;
+self.help_line[4] = 735;
+self.help_line[3] = 736;
+self.help_line[2] = 722;
+self.help_line[1] = 723;
+self.help_line[0] = 724;
 self.error();
 break 'done2_on1;
 }
@@ -12310,10 +12323,10 @@ if self.arith_error || (self.cur_val.abs() >= 1073741824) {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(736);
+self.print(737);
 self.help_ptr = 2;
-self.help_line[1] = 737;
-self.help_line[0] = 738;
+self.help_line[1] = 738;
+self.help_line[0] = 739;
 self.error();
 self.cur_val = 1073741823;
 self.arith_error = false;
@@ -12365,7 +12378,7 @@ q = self.new_spec(self.size.mem_bot);
 let t2 = (q + WIDTH_OFFSET) as usize;
 let t3 = self.cur_val;
 self.mem[t2].set_int(t3);
-if self.scan_keyword(739) {
+if self.scan_keyword(740) {
 self.scan_dimen(mu, true, false);
 let t4 = (q + 2) as usize;
 let t5 = self.cur_val;
@@ -12374,7 +12387,7 @@ let t6 = q as usize;
 let t7 = self.cur_order;
 self.mem[t6].set_b0(t7);
 }
-if self.scan_keyword(740) {
+if self.scan_keyword(741) {
 self.scan_dimen(mu, true, false);
 let t8 = (q + 3) as usize;
 let t9 = self.cur_val;
@@ -12558,21 +12571,21 @@ self.mem[(q + HEIGHT_OFFSET) as usize].set_int(DEFAULT_RULE);
 self.mem[(q + DEPTH_OFFSET) as usize].set_int(0);
 }
 'reswitch_again1: loop {
-if self.scan_keyword(741) {
+if self.scan_keyword(742) {
 self.scan_dimen(false, false, false);
 let t5 = (q + WIDTH_OFFSET) as usize;
 let t6 = self.cur_val;
 self.mem[t5].set_int(t6);
 continue 'reswitch_again1;
 }
-if self.scan_keyword(742) {
+if self.scan_keyword(743) {
 self.scan_dimen(false, false, false);
 let t7 = (q + HEIGHT_OFFSET) as usize;
 let t8 = self.cur_val;
 self.mem[t7].set_int(t8);
 continue 'reswitch_again1;
 }
-if self.scan_keyword(743) {
+if self.scan_keyword(744) {
 self.scan_dimen(false, false, false);
 let t9 = (q + DEPTH_OFFSET) as usize;
 let t10 = self.cur_val;
@@ -12692,10 +12705,10 @@ self.print_int(self.cur_val);
 }
 1 => { // dimen_val
 self.print_scaled(self.cur_val);
-self.print(402);
+self.print(403);
 }
 2 => { // glue_val
-self.print_spec(self.cur_val, 402);
+self.print_spec(self.cur_val, 403);
 self.delete_glue_ref(self.cur_val);
 }
 3 => { // mu_val
@@ -12762,10 +12775,10 @@ if t == (ZERO_TOKEN + 9) {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(754);
+self.print(755);
 self.help_ptr = 2;
-self.help_line[1] = 755;
-self.help_line[0] = 756;
+self.help_line[1] = 756;
+self.help_line[0] = 757;
 self.error();
 continue 'continue_again4;
 } else {
@@ -12774,10 +12787,10 @@ if self.cur_tok != t {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(757);
+self.print(758);
 self.help_ptr = 2;
-self.help_line[1] = 758;
-self.help_line[0] = 759;
+self.help_line[1] = 759;
+self.help_line[0] = 760;
 self.back_error();
 }
 self.cur_tok = s;
@@ -12800,11 +12813,11 @@ if self.cur_cmd == RIGHT_BRACE {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(666);
+self.print(667);
 self.align_state = self.align_state + 1;
 self.help_ptr = 2;
-self.help_line[1] = 752;
-self.help_line[0] = 753;
+self.help_line[1] = 753;
+self.help_line[0] = 754;
 self.error();
 break 'found_on1;
 }
@@ -12867,12 +12880,12 @@ if (self.cur_tok <= ZERO_TOKEN) || (self.cur_tok > t) {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(760);
+self.print(761);
 self.sprint_cs(self.warning_index);
 self.help_ptr = 3;
-self.help_line[2] = 761;
-self.help_line[1] = 762;
-self.help_line[0] = 763;
+self.help_line[2] = 762;
+self.help_line[1] = 763;
+self.help_line[0] = 764;
 self.back_error();
 self.cur_tok = s;
 } else {
@@ -12938,7 +12951,7 @@ self.term_input();
 n = -1;
 }
 } else {
-self.fatal_error(764);
+self.fatal_error(765);
 }
 } else {
 if self.read_open[m as usize] == JUST_OPEN {
@@ -12957,10 +12970,10 @@ self.runaway();
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(765);
-self.print_esc(538);
+self.print(766);
+self.print_esc(539);
 self.help_ptr = 1;
-self.help_line[0] = 766;
+self.help_line[0] = 767;
 self.align_state = 1000000;
 self.cur_input.limit_field = 0;
 self.error();
@@ -13034,7 +13047,7 @@ self.if_limit = l;
 q = self.cond_ptr;
 loop {
 if q == 0 {
-self.confusion(767);
+self.confusion(768);
 }
 if self.mem[q as usize].rh() == p {
 self.mem[q as usize].set_b0(l);
@@ -13262,28 +13275,28 @@ pub fn prompt_file_name(&mut self, mut s: i32, mut e: i32) {
 let mut k: i32 = Default::default();
 if self.interaction == SCROLL_MODE {
 }
-if s == 798 {
-if self.interaction == ERROR_STOP_MODE {
-}
-self.print_nl(263);
-self.print(799);
-} else {
+if s == 799 {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
 self.print(800);
+} else {
+if self.interaction == ERROR_STOP_MODE {
+}
+self.print_nl(263);
+self.print(801);
 }
 self.print_file_name(self.cur_name, self.cur_area, self.cur_ext);
-self.print(801);
-if e == 802 {
+self.print(802);
+if e == 803 {
 self.show_context();
 }
-self.print_nl(803);
+self.print_nl(804);
 self.print(s);
 if self.interaction < SCROLL_MODE {
-self.fatal_error(804);
+self.fatal_error(805);
 }
-self.print(575);
+self.print(576);
 self.term_input();
 self.begin_name();
 k = self.first;
@@ -13340,9 +13353,9 @@ let mut beta: i32 = Default::default();
 g = FONT_BASE;
 file_opened = false;
 if aire == 339 {
-self.pack_file_name(nom, 796, 822);
+self.pack_file_name(nom, 797, 823);
 } else {
-self.pack_file_name(nom, aire, 822);
+self.pack_file_name(nom, aire, 823);
 }
 'done_on1: {
 'bad_tfm_on1: {
@@ -13454,26 +13467,26 @@ if (self.font_ptr == self.size.font_max) || ((self.fmem_ptr + lf) > self.size.fo
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(813);
+self.print(814);
 self.sprint_cs(u);
 self.print_char(61);
 self.print_file_name(nom, aire, 339);
 if s >= 0 {
-self.print(751);
+self.print(752);
 self.print_scaled(s);
-self.print(402);
+self.print(403);
 } else {
 if s != (-1000) {
-self.print(814);
+self.print(815);
 self.print_int(-s);
 }
 }
-self.print(823);
+self.print(824);
 self.help_ptr = 4;
-self.help_line[3] = 824;
-self.help_line[2] = 825;
-self.help_line[1] = 826;
-self.help_line[0] = 827;
+self.help_line[3] = 825;
+self.help_line[2] = 826;
+self.help_line[1] = 827;
+self.help_line[0] = 828;
 self.error();
 break 'done_on1;
 }
@@ -13892,31 +13905,31 @@ break 'done_on1;
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(813);
+self.print(814);
 self.sprint_cs(u);
 self.print_char(61);
 self.print_file_name(nom, aire, 339);
 if s >= 0 {
-self.print(751);
+self.print(752);
 self.print_scaled(s);
-self.print(402);
+self.print(403);
 } else {
 if s != (-1000) {
-self.print(814);
+self.print(815);
 self.print_int(-s);
 }
 }
 if file_opened {
-self.print(815);
-} else {
 self.print(816);
+} else {
+self.print(817);
 }
 self.help_ptr = 5;
-self.help_line[4] = 817;
-self.help_line[3] = 818;
-self.help_line[2] = 819;
-self.help_line[1] = 820;
-self.help_line[0] = 821;
+self.help_line[4] = 818;
+self.help_line[3] = 819;
+self.help_line[2] = 820;
+self.help_line[1] = 821;
+self.help_line[0] = 822;
 self.error();
 }
 if file_opened {
@@ -13933,9 +13946,9 @@ if (self.etex_mode == 1) && (self.eqtb[(INT_BASE + TRACING_LOST_CHARS_CODE - ACT
 self.eqtb[(INT_BASE + TRACING_ONLINE_CODE - ACTIVE_BASE) as usize].set_int(1);
 }
 self.begin_diagnostic();
-self.print_nl(836);
+self.print_nl(837);
 self.print(c);
-self.print(837);
+self.print(838);
 self.slow_print(self.font_name[(f - FONT_BASE) as usize]);
 self.print_char(33);
 self.end_diagnostic(false);
@@ -14399,7 +14412,7 @@ top_edge = self.cur_v;
 while p != 0 {
 'next_p_on3: {
 if p >= self.hi_mem_min {
-self.confusion(839);
+self.confusion(840);
 } else {
 'move_past_on4: {
 'fin_rule_on4: {
@@ -14673,10 +14686,10 @@ if self.cur_tok != (4095 + END_WRITE) {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1306);
+self.print(1307);
 self.help_ptr = 2;
-self.help_line[1] = 1307;
-self.help_line[0] = 1024;
+self.help_line[1] = 1308;
+self.help_line[0] = 1025;
 self.error();
 loop {
 self.get_token();
@@ -14720,11 +14733,11 @@ self.cur_name = self.mem[(p + 1) as usize].rh();
 self.cur_area = self.mem[(p + 2) as usize].lh();
 self.cur_ext = self.mem[(p + 2) as usize].rh();
 if self.cur_ext == 339 {
-self.cur_ext = 802;
+self.cur_ext = 803;
 }
 self.pack_file_name(self.cur_name, self.cur_area, self.cur_ext);
 while !self.a_open_out(Stream::WriteFile(j)) {
-self.prompt_file_name(1308, 802);
+self.prompt_file_name(1309, 803);
 }
 self.write_open[j as usize] = true;
 }
@@ -14926,7 +14939,7 @@ m = m + 1;
 }
 }
 14 => { // edge_node
-self.confusion(1370);
+self.confusion(1371);
 }
 _ => {
 break 'next_p_on4;
@@ -15430,7 +15443,7 @@ let mut old_setting: i32 = Default::default();
 if self.eqtb[(INT_BASE + TRACING_OUTPUT_CODE - ACTIVE_BASE) as usize].int() > 0 {
 self.print_nl(339);
 self.print_ln();
-self.print(840);
+self.print(841);
 }
 if self.term_offset > (self.size.max_print_line - 9) {
 self.print_ln();
@@ -15462,14 +15475,14 @@ if (((self.mem[(p + HEIGHT_OFFSET) as usize].int() > 1073741823) || (self.mem[(p
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(844);
+self.print(845);
 self.help_ptr = 2;
-self.help_line[1] = 845;
-self.help_line[0] = 846;
+self.help_line[1] = 846;
+self.help_line[0] = 847;
 self.error();
 if self.eqtb[(INT_BASE + TRACING_OUTPUT_CODE - ACTIVE_BASE) as usize].int() <= 0 {
 self.begin_diagnostic();
-self.print_nl(847);
+self.print_nl(848);
 self.show_box(p);
 self.end_diagnostic(true);
 }
@@ -15489,9 +15502,9 @@ if self.output_file_name == 0 {
 if self.job_name == 0 {
 self.open_log_file();
 }
-self.pack_job_name(805);
+self.pack_job_name(806);
 while !self.b_open_out(Stream::DviFile) {
-self.prompt_file_name(806, 805);
+self.prompt_file_name(807, 806);
 }
 self.output_file_name = self.b_make_name_string(Stream::DviFile);
 }
@@ -15516,7 +15529,7 @@ self.prepare_mag();
 self.dvi_four(self.eqtb[(INT_BASE + MAG_CODE - ACTIVE_BASE) as usize].int());
 old_setting = self.selector;
 self.selector = NEW_STRING;
-self.print(838);
+self.print(839);
 self.print_int(self.eqtb[(INT_BASE + YEAR_CODE - ACTIVE_BASE) as usize].int());
 self.print_char(46);
 self.print_two(self.eqtb[(INT_BASE + MONTH_CODE - ACTIVE_BASE) as usize].int());
@@ -15583,17 +15596,17 @@ self.ltx_ship_page(p);
 if self.etex_mode == 1 {
 if self.lr_problems > 0 {
 self.print_ln();
-self.print_nl(1367);
+self.print_nl(1368);
 self.print_int(self.lr_problems / 10000);
-self.print(1368);
-self.print_int(self.lr_problems % 10000);
 self.print(1369);
+self.print_int(self.lr_problems % 10000);
+self.print(1370);
 self.lr_problems = 0;
 self.print_char(41);
 self.print_ln();
 }
 if (self.lr_ptr != 0) || (self.cur_dir != LEFT_TO_RIGHT) {
-self.confusion(1371);
+self.confusion(1372);
 }
 }
 if self.eqtb[(INT_BASE + TRACING_OUTPUT_CODE - ACTIVE_BASE) as usize].int() <= 0 {
@@ -15602,7 +15615,7 @@ self.print_char(93);
 self.dead_cycles = 0;
 self.flush_terminal();
 if self.eqtb[(INT_BASE + TRACING_STATS_CODE - ACTIVE_BASE) as usize].int() > 1 {
-self.print_nl(841);
+self.print_nl(842);
 self.print_int(self.var_used);
 self.print_char(38);
 self.print_int(self.dyn_used);
@@ -15610,11 +15623,11 @@ self.print_char(59);
 }
 self.flush_node_list(p);
 if self.eqtb[(INT_BASE + TRACING_STATS_CODE - ACTIVE_BASE) as usize].int() > 1 {
-self.print(842);
+self.print(843);
 self.print_int(self.var_used);
 self.print_char(38);
 self.print_int(self.dyn_used);
-self.print(843);
+self.print(844);
 self.print_int((self.hi_mem_min - self.lo_mem_max) - 1);
 self.print_ln();
 }
@@ -15627,10 +15640,10 @@ if three_codes {
 s = self.save_stack[(self.save_ptr + 0) as usize].int();
 }
 'found_on1: {
-if self.scan_keyword(853) {
+if self.scan_keyword(854) {
 spec_code = EXACTLY;
 } else {
-if self.scan_keyword(854) {
+if self.scan_keyword(855) {
 spec_code = ADDITIONAL;
 } else {
 spec_code = ADDITIONAL;
@@ -15882,11 +15895,11 @@ self.last_badness = self.badness(x, self.total_stretch[(NORMAL - NORMAL) as usiz
 if self.last_badness > self.eqtb[(INT_BASE + HBADNESS_CODE - ACTIVE_BASE) as usize].int() {
 self.print_ln();
 if self.last_badness > 100 {
-self.print_nl(855);
-} else {
 self.print_nl(856);
+} else {
+self.print_nl(857);
 }
-self.print(857);
+self.print(858);
 self.print_int(self.last_badness);
 { state1 = 1; continue 'go1; };
 }
@@ -15933,9 +15946,9 @@ let t61 = self.eqtb[(DIMEN_BASE + OVERFULL_RULE_CODE - ACTIVE_BASE) as usize].in
 self.mem[t60].set_int(t61);
 }
 self.print_ln();
-self.print_nl(863);
+self.print_nl(864);
 self.print_scaled((-x) - self.total_shrink[(NORMAL - NORMAL) as usize]);
-self.print(864);
+self.print(865);
 { state1 = 1; continue 'go1; };
 }
 } else {
@@ -15944,7 +15957,7 @@ if self.mem[(r + LIST_OFFSET) as usize].rh() != 0 {
 self.last_badness = self.badness(-x, self.total_shrink[(NORMAL - NORMAL) as usize]);
 if self.last_badness > self.eqtb[(INT_BASE + HBADNESS_CODE - ACTIVE_BASE) as usize].int() {
 self.print_ln();
-self.print_nl(865);
+self.print_nl(866);
 self.print_int(self.last_badness);
 { state1 = 1; continue 'go1; };
 }
@@ -15957,18 +15970,18 @@ self.print_int(self.last_badness);
 state1 = 1; }
 1 => {
 if self.output_active {
-self.print(858);
+self.print(859);
 } else {
 if self.pack_begin_line != 0 {
 if self.pack_begin_line > 0 {
-self.print(859);
-} else {
 self.print(860);
+} else {
+self.print(861);
 }
 self.print_int(self.pack_begin_line.abs());
-self.print(861);
-} else {
 self.print(862);
+} else {
+self.print(863);
 }
 self.print_int(self.line);
 }
@@ -16003,11 +16016,11 @@ if self.mem[self.lr_ptr as usize].lh() == BEFORE { break; } }
 }
 if self.lr_problems > 0 {
 self.print_ln();
-self.print_nl(1367);
+self.print_nl(1368);
 self.print_int(self.lr_problems / 10000);
-self.print(1368);
-self.print_int(self.lr_problems % 10000);
 self.print(1369);
+self.print_int(self.lr_problems % 10000);
+self.print(1370);
 self.lr_problems = 0;
 { state1 = 1; continue 'go1; };
 }
@@ -16019,7 +16032,7 @@ self.mem[t65].set_rh(t66);
 self.avail = self.temp_ptr;
 self.dyn_used = self.dyn_used - 1;
 if self.lr_ptr != 0 {
-self.confusion(1366);
+self.confusion(1367);
 }
 }
 result = r;
@@ -16055,7 +16068,7 @@ self.total_stretch[(FILLL - NORMAL) as usize] = 0;
 self.total_shrink[(FILLL - NORMAL) as usize] = 0;
 while p != 0 {
 if p >= self.hi_mem_min {
-self.confusion(866);
+self.confusion(867);
 } else {
 match self.mem[p as usize].b0() {
 0 | 1 | 2 | 13 => { // hlist_node, vlist_node, rule_node, unset_node
@@ -16159,11 +16172,11 @@ self.last_badness = self.badness(x, self.total_stretch[(NORMAL - NORMAL) as usiz
 if self.last_badness > self.eqtb[(INT_BASE + VBADNESS_CODE - ACTIVE_BASE) as usize].int() {
 self.print_ln();
 if self.last_badness > 100 {
-self.print_nl(855);
-} else {
 self.print_nl(856);
+} else {
+self.print_nl(857);
 }
-self.print(867);
+self.print(868);
 self.print_int(self.last_badness);
 break 'common_ending_on1;
 }
@@ -16199,9 +16212,9 @@ self.last_badness = 1000000;
 self.mem[(r + GLUE_OFFSET) as usize].set_gr(1.0);
 if (((-x) - self.total_shrink[(NORMAL - NORMAL) as usize]) > self.eqtb[(DIMEN_BASE + VFUZZ_CODE - ACTIVE_BASE) as usize].int()) || (self.eqtb[(INT_BASE + VBADNESS_CODE - ACTIVE_BASE) as usize].int() < 100) {
 self.print_ln();
-self.print_nl(868);
+self.print_nl(869);
 self.print_scaled((-x) - self.total_shrink[(NORMAL - NORMAL) as usize]);
-self.print(869);
+self.print(870);
 break 'common_ending_on1;
 }
 } else {
@@ -16210,7 +16223,7 @@ if self.mem[(r + LIST_OFFSET) as usize].rh() != 0 {
 self.last_badness = self.badness(-x, self.total_shrink[(NORMAL - NORMAL) as usize]);
 if self.last_badness > self.eqtb[(INT_BASE + VBADNESS_CODE - ACTIVE_BASE) as usize].int() {
 self.print_ln();
-self.print_nl(870);
+self.print_nl(871);
 self.print_int(self.last_badness);
 break 'common_ending_on1;
 }
@@ -16222,14 +16235,14 @@ break 'exit_on1;
 }
 }
 if self.output_active {
-self.print(858);
+self.print(859);
 } else {
 if self.pack_begin_line != 0 {
-self.print(860);
-self.print_int(self.pack_begin_line.abs());
 self.print(861);
-} else {
+self.print_int(self.pack_begin_line.abs());
 self.print(862);
+} else {
+self.print(863);
 }
 self.print_int(self.line);
 self.print_ln();
@@ -16802,7 +16815,7 @@ self.math_kern(q, self.cur_mu);
 break 'done_with_node_on1;
 }
 _ => {
-self.confusion(901);
+self.confusion(902);
 }
 }
 break; }
@@ -16846,7 +16859,7 @@ self.cur_mu = self.x_over_n(self.font_info[(6 + self.param_base[(self.eqtb[((MAT
 p = self.hpack(self.mem[(self.size.mem_top - 3) as usize].rh(), 0, ADDITIONAL);
 }
 _ => {
-self.confusion(902);
+self.confusion(903);
 }
 }
 self.mem[(q + 1) as usize].set_int(p);
@@ -16944,7 +16957,7 @@ self.mem[p as usize].set_rh(0);
 break 'done_on25;
 }
 _ => {
-self.confusion(903);
+self.confusion(904);
 }
 }
 if r_type > 0 {
@@ -16977,7 +16990,7 @@ x = 0;
 }
 }
 _ => {
-self.confusion(905);
+self.confusion(906);
 }
 }
 if x != 0 {
@@ -17099,14 +17112,14 @@ self.print(339);
 self.print_size(self.cur_size);
 self.print_char(32);
 self.print_int(self.mem[a as usize].b0());
-self.print(896);
+self.print(897);
 self.print(self.cur_c - MIN_QUARTERWORD);
 self.print_char(41);
 self.help_ptr = 4;
-self.help_line[3] = 897;
-self.help_line[2] = 898;
-self.help_line[1] = 899;
-self.help_line[0] = 900;
+self.help_line[3] = 898;
+self.help_line[2] = 899;
+self.help_line[1] = 900;
+self.help_line[0] = 901;
 self.error();
 self.cur_i = self.null_character;
 self.mem[a as usize].set_rh(EMPTY);
@@ -17159,7 +17172,7 @@ let mut v: i32 = Default::default();
 let mut delta: i32 = Default::default();
 v = self.mem[(q + 1) as usize].lh();
 if self.mem[v as usize].b0() != VLIST_NODE {
-self.confusion(543);
+self.confusion(544);
 }
 delta = self.mem[(v + HEIGHT_OFFSET) as usize].int() + self.mem[(v + DEPTH_OFFSET) as usize].int();
 let t1 = self.font_info[(22 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int() + self.half(delta);
@@ -17829,7 +17842,7 @@ self.get_token();
 }
 }
 if self.cur_cmd == ENDV {
-self.fatal_error(604);
+self.fatal_error(605);
 }
 if (self.cur_cmd == ASSIGN_GLUE) && (self.cur_chr == (GLUE_BASE + TAB_SKIP_CODE)) {
 self.scan_optional_equals();
@@ -17899,13 +17912,13 @@ if (self.cur_list.mode_field == MMODE) && ((self.cur_list.tail_field != self.cur
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(689);
-self.print_esc(523);
-self.print(906);
+self.print(690);
+self.print_esc(524);
+self.print(907);
 self.help_ptr = 3;
-self.help_line[2] = 907;
-self.help_line[1] = 908;
-self.help_line[0] = 909;
+self.help_line[2] = 908;
+self.help_line[1] = 909;
+self.help_line[0] = 910;
 self.error();
 self.flush_math();
 }
@@ -17949,11 +17962,11 @@ self.cur_loop = self.cur_align;
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(915);
+self.print(916);
 self.help_ptr = 3;
-self.help_line[2] = 916;
-self.help_line[1] = 917;
-self.help_line[0] = 918;
+self.help_line[2] = 917;
+self.help_line[1] = 918;
+self.help_line[0] = 919;
 self.back_error();
 break 'done1_on6;
 }
@@ -17995,11 +18008,11 @@ if self.cur_cmd == MAC_PARAM {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(919);
+self.print(920);
 self.help_ptr = 3;
-self.help_line[2] = 916;
-self.help_line[1] = 917;
-self.help_line[0] = 920;
+self.help_line[2] = 917;
+self.help_line[1] = 918;
+self.help_line[0] = 921;
 self.error();
 continue 'continue_again25;
 }
@@ -18085,14 +18098,14 @@ let mut w: i32 = Default::default();
 let mut o: i32 = Default::default();
 let mut n: i32 = Default::default();
 if self.cur_align == 0 {
-self.confusion(921);
+self.confusion(922);
 }
 q = self.mem[self.cur_align as usize].rh();
 if q == 0 {
-self.confusion(921);
+self.confusion(922);
 }
 if self.align_state < 500000 {
-self.fatal_error(604);
+self.fatal_error(605);
 }
 p = self.mem[q as usize].rh();
 if (p == 0) && (self.mem[(self.cur_align + LIST_OFFSET) as usize].lh() < CR_CODE) {
@@ -18147,12 +18160,12 @@ self.mem[t22].set_b1(t23);
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(922);
-self.print_esc(911);
+self.print(923);
+self.print_esc(912);
 self.help_ptr = 3;
-self.help_line[2] = 923;
-self.help_line[1] = 924;
-self.help_line[0] = 925;
+self.help_line[2] = 924;
+self.help_line[1] = 925;
+self.help_line[0] = 926;
 let t27 = (self.cur_align + LIST_OFFSET) as usize;
 self.mem[t27].set_lh(CR_CODE);
 self.error();
@@ -18180,7 +18193,7 @@ n = n + 1;
 q = self.mem[self.mem[q as usize].rh() as usize].rh();
 if q == self.cur_align { break; } }
 if n > MAX_QUARTERWORD {
-self.confusion(926);
+self.confusion(927);
 }
 q = self.cur_span;
 while self.mem[self.mem[q as usize].lh() as usize].rh() < n {
@@ -18315,7 +18328,7 @@ self.set_box_allowed = true;
 
 pub fn resume_after_display(&mut self) {
 if self.cur_group != MATH_SHIFT_GROUP {
-self.confusion(1182);
+self.confusion(1183);
 }
 self.unsave();
 self.cur_list.pg_field = self.cur_list.pg_field + 3;
@@ -18510,13 +18523,13 @@ if (self.mem[q as usize].b1() != NORMAL) && (self.mem[(q + 3) as usize].int() !=
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1010);
-self.print_esc(400);
+self.print(1011);
+self.print_esc(401);
 self.print_int(n);
 self.help_ptr = 3;
-self.help_line[2] = 1011;
-self.help_line[1] = 1012;
-self.help_line[0] = 934;
+self.help_line[2] = 1012;
+self.help_line[1] = 1013;
+self.help_line[0] = 935;
 self.error();
 }
 }
@@ -18555,13 +18568,13 @@ let t42 = self.mem[(r + HEIGHT_OFFSET) as usize].int() + self.best_height_plus_d
 self.mem[t41].set_int(t42);
 if self.eqtb[(INT_BASE + TRACING_PAGES_CODE - ACTIVE_BASE) as usize].int() > 0 {
 self.begin_diagnostic();
-self.print_nl(1013);
+self.print_nl(1014);
 self.print_int(n);
-self.print(1014);
+self.print(1015);
 self.print_scaled(w);
 self.print_char(44);
 self.print_scaled(self.best_height_plus_depth);
-self.print(943);
+self.print(944);
 if q == 0 {
 self.print_int(EJECT_PENALTY);
 } else {
@@ -18594,7 +18607,7 @@ self.insert_penalties = self.insert_penalties + self.mem[(q + 1) as usize].int()
 break 'contribute_on2;
 }
 _ => {
-self.confusion(1005);
+self.confusion(1006);
 }
 }
 break; }
@@ -18631,19 +18644,19 @@ c = 1073741823;
 if self.eqtb[(INT_BASE + TRACING_PAGES_CODE - ACTIVE_BASE) as usize].int() > 0 {
 self.begin_diagnostic();
 self.print_nl(37);
-self.print(939);
+self.print(940);
 self.print_totals();
-self.print(1008);
+self.print(1009);
 self.print_scaled(self.page_so_far[0]);
-self.print(942);
+self.print(943);
 if b == 1073741823 {
 self.print_char(42);
 } else {
 self.print_int(b);
 }
-self.print(943);
+self.print(944);
 self.print_int(pi);
-self.print(1009);
+self.print(1010);
 if c == 1073741823 {
 self.print_char(42);
 } else {
@@ -18692,12 +18705,12 @@ if (self.mem[q as usize].b1() != NORMAL) && (self.mem[(q + 3) as usize].int() !=
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1006);
+self.print(1007);
 self.help_ptr = 4;
-self.help_line[3] = 1007;
-self.help_line[2] = 975;
-self.help_line[1] = 976;
-self.help_line[0] = 934;
+self.help_line[3] = 1008;
+self.help_line[2] = 976;
+self.help_line[1] = 977;
+self.help_line[0] = 935;
 self.error();
 r = self.new_spec(q);
 self.mem[r as usize].set_b1(NORMAL);
@@ -18767,11 +18780,11 @@ let mut n: i32 = Default::default();
 let mut rule_save: i32 = Default::default();
 let mut aux_save: Word = Default::default();
 if self.cur_group != ALIGN_GROUP {
-self.confusion(927);
+self.confusion(928);
 }
 self.unsave();
 if self.cur_group != ALIGN_GROUP {
-self.confusion(928);
+self.confusion(929);
 }
 self.unsave();
 if self.nest[(self.nest_ptr - 1) as usize].mode_field == MMODE {
@@ -19079,10 +19092,10 @@ if self.cur_cmd != MATH_SHIFT {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1183);
+self.print(1184);
 self.help_ptr = 2;
-self.help_line[1] = 907;
-self.help_line[0] = 908;
+self.help_line[1] = 908;
+self.help_line[0] = 909;
 self.back_error();
 } else {
 self.get_x_token();
@@ -19090,10 +19103,10 @@ if self.cur_cmd != MATH_SHIFT {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1179);
+self.print(1180);
 self.help_ptr = 2;
-self.help_line[1] = 1180;
-self.help_line[0] = 1181;
+self.help_line[1] = 1181;
+self.help_line[0] = 1182;
 self.back_error();
 }
 }
@@ -19146,13 +19159,13 @@ self.end_diagnostic(true);
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(929);
+self.print(930);
 self.help_ptr = 5;
-self.help_line[4] = 930;
-self.help_line[3] = 931;
-self.help_line[2] = 932;
-self.help_line[1] = 933;
-self.help_line[0] = 934;
+self.help_line[4] = 931;
+self.help_line[3] = 932;
+self.help_line[2] = 933;
+self.help_line[1] = 934;
+self.help_line[0] = 935;
 self.error();
 if self.eqtb[(INT_BASE + TRACING_PARAGRAPHS_CODE - ACTIVE_BASE) as usize].int() > 0 {
 self.begin_diagnostic();
@@ -19309,7 +19322,7 @@ let t57 = self.break_width[0] - self.mem[(v + WIDTH_OFFSET) as usize].int();
 self.break_width[t56] = t57;
 }
 _ => {
-self.confusion(935);
+self.confusion(936);
 }
 }
 }
@@ -19337,7 +19350,7 @@ let t63 = self.break_width[0] + self.mem[(s + WIDTH_OFFSET) as usize].int();
 self.break_width[t62] = t63;
 }
 _ => {
-self.confusion(936);
+self.confusion(937);
 }
 }
 }
@@ -19533,28 +19546,28 @@ self.mem[q as usize].set_rh(r);
 self.mem[prev_r as usize].set_rh(q);
 prev_r = q;
 if self.eqtb[(INT_BASE + TRACING_PARAGRAPHS_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.print_nl(937);
+self.print_nl(938);
 self.print_int(self.mem[self.passive as usize].lh());
-self.print(938);
+self.print(939);
 self.print_int(self.mem[(q + 1) as usize].lh() - 1);
 self.print_char(46);
 self.print_int(fit_class);
 if break_type == HYPHENATED {
 self.print_char(45);
 }
-self.print(939);
+self.print(940);
 self.print_int(self.mem[(q + 2) as usize].int());
 if self.do_last_line_fit {
-self.print(1405);
+self.print(1406);
 self.print_scaled(self.mem[(q + 3) as usize].int());
 if self.cur_p == 0 {
-self.print(1406);
+self.print(1407);
 } else {
-self.print(1008);
+self.print(1009);
 }
 self.print_scaled(self.mem[(q + 4) as usize].int());
 }
-self.print(940);
+self.print(941);
 if self.mem[(self.passive + 1) as usize].lh() == 0 {
 self.print_char(48);
 } else {
@@ -19809,39 +19822,39 @@ self.printed_node = self.cur_p;
 }
 self.print_nl(64);
 if self.cur_p == 0 {
-self.print_esc(606);
+self.print_esc(607);
 } else {
 if self.mem[self.cur_p as usize].b0() != GLUE_NODE {
 if self.mem[self.cur_p as usize].b0() == PENALTY_NODE {
-self.print_esc(535);
+self.print_esc(536);
 } else {
 if self.mem[self.cur_p as usize].b0() == DISC_NODE {
-self.print_esc(354);
+self.print_esc(355);
 } else {
 if self.mem[self.cur_p as usize].b0() == KERN_NODE {
 self.print_esc(341);
 } else {
-self.print_esc(348);
+self.print_esc(349);
 }
 }
 }
 }
 }
-self.print(941);
+self.print(942);
 if self.mem[(r + 1) as usize].rh() == 0 {
 self.print_char(48);
 } else {
 self.print_int(self.mem[self.mem[(r + 1) as usize].rh() as usize].lh());
 }
-self.print(942);
+self.print(943);
 if b > INF_BAD {
 self.print_char(42);
 } else {
 self.print_int(b);
 }
-self.print(943);
-self.print_int(pi);
 self.print(944);
+self.print_int(pi);
+self.print(945);
 if artificial_demerits {
 self.print_char(42);
 } else {
@@ -20379,7 +20392,7 @@ self.mem[(self.size.mem_top - 3) as usize].set_rh(q);
 }
 if self.cur_p == 0 { break; } }
 if (cur_line != self.best_line) || (self.mem[(self.size.mem_top - 3) as usize].rh() != 0) {
-self.confusion(951);
+self.confusion(952);
 }
 self.cur_list.pg_field = self.best_line - 1;
 self.cur_list.etex_aux_field = lr_ptr;
@@ -21036,11 +21049,11 @@ loop {
 l = self.trie_op_hash[(h - (-self.size.trie_op_size)) as usize];
 if l == 0 {
 if self.trie_op_ptr == self.size.trie_op_size {
-self.overflow(961, self.size.trie_op_size);
+self.overflow(962, self.size.trie_op_size);
 }
 u = self.trie_used[self.cur_lang as usize];
 if u == MAX_QUARTERWORD {
-self.overflow(962, MAX_QUARTERWORD - MIN_QUARTERWORD);
+self.overflow(963, MAX_QUARTERWORD - MIN_QUARTERWORD);
 }
 self.trie_op_ptr = self.trie_op_ptr + 1;
 u = u + 1;
@@ -21132,7 +21145,7 @@ loop {
 h = z - c;
 if self.trie_max < (h + 256) {
 if self.size.trie_size <= (h + 256) {
-self.overflow(963, self.size.trie_size);
+self.overflow(964, self.size.trie_size);
 }
 loop {
 self.trie_max = self.trie_max + 1;
@@ -21260,9 +21273,9 @@ if self.cur_chr == 0 {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(969);
+self.print(970);
 self.help_ptr = 1;
-self.help_line[0] = 968;
+self.help_line[0] = 969;
 self.error();
 }
 }
@@ -21321,7 +21334,7 @@ first_child = false;
 }
 if (p == 0) || (c < i32::from(self.trie_c[p as usize])) {
 if self.trie_ptr == self.size.trie_size {
-self.overflow(963, self.size.trie_size);
+self.overflow(964, self.size.trie_size);
 }
 self.trie_ptr = self.trie_ptr + 1;
 let t14 = self.trie_ptr as usize;
@@ -21344,9 +21357,9 @@ if self.trie_o[q as usize] != MIN_QUARTERWORD {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(970);
+self.print(971);
 self.help_ptr = 1;
-self.help_line[0] = 968;
+self.help_line[0] = 969;
 self.error();
 }
 self.trie_o[q as usize] = v;
@@ -21362,10 +21375,10 @@ _ => {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(967);
-self.print_esc(965);
+self.print(968);
+self.print_esc(966);
 self.help_ptr = 1;
-self.help_line[0] = 968;
+self.help_line[0] = 969;
 self.error();
 }
 }
@@ -21381,7 +21394,7 @@ p = self.trie_r[q as usize];
 if (p == 0) || (c <= i32::from(self.trie_c[p as usize])) { break; } }
 if (p == 0) || (c < i32::from(self.trie_c[p as usize])) {
 if self.trie_ptr == self.size.trie_size {
-self.overflow(963, self.size.trie_size);
+self.overflow(964, self.size.trie_size);
 }
 self.trie_ptr = self.trie_ptr + 1;
 let t25 = self.trie_ptr as usize;
@@ -21405,7 +21418,7 @@ for t32 in 0..=255 { c = t32;
 if (self.eqtb[(LC_CODE_BASE + c - ACTIVE_BASE) as usize].rh() > 0) || ((c == 255) && first_child) {
 if p == 0 {
 if self.trie_ptr == self.size.trie_size {
-self.overflow(963, self.size.trie_size);
+self.overflow(964, self.size.trie_size);
 }
 self.trie_ptr = self.trie_ptr + 1;
 let t33 = self.trie_ptr as usize;
@@ -21444,10 +21457,10 @@ self.trie_r[q as usize] = 0;
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(964);
-self.print_esc(965);
+self.print(965);
+self.print_esc(966);
 self.help_ptr = 1;
-self.help_line[0] = 966;
+self.help_line[0] = 967;
 self.error();
 let t47 = self.scan_toks(false, false);
 let t48 = (self.size.mem_top - 12) as usize;
@@ -21694,7 +21707,7 @@ self.threshold = self.eqtb[(INT_BASE + PRETOLERANCE_CODE - ACTIVE_BASE) as usize
 if self.threshold >= 0 {
 if self.eqtb[(INT_BASE + TRACING_PARAGRAPHS_CODE - ACTIVE_BASE) as usize].int() > 0 {
 self.begin_diagnostic();
-self.print_nl(945);
+self.print_nl(946);
 }
 self.second_pass = false;
 self.final_pass = false;
@@ -22102,7 +22115,7 @@ self.disc_width = self.disc_width + self.font_info[(self.width_base[(f - FONT_BA
 self.disc_width = self.disc_width + self.mem[(s + WIDTH_OFFSET) as usize].int();
 }
 _ => {
-self.confusion(949);
+self.confusion(950);
 }
 }
 }
@@ -22153,7 +22166,7 @@ let t125 = self.active_width[0] + self.mem[(s + WIDTH_OFFSET) as usize].int();
 self.active_width[t124] = t125;
 }
 _ => {
-self.confusion(950);
+self.confusion(951);
 }
 }
 }
@@ -22186,7 +22199,7 @@ self.try_break(self.mem[(self.cur_p + 1) as usize].int(), UNHYPHENATED);
 4 | 3 | 5 => { // mark_node, ins_node, adjust_node
 }
 _ => {
-self.confusion(948);
+self.confusion(949);
 }
 }
 self.prev_p = self.cur_p;
@@ -22253,14 +22266,14 @@ q = self.cur_p;
 }
 if !self.second_pass {
 if self.eqtb[(INT_BASE + TRACING_PARAGRAPHS_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.print_nl(946);
+self.print_nl(947);
 }
 self.threshold = self.eqtb[(INT_BASE + TOLERANCE_CODE - ACTIVE_BASE) as usize].int();
 self.second_pass = true;
 self.final_pass = self.eqtb[(DIMEN_BASE + EMERGENCY_STRETCH_CODE - ACTIVE_BASE) as usize].int() <= 0;
 } else {
 if self.eqtb[(INT_BASE + TRACING_PARAGRAPHS_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.print_nl(947);
+self.print_nl(948);
 }
 let t128 = 1;
 let t129 = self.background[1] + self.eqtb[(DIMEN_BASE + EMERGENCY_STRETCH_CODE - ACTIVE_BASE) as usize].int();
@@ -22316,10 +22329,10 @@ if !b {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(689);
+self.print(690);
 self.print_cmd_chr(j, k);
 self.help_ptr = 1;
-self.help_line[0] = 1311;
+self.help_line[0] = 1312;
 self.error();
 }
 result = b;
@@ -22349,7 +22362,7 @@ self.print_nl(339);
 self.print_ln();
 'done_on1: {
 loop {
-self.print_nl(368);
+self.print_nl(369);
 self.print_group(true);
 if self.cur_group == BOTTOM_LEVEL {
 break 'done_on1;
@@ -22372,28 +22385,28 @@ p = p + 1;
 break 'found2_on4;
 }
 2 | 3 => { // hbox_group, adjusted_hbox_group
-s = 1072;
+s = 1073;
 }
 4 => { // vbox_group
-s = 979;
+s = 980;
 }
 5 => { // vtop_group
-s = 1071;
+s = 1072;
 }
 6 => { // align_group
 if a == 0 {
 if m == (-VMODE) {
-s = 523;
+s = 524;
 } else {
-s = 542;
+s = 543;
 }
 a = 1;
 break 'found1_on4;
 } else {
 if a == 1 {
-self.print(1348);
+self.print(1349);
 } else {
-self.print_esc(911);
+self.print_esc(912);
 }
 if p >= a {
 p = p - a;
@@ -22405,11 +22418,11 @@ break 'found_on4;
 7 => { // no_align_group
 p = p + 1;
 a = -1;
-self.print_esc(530);
+self.print_esc(531);
 break 'found2_on4;
 }
 8 => { // output_group
-self.print_esc(403);
+self.print_esc(404);
 break 'found_on4;
 }
 9 => { // math_group
@@ -22417,20 +22430,20 @@ break 'found2_on4;
 }
 10 | 13 => { // disc_group, math_choice_group
 if self.cur_group == DISC_GROUP {
-self.print_esc(354);
+self.print_esc(355);
 } else {
-self.print_esc(528);
+self.print_esc(529);
 }
 for t5 in 1..=3 { i = t5;
 if i <= self.save_stack[(self.save_ptr + (-2)) as usize].int() {
-self.print(871);
+self.print(872);
 }
 }
 break 'found2_on4;
 }
 11 => { // insert_group
 if self.save_stack[(self.save_ptr + (-2)) as usize].int() == 255 {
-self.print_esc(357);
+self.print_esc(358);
 } else {
 self.print_esc(331);
 self.print_int(self.save_stack[(self.save_ptr + (-2)) as usize].int());
@@ -22438,12 +22451,12 @@ self.print_int(self.save_stack[(self.save_ptr + (-2)) as usize].int());
 break 'found2_on4;
 }
 12 => { // vcenter_group
-s = 543;
+s = 544;
 break 'found1_on4;
 }
 14 => { // semi_simple_group
 p = p + 1;
-self.print_esc(515);
+self.print_esc(516);
 break 'found_on4;
 }
 15 => { // math_shift_group
@@ -22460,9 +22473,9 @@ break 'found_on4;
 }
 16 => { // math_left_group
 if self.mem[self.nest[(p + 1) as usize].etex_aux_field as usize].b0() == LEFT_NOAD {
-self.print_esc(887);
+self.print_esc(888);
 } else {
-self.print_esc(889);
+self.print_esc(890);
 }
 break 'found_on4;
 }
@@ -22483,14 +22496,14 @@ self.print_cmd_chr(j, 0);
 self.print_cmd_chr(j, 1);
 }
 self.print_scaled(i.abs());
-self.print(402);
+self.print(403);
 } else {
 if i < 1073807360 {
 if i >= 1073774592 {
-self.print_esc(1186);
+self.print_esc(1187);
 i = i - (1073774592 - 1073741824);
 }
-self.print_esc(540);
+self.print_esc(541);
 self.print_int(i - 1073741824);
 self.print_char(61);
 } else {
@@ -22503,12 +22516,12 @@ self.print_esc(s);
 if self.save_stack[(self.save_ptr + (-2)) as usize].int() != 0 {
 self.print_char(32);
 if self.save_stack[(self.save_ptr + (-3)) as usize].int() == EXACTLY {
-self.print(853);
-} else {
 self.print(854);
+} else {
+self.print(855);
 }
 self.print_scaled(self.save_stack[(self.save_ptr + (-2)) as usize].int());
-self.print(402);
+self.print(403);
 }
 }
 self.print_char(123);
@@ -22602,10 +22615,10 @@ if self.hc[0] == 0 {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(957);
+self.print(958);
 self.help_ptr = 2;
-self.help_line[1] = 958;
-self.help_line[0] = 959;
+self.help_line[1] = 959;
+self.help_line[0] = 960;
 self.error();
 } else {
 if n < 63 {
@@ -22642,7 +22655,7 @@ self.pool_ptr = self.pool_ptr + 1;
 }
 s = self.make_string();
 if self.hyph_count == HYPH_SIZE {
-self.overflow(960, HYPH_SIZE);
+self.overflow(961, HYPH_SIZE);
 }
 self.hyph_count = self.hyph_count + 1;
 while self.hyph_word[h as usize] != 0 {
@@ -22694,12 +22707,12 @@ _ => {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(689);
-self.print_esc(953);
-self.print(954);
+self.print(690);
+self.print_esc(954);
+self.print(955);
 self.help_ptr = 2;
-self.help_line[1] = 955;
-self.help_line[0] = 956;
+self.help_line[1] = 956;
+self.help_line[0] = 957;
 self.error();
 }
 }
@@ -22754,7 +22767,7 @@ self.flush_node_list(q);
 }
 }
 _ => {
-self.confusion(971);
+self.confusion(972);
 }
 }
 }
@@ -22831,7 +22844,7 @@ pi = self.mem[(p + 1) as usize].int();
 break 'not_found_on8;
 }
 _ => {
-self.confusion(972);
+self.confusion(973);
 }
 }
 }
@@ -22887,12 +22900,12 @@ if (self.mem[q as usize].b1() != NORMAL) && (self.mem[(q + 3) as usize].int() !=
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(973);
+self.print(974);
 self.help_ptr = 4;
-self.help_line[3] = 974;
-self.help_line[2] = 975;
-self.help_line[1] = 976;
-self.help_line[0] = 934;
+self.help_line[3] = 975;
+self.help_line[2] = 976;
+self.help_line[1] = 977;
+self.help_line[0] = 935;
 self.error();
 r = self.new_spec(q);
 self.mem[r as usize].set_b1(NORMAL);
@@ -23055,12 +23068,12 @@ if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
 self.print(339);
-self.print_esc(977);
-self.print(978);
-self.print_esc(979);
+self.print_esc(978);
+self.print(979);
+self.print_esc(980);
 self.help_ptr = 2;
-self.help_line[1] = 980;
-self.help_line[0] = 981;
+self.help_line[1] = 981;
+self.help_line[0] = 982;
 self.error();
 result = 0;
 break 'exit_on1;
@@ -23161,9 +23174,9 @@ self.page_so_far[6] = 0;
 self.least_page_cost = 1073741823;
 if self.eqtb[(INT_BASE + TRACING_PAGES_CODE - ACTIVE_BASE) as usize].int() > 0 {
 self.begin_diagnostic();
-self.print_nl(999);
+self.print_nl(1000);
 self.print_scaled(self.page_so_far[0]);
-self.print(1000);
+self.print(1001);
 self.print_scaled(self.page_max_depth);
 self.end_diagnostic(false);
 }
@@ -23172,7 +23185,7 @@ self.end_diagnostic(false);
 pub fn box_error(&mut self, mut n: i32) {
 self.error();
 self.begin_diagnostic();
-self.print_nl(847);
+self.print_nl(848);
 self.show_box(self.eqtb[(BOX_BASE + n - ACTIVE_BASE) as usize].rh());
 self.end_diagnostic(true);
 self.flush_node_list(self.eqtb[(BOX_BASE + n - ACTIVE_BASE) as usize].rh());
@@ -23187,11 +23200,11 @@ if self.mem[p as usize].b0() == HLIST_NODE {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1001);
+self.print(1002);
 self.help_ptr = 3;
-self.help_line[2] = 1002;
-self.help_line[1] = 1003;
-self.help_line[0] = 1004;
+self.help_line[2] = 1003;
+self.help_line[1] = 1004;
+self.help_line[0] = 1005;
 self.box_error(n);
 }
 }
@@ -23241,11 +23254,11 @@ if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
 self.print(339);
-self.print_esc(414);
-self.print(1015);
+self.print_esc(415);
+self.print(1016);
 self.help_ptr = 2;
-self.help_line[1] = 1016;
-self.help_line[0] = 1004;
+self.help_line[1] = 1017;
+self.help_line[0] = 1005;
 self.box_error(255);
 }
 self.insert_penalties = 0;
@@ -23456,13 +23469,13 @@ if self.dead_cycles >= self.eqtb[(INT_BASE + MAX_DEAD_CYCLES_CODE - ACTIVE_BASE)
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1017);
-self.print_int(self.dead_cycles);
 self.print(1018);
+self.print_int(self.dead_cycles);
+self.print(1019);
 self.help_ptr = 3;
-self.help_line[2] = 1019;
-self.help_line[1] = 1020;
-self.help_line[0] = 1021;
+self.help_line[2] = 1020;
+self.help_line[1] = 1021;
+self.help_line[0] = 1022;
 self.error();
 } else {
 self.output_active = true;
@@ -23558,10 +23571,10 @@ self.cur_tok = MATH_SHIFT_TOKEN + 36;
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1029);
+self.print(1030);
 self.help_ptr = 2;
-self.help_line[1] = 1030;
-self.help_line[0] = 1031;
+self.help_line[1] = 1031;
+self.help_line[0] = 1032;
 self.ins_error();
 }
 
@@ -23569,19 +23582,19 @@ pub fn you_cant(&mut self) {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(694);
+self.print(695);
 self.print_cmd_chr(self.cur_cmd, self.cur_chr);
-self.print(1032);
+self.print(1033);
 self.print_mode(self.cur_list.mode_field);
 }
 
 pub fn report_illegal_case(&mut self) {
 self.you_cant();
 self.help_ptr = 4;
-self.help_line[3] = 1033;
-self.help_line[2] = 1034;
-self.help_line[1] = 1035;
-self.help_line[0] = 1036;
+self.help_line[3] = 1034;
+self.help_line[2] = 1035;
+self.help_line[1] = 1036;
+self.help_line[0] = 1037;
 self.error();
 }
 
@@ -23683,10 +23696,10 @@ if self.cur_group == BOTTOM_LEVEL {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(788);
+self.print(789);
 self.print_cmd_chr(self.cur_cmd, self.cur_chr);
 self.help_ptr = 1;
-self.help_line[0] = 1054;
+self.help_line[0] = 1055;
 self.error();
 } else {
 self.back_input();
@@ -23695,11 +23708,11 @@ self.mem[(self.size.mem_top - 3) as usize].set_rh(p);
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(634);
+self.print(635);
 match self.cur_group {
 14 => { // semi_simple_group
 self.mem[p as usize].set_lh(4095 + FROZEN_END_GROUP);
-self.print_esc(519);
+self.print_esc(520);
 }
 15 => { // math_shift_group
 self.mem[p as usize].set_lh(MATH_SHIFT_TOKEN + 36);
@@ -23712,21 +23725,21 @@ let t7 = p as usize;
 self.mem[t7].set_rh(t6);
 p = self.mem[p as usize].rh();
 self.mem[p as usize].set_lh(OTHER_TOKEN + 46);
-self.print_esc(1053);
+self.print_esc(1054);
 }
 _ => {
 self.mem[p as usize].set_lh(RIGHT_BRACE_TOKEN + 125);
 self.print_char(125);
 }
 }
-self.print(635);
+self.print(636);
 self.begin_token_list(self.mem[(self.size.mem_top - 3) as usize].rh(), INSERTED);
 self.help_ptr = 5;
-self.help_line[4] = 1048;
-self.help_line[3] = 1049;
-self.help_line[2] = 1050;
-self.help_line[1] = 1051;
-self.help_line[0] = 1052;
+self.help_line[4] = 1049;
+self.help_line[3] = 1050;
+self.help_line[2] = 1051;
+self.help_line[1] = 1052;
+self.help_line[0] = 1053;
 self.error();
 }
 }
@@ -23735,26 +23748,26 @@ pub fn extra_right_brace(&mut self) {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1059);
+self.print(1060);
 match self.cur_group {
 14 => { // semi_simple_group
-self.print_esc(519);
+self.print_esc(520);
 }
 15 => { // math_shift_group
 self.print_char(36);
 }
 16 => { // math_left_group
-self.print_esc(888);
+self.print_esc(889);
 }
 _ => {
 }
 }
 self.help_ptr = 5;
-self.help_line[4] = 1060;
-self.help_line[3] = 1061;
-self.help_line[2] = 1062;
-self.help_line[1] = 1063;
-self.help_line[0] = 1064;
+self.help_line[4] = 1061;
+self.help_line[3] = 1062;
+self.help_line[2] = 1063;
+self.help_line[1] = 1064;
+self.help_line[0] = 1065;
 self.error();
 self.align_state = self.align_state + 1;
 }
@@ -23838,11 +23851,11 @@ self.mem[t11].set_rh(t12);
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1077);
+self.print(1078);
 self.help_ptr = 3;
-self.help_line[2] = 1078;
-self.help_line[1] = 1079;
-self.help_line[0] = 1080;
+self.help_line[2] = 1079;
+self.help_line[1] = 1080;
+self.help_line[0] = 1081;
 self.back_error();
 self.flush_node_list(self.cur_box);
 }
@@ -23911,14 +23924,14 @@ self.cur_box = 0;
 if self.cur_list.mode_field.abs() == MMODE {
 self.you_cant();
 self.help_ptr = 1;
-self.help_line[0] = 1082;
+self.help_line[0] = 1083;
 self.error();
 } else {
 if (self.cur_list.mode_field == VMODE) && (self.cur_list.head_field == self.cur_list.tail_field) {
 self.you_cant();
 self.help_ptr = 2;
-self.help_line[1] = 1083;
-self.help_line[0] = 1084;
+self.help_line[1] = 1084;
+self.help_line[0] = 1085;
 self.error();
 } else {
 tx = self.cur_list.tail_field;
@@ -23962,7 +23975,7 @@ self.mem[p as usize].set_rh(q);
 self.mem[tx as usize].set_rh(0);
 if q == 0 {
 if fm {
-self.confusion(1081);
+self.confusion(1082);
 } else {
 self.cur_list.tail_field = p;
 }
@@ -23985,14 +23998,14 @@ self.mem[t14].set_int(0);
 3 => { // vsplit_code
 self.scan_register_num();
 n = self.cur_val;
-if !self.scan_keyword(853) {
+if !self.scan_keyword(854) {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1085);
+self.print(1086);
 self.help_ptr = 2;
-self.help_line[1] = 1086;
-self.help_line[0] = 1087;
+self.help_line[1] = 1087;
+self.help_line[0] = 1088;
 self.error();
 }
 self.scan_dimen(false, false, false);
@@ -24051,11 +24064,11 @@ self.box_end(box_context);
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1088);
+self.print(1089);
 self.help_ptr = 3;
-self.help_line[2] = 1089;
-self.help_line[1] = 1090;
-self.help_line[0] = 1091;
+self.help_line[2] = 1090;
+self.help_line[1] = 1091;
+self.help_line[0] = 1092;
 self.back_error();
 }
 }
@@ -24175,12 +24188,12 @@ self.off_save();
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(694);
-self.print_esc(524);
-self.print(1094);
+self.print(695);
+self.print_esc(525);
+self.print(1095);
 self.help_ptr = 2;
-self.help_line[1] = 1095;
-self.help_line[0] = 1096;
+self.help_line[1] = 1096;
+self.help_line[0] = 1097;
 self.error();
 }
 } else {
@@ -24216,11 +24229,11 @@ if self.cur_val == 255 {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1097);
+self.print(1098);
 self.print_esc(331);
 self.print_int(255);
 self.help_ptr = 1;
-self.help_line[0] = 1098;
+self.help_line[0] = 1099;
 self.error();
 self.cur_val = 0;
 }
@@ -24283,13 +24296,13 @@ if (self.cur_list.mode_field == VMODE) && (self.cur_list.tail_field == self.cur_
 if (self.cur_chr != GLUE_NODE) || (self.last_glue != 268435455) {
 self.you_cant();
 self.help_ptr = 2;
-self.help_line[1] = 1083;
-self.help_line[0] = 1099;
-if self.cur_chr == KERN_NODE {
+self.help_line[1] = 1084;
 self.help_line[0] = 1100;
+if self.cur_chr == KERN_NODE {
+self.help_line[0] = 1101;
 } else {
 if self.cur_chr != GLUE_NODE {
-self.help_line[0] = 1101;
+self.help_line[0] = 1102;
 }
 }
 self.error();
@@ -24335,7 +24348,7 @@ self.mem[p as usize].set_rh(q);
 self.mem[tx as usize].set_rh(0);
 if q == 0 {
 if fm {
-self.confusion(1081);
+self.confusion(1082);
 } else {
 self.cur_list.tail_field = p;
 }
@@ -24385,11 +24398,11 @@ if ((self.cur_list.mode_field.abs() == MMODE) || ((self.cur_list.mode_field.abs(
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1109);
+self.print(1110);
 self.help_ptr = 3;
-self.help_line[2] = 1110;
-self.help_line[1] = 1111;
-self.help_line[0] = 1112;
+self.help_line[2] = 1111;
+self.help_line[1] = 1112;
+self.help_line[0] = 1113;
 self.error();
 break 'exit_on1;
 }
@@ -24501,12 +24514,12 @@ if self.mem[p as usize].b0() != LIGATURE_NODE {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1119);
+self.print(1120);
 self.help_ptr = 1;
-self.help_line[0] = 1120;
+self.help_line[0] = 1121;
 self.error();
 self.begin_diagnostic();
-self.print_nl(1121);
+self.print_nl(1122);
 self.show_box(p);
 self.end_diagnostic(true);
 self.flush_node_list(p);
@@ -24538,11 +24551,11 @@ if (n > 0) && (self.cur_list.mode_field.abs() == MMODE) {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1113);
-self.print_esc(354);
+self.print(1114);
+self.print_esc(355);
 self.help_ptr = 2;
-self.help_line[1] = 1114;
-self.help_line[0] = 1115;
+self.help_line[1] = 1115;
+self.help_line[0] = 1116;
 self.flush_node_list(p);
 n = 0;
 self.error();
@@ -24557,10 +24570,10 @@ self.mem[t9].set_b1(n);
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1116);
+self.print(1117);
 self.help_ptr = 2;
-self.help_line[1] = 1117;
-self.help_line[0] = 1118;
+self.help_line[1] = 1118;
+self.help_line[0] = 1119;
 self.error();
 }
 if n > 0 {
@@ -24652,23 +24665,23 @@ if self.align_state.abs() > 2 {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1126);
+self.print(1127);
 self.print_cmd_chr(self.cur_cmd, self.cur_chr);
 if self.cur_tok == (TAB_TOKEN + 38) {
 self.help_ptr = 6;
-self.help_line[5] = 1127;
-self.help_line[4] = 1128;
-self.help_line[3] = 1129;
-self.help_line[2] = 1130;
-self.help_line[1] = 1131;
-self.help_line[0] = 1132;
+self.help_line[5] = 1128;
+self.help_line[4] = 1129;
+self.help_line[3] = 1130;
+self.help_line[2] = 1131;
+self.help_line[1] = 1132;
+self.help_line[0] = 1133;
 } else {
 self.help_ptr = 5;
-self.help_line[4] = 1127;
-self.help_line[3] = 1133;
-self.help_line[2] = 1130;
-self.help_line[1] = 1131;
-self.help_line[0] = 1132;
+self.help_line[4] = 1128;
+self.help_line[3] = 1134;
+self.help_line[2] = 1131;
+self.help_line[1] = 1132;
+self.help_line[0] = 1133;
 }
 self.error();
 } else {
@@ -24677,21 +24690,21 @@ if self.align_state < 0 {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(666);
+self.print(667);
 self.align_state = self.align_state + 1;
 self.cur_tok = LEFT_BRACE_TOKEN + 123;
 } else {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1122);
+self.print(1123);
 self.align_state = self.align_state - 1;
 self.cur_tok = RIGHT_BRACE_TOKEN + 125;
 }
 self.help_ptr = 3;
-self.help_line[2] = 1123;
-self.help_line[1] = 1124;
-self.help_line[0] = 1125;
+self.help_line[2] = 1124;
+self.help_line[1] = 1125;
+self.help_line[0] = 1126;
 self.ins_error();
 }
 }
@@ -24700,11 +24713,11 @@ pub fn no_align_error(&mut self) {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1126);
-self.print_esc(530);
+self.print(1127);
+self.print_esc(531);
 self.help_ptr = 2;
-self.help_line[1] = 1134;
-self.help_line[0] = 1135;
+self.help_line[1] = 1135;
+self.help_line[0] = 1136;
 self.error();
 }
 
@@ -24712,11 +24725,11 @@ pub fn omit_error(&mut self) {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1126);
-self.print_esc(533);
+self.print(1127);
+self.print_esc(534);
 self.help_ptr = 2;
-self.help_line[1] = 1136;
-self.help_line[0] = 1135;
+self.help_line[1] = 1137;
+self.help_line[0] = 1136;
 self.error();
 }
 
@@ -24729,7 +24742,7 @@ while ((self.input_stack[self.base_ptr as usize].index_field != V_TEMPLATE) && (
 self.base_ptr = self.base_ptr - 1;
 }
 if ((self.input_stack[self.base_ptr as usize].index_field != V_TEMPLATE) || (self.input_stack[self.base_ptr as usize].loc_field != 0)) || (self.input_stack[self.base_ptr as usize].state_field != TOKEN_LIST) {
-self.fatal_error(604);
+self.fatal_error(605);
 }
 if self.cur_group == ALIGN_GROUP {
 self.end_graf();
@@ -24745,10 +24758,10 @@ pub fn cs_error(&mut self) {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(788);
-self.print_esc(508);
+self.print(789);
+self.print_esc(509);
 self.help_ptr = 1;
-self.help_line[0] = 1138;
+self.help_line[0] = 1139;
 self.error();
 }
 
@@ -25340,9 +25353,9 @@ break 'exit_on1;
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1142);
+self.print(1143);
 self.help_ptr = 1;
-self.help_line[0] = 1143;
+self.help_line[0] = 1144;
 self.error();
 }
 }
@@ -25370,14 +25383,14 @@ if self.cur_val < 0 {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1144);
+self.print(1145);
 self.help_ptr = 6;
-self.help_line[5] = 1145;
-self.help_line[4] = 1146;
-self.help_line[3] = 1147;
-self.help_line[2] = 1148;
-self.help_line[1] = 1149;
-self.help_line[0] = 1150;
+self.help_line[5] = 1146;
+self.help_line[4] = 1147;
+self.help_line[3] = 1148;
+self.help_line[2] = 1149;
+self.help_line[1] = 1150;
+self.help_line[0] = 1151;
 self.back_error();
 self.cur_val = 0;
 }
@@ -25422,12 +25435,12 @@ if self.cur_cmd == ACCENT {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1151);
-self.print_esc(526);
 self.print(1152);
+self.print_esc(527);
+self.print(1153);
 self.help_ptr = 2;
-self.help_line[1] = 1153;
-self.help_line[0] = 1154;
+self.help_line[1] = 1154;
+self.help_line[0] = 1155;
 self.error();
 }
 let t3 = self.get_node(ACCENT_NOAD_SIZE);
@@ -25491,7 +25504,7 @@ q = self.cur_list.aux_field.int();
 } else {
 q = self.mem[(self.cur_list.aux_field.int() + 2) as usize].lh();
 if (self.mem[q as usize].b0() != LEFT_NOAD) || (self.cur_list.etex_aux_field == 0) {
-self.confusion(888);
+self.confusion(889);
 }
 let t4 = (self.cur_list.aux_field.int() + 2) as usize;
 let t5 = self.mem[self.cur_list.etex_aux_field as usize].rh();
@@ -25568,16 +25581,16 @@ if self.cur_cmd == SUP_MARK {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1155);
+self.print(1156);
 self.help_ptr = 1;
-self.help_line[0] = 1156;
+self.help_line[0] = 1157;
 } else {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1157);
+self.print(1158);
 self.help_ptr = 1;
-self.help_line[0] = 1158;
+self.help_line[0] = 1159;
 }
 self.error();
 }
@@ -25599,11 +25612,11 @@ self.scan_dimen(false, false, false);
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1165);
+self.print(1166);
 self.help_ptr = 3;
-self.help_line[2] = 1166;
-self.help_line[1] = 1167;
-self.help_line[0] = 1168;
+self.help_line[2] = 1167;
+self.help_line[1] = 1168;
+self.help_line[0] = 1169;
 self.error();
 } else {
 let t4 = self.get_node(FRACTION_NOAD_SIZE);
@@ -25665,15 +25678,15 @@ self.scan_delimiter(self.size.mem_top - 12, false);
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(788);
+self.print(789);
 if t == 1 {
-self.print_esc(889);
-self.help_ptr = 1;
-self.help_line[0] = 1169;
-} else {
-self.print_esc(888);
+self.print_esc(890);
 self.help_ptr = 1;
 self.help_line[0] = 1170;
+} else {
+self.print_esc(889);
+self.help_ptr = 1;
+self.help_line[0] = 1171;
 }
 self.error();
 } else {
@@ -25755,7 +25768,7 @@ q = p;
 r = self.mem[(p + LIST_OFFSET) as usize].rh();
 self.free_node(p, BOX_NODE_SIZE);
 if r == 0 {
-self.confusion(1372);
+self.confusion(1373);
 }
 if x > 0 {
 p = r;
@@ -25871,11 +25884,11 @@ if ((self.font_params[(self.eqtb[((MATH_FONT_BASE + 2) + TEXT_SIZE - ACTIVE_BASE
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1171);
+self.print(1172);
 self.help_ptr = 3;
-self.help_line[2] = 1172;
-self.help_line[1] = 1173;
-self.help_line[0] = 1174;
+self.help_line[2] = 1173;
+self.help_line[1] = 1174;
+self.help_line[0] = 1175;
 self.error();
 self.flush_math();
 danger = true;
@@ -25884,11 +25897,11 @@ if ((self.font_params[(self.eqtb[((MATH_FONT_BASE + 3) + TEXT_SIZE - ACTIVE_BASE
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1175);
+self.print(1176);
 self.help_ptr = 3;
-self.help_line[2] = 1176;
-self.help_line[1] = 1177;
-self.help_line[0] = 1178;
+self.help_line[2] = 1177;
+self.help_line[1] = 1178;
+self.help_line[0] = 1179;
 self.error();
 self.flush_math();
 danger = true;
@@ -25903,10 +25916,10 @@ if self.cur_cmd != MATH_SHIFT {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1179);
+self.print(1180);
 self.help_ptr = 2;
-self.help_line[1] = 1180;
-self.help_line[0] = 1181;
+self.help_line[1] = 1181;
+self.help_line[0] = 1182;
 self.back_error();
 }
 self.cur_mlist = p;
@@ -25928,11 +25941,11 @@ if ((self.font_params[(self.eqtb[((MATH_FONT_BASE + 2) + TEXT_SIZE - ACTIVE_BASE
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1171);
+self.print(1172);
 self.help_ptr = 3;
-self.help_line[2] = 1172;
-self.help_line[1] = 1173;
-self.help_line[0] = 1174;
+self.help_line[2] = 1173;
+self.help_line[1] = 1174;
+self.help_line[0] = 1175;
 self.error();
 self.flush_math();
 danger = true;
@@ -25941,11 +25954,11 @@ if ((self.font_params[(self.eqtb[((MATH_FONT_BASE + 3) + TEXT_SIZE - ACTIVE_BASE
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1175);
+self.print(1176);
 self.help_ptr = 3;
-self.help_line[2] = 1176;
-self.help_line[1] = 1177;
-self.help_line[0] = 1178;
+self.help_line[2] = 1177;
+self.help_line[1] = 1178;
+self.help_line[0] = 1179;
 self.error();
 self.flush_math();
 danger = true;
@@ -25984,10 +25997,10 @@ if self.cur_cmd != MATH_SHIFT {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1179);
+self.print(1180);
 self.help_ptr = 2;
-self.help_line[1] = 1180;
-self.help_line[0] = 1181;
+self.help_line[1] = 1181;
+self.help_line[0] = 1182;
 self.back_error();
 }
 }
@@ -26114,13 +26127,13 @@ if (self.cur_cs == 0) || (self.cur_cs > FROZEN_CONTROL_SEQUENCE) {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1200);
+self.print(1201);
 self.help_ptr = 5;
-self.help_line[4] = 1201;
-self.help_line[3] = 1202;
-self.help_line[2] = 1203;
-self.help_line[1] = 1204;
-self.help_line[0] = 1205;
+self.help_line[4] = 1202;
+self.help_line[3] = 1203;
+self.help_line[2] = 1204;
+self.help_line[1] = 1205;
+self.help_line[0] = 1206;
 if self.cur_cs == 0 {
 self.back_input();
 }
@@ -26164,12 +26177,12 @@ if self.cur_cmd != REGISTER {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(694);
-self.print_cmd_chr(self.cur_cmd, self.cur_chr);
 self.print(695);
+self.print_cmd_chr(self.cur_cmd, self.cur_chr);
+self.print(696);
 self.print_cmd_chr(q, 0);
 self.help_ptr = 1;
-self.help_line[0] = 1226;
+self.help_line[0] = 1227;
 self.error();
 break 'exit_on1;
 }
@@ -26221,7 +26234,7 @@ s = self.eqtb[(l - ACTIVE_BASE) as usize].rh();
 if q == REGISTER {
 self.scan_optional_equals();
 } else {
-if self.scan_keyword(1222) {
+if self.scan_keyword(1223) {
 }
 }
 self.arith_error = false;
@@ -26323,10 +26336,10 @@ if self.arith_error {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1223);
+self.print(1224);
 self.help_ptr = 2;
-self.help_line[1] = 1224;
-self.help_line[0] = 1225;
+self.help_line[1] = 1225;
+self.help_line[0] = 1226;
 if p >= GLUE_VAL {
 self.delete_glue_ref(self.cur_val);
 }
@@ -26382,9 +26395,9 @@ if (self.cur_val <= 0) || (self.cur_val > 32767) {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1229);
+self.print(1230);
 self.help_ptr = 1;
-self.help_line[0] = 1230;
+self.help_line[0] = 1231;
 self.int_error(self.cur_val);
 } else {
 self.cur_list.aux_field.set_lh(self.cur_val);
@@ -26408,10 +26421,10 @@ if self.cur_val < 0 {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(967);
-self.print_esc(536);
+self.print(968);
+self.print_esc(537);
 self.help_ptr = 1;
-self.help_line[0] = 1231;
+self.help_line[0] = 1232;
 self.int_error(self.cur_val);
 } else {
 let t4 = p as usize;
@@ -26444,10 +26457,10 @@ if (self.cur_val < BATCH_MODE) || (self.cur_val > ERROR_STOP_MODE) {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1357);
+self.print(1358);
 self.help_ptr = 2;
-self.help_line[1] = 1358;
-self.help_line[0] = 1359;
+self.help_line[1] = 1359;
+self.help_line[0] = 1360;
 self.int_error(self.cur_val);
 } else {
 self.cur_chr = self.cur_val;
@@ -26500,14 +26513,14 @@ t = self.hash[(u - HASH_BASE) as usize].rh();
 } else {
 if u >= SINGLE_BASE {
 if u == NULL_CS {
-t = 1235;
+t = 1236;
 } else {
 t = u - SINGLE_BASE;
 }
 } else {
 old_setting = self.selector;
 self.selector = NEW_STRING;
-self.print(1235);
+self.print(1236);
 self.print(u - ACTIVE_BASE);
 self.selector = old_setting;
 if (self.pool_ptr + 1) > self.size.pool_size {
@@ -26524,33 +26537,33 @@ self.eq_define(u, SET_FONT, FONT_BASE);
 self.scan_optional_equals();
 self.scan_file_name();
 self.name_in_progress = true;
-if self.scan_keyword(1236) {
+if self.scan_keyword(1237) {
 self.scan_dimen(false, false, false);
 s = self.cur_val;
 if (s <= 0) || (s >= 134217728) {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1238);
-self.print_scaled(s);
 self.print(1239);
+self.print_scaled(s);
+self.print(1240);
 self.help_ptr = 2;
-self.help_line[1] = 1240;
-self.help_line[0] = 1241;
+self.help_line[1] = 1241;
+self.help_line[0] = 1242;
 self.error();
 s = 10 * 65536;
 }
 } else {
-if self.scan_keyword(1237) {
+if self.scan_keyword(1238) {
 self.scan_int();
 s = -self.cur_val;
 if (self.cur_val <= 0) || (self.cur_val > 32768) {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(560);
+self.print(561);
 self.help_ptr = 1;
-self.help_line[0] = 561;
+self.help_line[0] = 562;
 self.int_error(self.cur_val);
 s = -1000;
 }
@@ -26615,13 +26628,13 @@ if self.cur_cmd <= MAX_NON_PREFIXED_COMMAND {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1192);
+self.print(1193);
 self.print_cmd_chr(self.cur_cmd, self.cur_chr);
 self.print_char(39);
 self.help_ptr = 1;
-self.help_line[0] = 1193;
-if self.etex_mode == 1 {
 self.help_line[0] = 1194;
+if self.etex_mode == 1 {
+self.help_line[0] = 1195;
 }
 self.back_error();
 break 'exit_on1;
@@ -26642,18 +26655,18 @@ if (self.cur_cmd != DEF) && (((a % 4) != 0) || (j != 0)) {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(694);
-self.print_esc(1184);
-self.print(1195);
+self.print(695);
 self.print_esc(1185);
+self.print(1196);
+self.print_esc(1186);
 self.help_ptr = 1;
-self.help_line[0] = 1196;
-if self.etex_mode == 1 {
 self.help_line[0] = 1197;
-self.print(1195);
-self.print_esc(1198);
+if self.etex_mode == 1 {
+self.help_line[0] = 1198;
+self.print(1196);
+self.print_esc(1199);
 }
-self.print(1199);
+self.print(1200);
 self.print_cmd_chr(self.cur_cmd, self.cur_chr);
 self.print_char(39);
 self.error();
@@ -26838,14 +26851,14 @@ _ => {
 j = self.cur_chr;
 self.scan_int();
 n = self.cur_val;
-if !self.scan_keyword(853) {
+if !self.scan_keyword(854) {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1085);
+self.print(1086);
 self.help_ptr = 2;
-self.help_line[1] = 1216;
-self.help_line[0] = 1217;
+self.help_line[1] = 1217;
+self.help_line[0] = 1218;
 self.error();
 }
 self.get_r_token();
@@ -27050,16 +27063,16 @@ if ((self.cur_val < 0) && (p < DEL_CODE_BASE)) || (self.cur_val > n) {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1218);
+self.print(1219);
 self.print_int(self.cur_val);
 if p < DEL_CODE_BASE {
-self.print(1219);
-} else {
 self.print(1220);
+} else {
+self.print(1221);
 }
 self.print_int(n);
 self.help_ptr = 1;
-self.help_line[0] = 1221;
+self.help_line[0] = 1222;
 self.error();
 self.cur_val = 0;
 }
@@ -27114,11 +27127,11 @@ self.scan_box(n);
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(689);
-self.print_esc(540);
+self.print(690);
+self.print_esc(541);
 self.help_ptr = 2;
-self.help_line[1] = 1227;
-self.help_line[0] = 1228;
+self.help_line[1] = 1228;
+self.help_line[0] = 1229;
 self.error();
 }
 }
@@ -27188,7 +27201,7 @@ break 'done_on1;
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1232);
+self.print(1233);
 self.help_ptr = 0;
 self.error();
 loop {
@@ -27236,7 +27249,7 @@ self.new_font(a);
 self.new_interaction();
 }
 _ => {
-self.confusion(1191);
+self.confusion(1192);
 }
 }
 }
@@ -27262,7 +27275,7 @@ if c != 0 {
 self.scan_optional_equals();
 self.scan_file_name();
 if self.cur_ext == 339 {
-self.cur_ext = 802;
+self.cur_ext = 803;
 }
 self.pack_file_name(self.cur_name, self.cur_area, self.cur_ext);
 if self.a_open_in(Stream::ReadFile(n)) {
@@ -27309,16 +27322,16 @@ self.use_err_help = true;
 } else {
 if self.long_help_seen {
 self.help_ptr = 1;
-self.help_line[0] = 1248;
+self.help_line[0] = 1249;
 } else {
 if self.interaction < ERROR_STOP_MODE {
 self.long_help_seen = true;
 }
 self.help_ptr = 4;
-self.help_line[3] = 1249;
-self.help_line[2] = 1250;
-self.help_line[1] = 1251;
-self.help_line[0] = 1252;
+self.help_line[3] = 1250;
+self.help_line[2] = 1251;
+self.help_line[1] = 1252;
+self.help_line[0] = 1253;
 }
 }
 self.error();
@@ -27381,11 +27394,11 @@ p = self.mem[(self.cur_ptr + 1) as usize].rh();
 }
 }
 self.begin_diagnostic();
-self.print_nl(1268);
+self.print_nl(1269);
 self.print_int(self.cur_val);
 self.print_char(61);
 if p == 0 {
-self.print(415);
+self.print(416);
 } else {
 self.show_box(p);
 }
@@ -27394,7 +27407,7 @@ self.show_box(p);
 self.get_token();
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(1264);
+self.print_nl(1265);
 if self.cur_cs != 0 {
 self.sprint_cs(self.cur_cs);
 self.print_char(61);
@@ -27411,8 +27424,8 @@ self.begin_diagnostic();
 self.print_nl(339);
 self.print_ln();
 if self.cond_ptr == 0 {
-self.print_nl(368);
-self.print(1354);
+self.print_nl(369);
+self.print(1355);
 } else {
 p = self.cond_ptr;
 n = 0;
@@ -27425,15 +27438,15 @@ t = self.cur_if;
 l = self.if_line;
 m = self.if_limit;
 loop {
-self.print_nl(1355);
+self.print_nl(1356);
 self.print_int(n);
-self.print(575);
+self.print(576);
 self.print_cmd_chr(IF_TEST, t);
 if m == FI_CODE {
-self.print_esc(787);
+self.print_esc(788);
 }
 if l != 0 {
-self.print(1353);
+self.print(1354);
 self.print_int(l);
 }
 n = n - 1;
@@ -27448,7 +27461,7 @@ _ => {
 p = self.the_toks();
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(1264);
+self.print_nl(1265);
 self.token_show(self.size.mem_top - 3);
 self.flush_list(self.mem[(self.size.mem_top - 3) as usize].rh());
 break 'common_ending_on1;
@@ -27458,11 +27471,11 @@ self.end_diagnostic(true);
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1269);
+self.print(1270);
 if self.selector == TERM_AND_LOG {
 if self.eqtb[(INT_BASE + TRACING_ONLINE_CODE - ACTIVE_BASE) as usize].int() <= 0 {
 self.selector = TERM_ONLY;
-self.print(1270);
+self.print(1271);
 self.selector = TERM_AND_LOG;
 }
 }
@@ -27473,16 +27486,16 @@ self.error_count = self.error_count - 1;
 } else {
 if self.eqtb[(INT_BASE + TRACING_ONLINE_CODE - ACTIVE_BASE) as usize].int() > 0 {
 self.help_ptr = 3;
-self.help_line[2] = 1259;
-self.help_line[1] = 1260;
-self.help_line[0] = 1261;
+self.help_line[2] = 1260;
+self.help_line[1] = 1261;
+self.help_line[0] = 1262;
 } else {
 self.help_ptr = 5;
-self.help_line[4] = 1259;
-self.help_line[3] = 1260;
-self.help_line[2] = 1261;
-self.help_line[1] = 1262;
-self.help_line[0] = 1263;
+self.help_line[4] = 1260;
+self.help_line[3] = 1261;
+self.help_line[2] = 1262;
+self.help_line[1] = 1263;
+self.help_line[0] = 1264;
 }
 }
 self.error();
@@ -27500,9 +27513,9 @@ if self.save_ptr != 0 {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1272);
+self.print(1273);
 self.help_ptr = 1;
-self.help_line[0] = 1273;
+self.help_line[0] = 1274;
 if self.interaction == ERROR_STOP_MODE {
 self.interaction = SCROLL_MODE;
 }
@@ -27513,7 +27526,7 @@ self.history = FATAL_ERROR_STOP;
 self.jump_out();
 }
 self.selector = NEW_STRING;
-self.print(1286);
+self.print(1287);
 self.print(self.job_name);
 self.print_char(32);
 self.print_int(self.eqtb[(INT_BASE + YEAR_CODE - ACTIVE_BASE) as usize].int());
@@ -27533,9 +27546,9 @@ self.overflow(258, self.size.pool_size - self.init_pool_ptr);
 self.format_ident = self.make_string();
 self.pack_job_name(FORMAT_EXTENSION);
 while !self.w_open_out(Stream::FmtFile) {
-self.prompt_file_name(1287, FORMAT_EXTENSION);
+self.prompt_file_name(1288, FORMAT_EXTENSION);
 }
-self.print_nl(1288);
+self.print_nl(1289);
 { let t2 = self.w_make_name_string(Stream::FmtFile); self.slow_print(t2) };
 self.str_ptr = self.str_ptr - 1;
 self.pool_ptr = self.str_start[self.str_ptr as usize];
@@ -27588,7 +27601,7 @@ w.set_b3(i32::from(self.str_pool[(k + 3) as usize]) + MIN_QUARTERWORD);
 self.host.fmt_file.put();
 self.print_ln();
 self.print_int(self.str_ptr);
-self.print(1274);
+self.print(1275);
 self.print_int(self.pool_ptr);
 self.sort_avail();
 self.var_used = 0;
@@ -27642,7 +27655,7 @@ self.host.fmt_file.word().set_int(self.dyn_used);
 self.host.fmt_file.put();
 self.print_ln();
 self.print_int(x);
-self.print(1275);
+self.print(1276);
 self.print_int(self.var_used);
 self.print_char(38);
 self.print_int(self.dyn_used);
@@ -27737,7 +27750,7 @@ self.host.fmt_file.word().set_int(self.cs_count);
 self.host.fmt_file.put();
 self.print_ln();
 self.print_int(self.cs_count);
-self.print(1276);
+self.print(1277);
 self.host.fmt_file.word().set_int(self.fmem_ptr);
 self.host.fmt_file.put();
 for t14 in 0..=self.fmem_ptr - 1 { k = t14;
@@ -27793,21 +27806,21 @@ self.host.fmt_file.word().set_int(self.font_bchar[(k - FONT_BASE) as usize]);
 self.host.fmt_file.put();
 self.host.fmt_file.word().set_int(self.font_false_bchar[(k - FONT_BASE) as usize]);
 self.host.fmt_file.put();
-self.print_nl(1279);
+self.print_nl(1280);
 self.print_esc(self.hash[(FONT_ID_BASE + k - HASH_BASE) as usize].rh());
 self.print_char(61);
 self.print_file_name(self.font_name[(k - FONT_BASE) as usize], self.font_area[(k - FONT_BASE) as usize], 339);
 if self.font_size[(k - FONT_BASE) as usize] != self.font_dsize[(k - FONT_BASE) as usize] {
-self.print(751);
+self.print(752);
 self.print_scaled(self.font_size[(k - FONT_BASE) as usize]);
-self.print(402);
+self.print(403);
 }
 }
 self.print_ln();
 self.print_int(self.fmem_ptr - 7);
-self.print(1277);
-self.print_int(self.font_ptr - FONT_BASE);
 self.print(1278);
+self.print_int(self.font_ptr - FONT_BASE);
+self.print(1279);
 if self.font_ptr != (FONT_BASE + 1) {
 self.print_char(115);
 }
@@ -27825,7 +27838,7 @@ self.host.fmt_file.put();
 }
 self.print_ln();
 self.print_int(self.hyph_count);
-self.print(1280);
+self.print(1281);
 if self.hyph_count != 1 {
 self.print_char(115);
 }
@@ -27850,21 +27863,21 @@ self.host.fmt_file.put();
 self.host.fmt_file.word().set_int(self.hyf_next[(k - 1) as usize]);
 self.host.fmt_file.put();
 }
-self.print_nl(1281);
+self.print_nl(1282);
 self.print_int(self.trie_max);
-self.print(1282);
-self.print_int(self.trie_op_ptr);
 self.print(1283);
+self.print_int(self.trie_op_ptr);
+self.print(1284);
 if self.trie_op_ptr != 1 {
 self.print_char(115);
 }
-self.print(1284);
+self.print(1285);
 self.print_int(self.size.trie_op_size);
 for t19 in (0..=255).rev() { k = t19;
 if self.trie_used[k as usize] > MIN_QUARTERWORD {
-self.print_nl(811);
+self.print_nl(812);
 self.print_int(self.trie_used[k as usize] - MIN_QUARTERWORD);
-self.print(1285);
+self.print(1286);
 self.print_int(k);
 self.host.fmt_file.word().set_int(k);
 self.host.fmt_file.put();
@@ -28043,10 +28056,10 @@ self.unsave();
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1055);
+self.print(1056);
 self.help_ptr = 2;
-self.help_line[1] = 1056;
-self.help_line[0] = 1057;
+self.help_line[1] = 1057;
+self.help_line[0] = 1058;
 self.error();
 }
 14 | 15 | 16 => { // semi_simple_group, math_shift_group, math_left_group
@@ -28125,10 +28138,10 @@ if (self.cur_input.loc_field != 0) || ((self.cur_input.index_field != OUTPUT_TEX
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1022);
+self.print(1023);
 self.help_ptr = 2;
-self.help_line[1] = 1023;
-self.help_line[0] = 1024;
+self.help_line[1] = 1024;
+self.help_line[0] = 1025;
 self.error();
 loop {
 self.get_token();
@@ -28143,13 +28156,13 @@ if self.eqtb[(BOX_BASE + 255 - ACTIVE_BASE) as usize].rh() != 0 {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(1025);
-self.print_esc(414);
+self.print(1026);
+self.print_esc(415);
 self.print_int(255);
 self.help_ptr = 3;
-self.help_line[2] = 1026;
-self.help_line[1] = 1027;
-self.help_line[0] = 1028;
+self.help_line[2] = 1027;
+self.help_line[1] = 1028;
+self.help_line[0] = 1029;
 self.box_error(255);
 }
 if self.cur_list.tail_field != self.cur_list.head_field {
@@ -28187,11 +28200,11 @@ self.cur_tok = 4095 + FROZEN_CR;
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
-self.print(634);
-self.print_esc(911);
 self.print(635);
+self.print_esc(912);
+self.print(636);
 self.help_ptr = 1;
-self.help_line[0] = 1137;
+self.help_line[0] = 1138;
 self.ins_error();
 }
 7 => { // no_align_group
@@ -28257,7 +28270,7 @@ self.cur_list.tail_field = p;
 }
 }
 _ => {
-self.confusion(1058);
+self.confusion(1059);
 }
 }
 }
@@ -28309,7 +28322,11 @@ self.cancel_boundary = true;
 if self.cur_list.aux_field.lh() == 1000 {
 { state1 = 14; continue 'go1; };
 } else {
+if self.ltx_on && self.ltx_spacing() {
+{ state1 = 14; continue 'go1; };
+} else {
 self.app_space();
+}
 }
 }
 166 | 267 => { // hmode+ex_space, mmode+ex_space
@@ -28659,6 +28676,11 @@ self.ltx_tag(self.lig_stack);
 let t22 = self.lig_stack as usize;
 let t23 = self.cur_l;
 self.mem[t22].set_b1(t23);
+if self.ltx_on {
+self.kerning = self.ltx_kerning(self.cur_l);
+} else {
+self.kerning = false;
+}
 self.cur_q = self.cur_list.tail_field;
 if self.cancel_boundary {
 self.cancel_boundary = false;
@@ -28694,6 +28716,9 @@ let t26 = self.mem[self.main_p as usize].b1() + 1;
 self.mem[t25].set_b1(t26);
 self.rt_hit = false;
 }
+}
+if self.kerning {
+self.cur_q = self.ltx_kern_ligature(self.cur_q);
 }
 let t27 = self.cur_q as usize;
 let t28 = self.main_p;
@@ -28823,6 +28848,58 @@ self.cur_r = 256 + MIN_QUARTERWORD;
 }
 state1 = 10; }
 10 => {
+if self.kerning {
+self.main_k = self.ltx_kern_between(self.cur_l, self.cur_r);
+if self.main_k != 0 {
+if self.cur_l < (256 + MIN_QUARTERWORD) {
+if self.mem[self.cur_q as usize].rh() > 0 {
+if self.mem[self.cur_list.tail_field as usize].b1() == (self.hyphen_char[(self.main_f - FONT_BASE) as usize] + MIN_QUARTERWORD) {
+self.ins_disc = true;
+}
+}
+if self.ligature_present {
+self.main_p = self.new_ligature(self.main_f, self.cur_l, self.mem[self.cur_q as usize].rh());
+if self.lft_hit {
+let t42 = self.main_p as usize;
+self.mem[t42].set_b1(2);
+self.lft_hit = false;
+}
+if self.rt_hit {
+if self.lig_stack == 0 {
+let t43 = self.main_p as usize;
+let t44 = self.mem[self.main_p as usize].b1() + 1;
+self.mem[t43].set_b1(t44);
+self.rt_hit = false;
+}
+}
+if self.kerning {
+self.cur_q = self.ltx_kern_ligature(self.cur_q);
+}
+let t45 = self.cur_q as usize;
+let t46 = self.main_p;
+self.mem[t45].set_rh(t46);
+self.cur_list.tail_field = self.main_p;
+self.ligature_present = false;
+}
+if self.ins_disc {
+self.ins_disc = false;
+if self.cur_list.mode_field > 0 {
+let t47 = self.new_disc();
+let t48 = self.cur_list.tail_field as usize;
+self.mem[t48].set_rh(t47);
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
+}
+}
+}
+let t49 = self.new_kern(self.main_k);
+let t50 = self.cur_list.tail_field as usize;
+self.mem[t50].set_rh(t49);
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
+let t51 = self.cur_list.tail_field as usize;
+self.mem[t51].set_b1(AUTO_KERN);
+{ state1 = 5; continue 'go1; };
+}
+}
 if ((self.main_i.b2() - MIN_QUARTERWORD) % 4) != LIG_TAG {
 { state1 = 4; continue 'go1; };
 }
@@ -28852,37 +28929,40 @@ self.ins_disc = true;
 if self.ligature_present {
 self.main_p = self.new_ligature(self.main_f, self.cur_l, self.mem[self.cur_q as usize].rh());
 if self.lft_hit {
-let t42 = self.main_p as usize;
-self.mem[t42].set_b1(2);
+let t52 = self.main_p as usize;
+self.mem[t52].set_b1(2);
 self.lft_hit = false;
 }
 if self.rt_hit {
 if self.lig_stack == 0 {
-let t43 = self.main_p as usize;
-let t44 = self.mem[self.main_p as usize].b1() + 1;
-self.mem[t43].set_b1(t44);
+let t53 = self.main_p as usize;
+let t54 = self.mem[self.main_p as usize].b1() + 1;
+self.mem[t53].set_b1(t54);
 self.rt_hit = false;
 }
 }
-let t45 = self.cur_q as usize;
-let t46 = self.main_p;
-self.mem[t45].set_rh(t46);
+if self.kerning {
+self.cur_q = self.ltx_kern_ligature(self.cur_q);
+}
+let t55 = self.cur_q as usize;
+let t56 = self.main_p;
+self.mem[t55].set_rh(t56);
 self.cur_list.tail_field = self.main_p;
 self.ligature_present = false;
 }
 if self.ins_disc {
 self.ins_disc = false;
 if self.cur_list.mode_field > 0 {
-let t47 = self.new_disc();
-let t48 = self.cur_list.tail_field as usize;
-self.mem[t48].set_rh(t47);
+let t57 = self.new_disc();
+let t58 = self.cur_list.tail_field as usize;
+self.mem[t58].set_rh(t57);
 self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
 }
 }
 }
-let t49 = self.new_kern(self.font_info[((self.kern_base[(self.main_f - FONT_BASE) as usize] + (256 * self.main_j.b2())) + self.main_j.b3()) as usize].int());
-let t50 = self.cur_list.tail_field as usize;
-self.mem[t50].set_rh(t49);
+let t59 = self.new_kern(self.font_info[((self.kern_base[(self.main_f - FONT_BASE) as usize] + (256 * self.main_j.b2())) + self.main_j.b3()) as usize].int());
+let t60 = self.cur_list.tail_field as usize;
+self.mem[t60].set_rh(t59);
 self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
 { state1 = 5; continue 'go1; };
 }
@@ -28911,13 +28991,13 @@ self.bchar = 256 + MIN_QUARTERWORD;
 if self.lig_stack >= self.hi_mem_min {
 self.main_p = self.lig_stack;
 self.lig_stack = self.new_lig_item(self.cur_r);
-let t51 = (self.lig_stack + 1) as usize;
-let t52 = self.main_p;
-self.mem[t51].set_rh(t52);
+let t61 = (self.lig_stack + 1) as usize;
+let t62 = self.main_p;
+self.mem[t61].set_rh(t62);
 } else {
-let t53 = self.lig_stack as usize;
-let t54 = self.cur_r;
-self.mem[t53].set_b1(t54);
+let t63 = self.lig_stack as usize;
+let t64 = self.cur_r;
+self.mem[t63].set_b1(t64);
 }
 }
 }
@@ -28925,9 +29005,9 @@ self.mem[t53].set_b1(t54);
 self.cur_r = self.main_j.b3();
 self.main_p = self.lig_stack;
 self.lig_stack = self.new_lig_item(self.cur_r);
-let t55 = self.lig_stack as usize;
-let t56 = self.main_p;
-self.mem[t55].set_rh(t56);
+let t65 = self.lig_stack as usize;
+let t66 = self.main_p;
+self.mem[t65].set_rh(t66);
 }
 7 | 11 => { // 7+min_quarterword, 11+min_quarterword
 if self.cur_l < (256 + MIN_QUARTERWORD) {
@@ -28939,30 +29019,33 @@ self.ins_disc = true;
 if self.ligature_present {
 self.main_p = self.new_ligature(self.main_f, self.cur_l, self.mem[self.cur_q as usize].rh());
 if self.lft_hit {
-let t57 = self.main_p as usize;
-self.mem[t57].set_b1(2);
+let t67 = self.main_p as usize;
+self.mem[t67].set_b1(2);
 self.lft_hit = false;
 }
 if false {
 if self.lig_stack == 0 {
-let t58 = self.main_p as usize;
-let t59 = self.mem[self.main_p as usize].b1() + 1;
-self.mem[t58].set_b1(t59);
+let t68 = self.main_p as usize;
+let t69 = self.mem[self.main_p as usize].b1() + 1;
+self.mem[t68].set_b1(t69);
 self.rt_hit = false;
 }
 }
-let t60 = self.cur_q as usize;
-let t61 = self.main_p;
-self.mem[t60].set_rh(t61);
+if self.kerning {
+self.cur_q = self.ltx_kern_ligature(self.cur_q);
+}
+let t70 = self.cur_q as usize;
+let t71 = self.main_p;
+self.mem[t70].set_rh(t71);
 self.cur_list.tail_field = self.main_p;
 self.ligature_present = false;
 }
 if self.ins_disc {
 self.ins_disc = false;
 if self.cur_list.mode_field > 0 {
-let t62 = self.new_disc();
-let t63 = self.cur_list.tail_field as usize;
-self.mem[t63].set_rh(t62);
+let t72 = self.new_disc();
+let t73 = self.cur_list.tail_field as usize;
+self.mem[t73].set_rh(t72);
 self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
 }
 }
@@ -29007,9 +29090,9 @@ state1 = 13; }
 13 => {
 self.main_p = self.mem[(self.lig_stack + 1) as usize].rh();
 if self.main_p > 0 {
-let t64 = self.cur_list.tail_field as usize;
-let t65 = self.main_p;
-self.mem[t64].set_rh(t65);
+let t74 = self.cur_list.tail_field as usize;
+let t75 = self.main_p;
+self.mem[t74].set_rh(t75);
 self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
 }
 self.temp_ptr = self.lig_stack;
@@ -29034,26 +29117,29 @@ self.main_p = self.font_glue[(self.eqtb[(CUR_FONT_LOC - ACTIVE_BASE) as usize].r
 if self.main_p == 0 {
 self.main_p = self.new_spec(self.size.mem_bot);
 self.main_k = self.param_base[(self.eqtb[(CUR_FONT_LOC - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize] + SPACE_CODE;
-let t66 = (self.main_p + WIDTH_OFFSET) as usize;
-let t67 = self.font_info[self.main_k as usize].int();
-self.mem[t66].set_int(t67);
-let t68 = (self.main_p + 2) as usize;
-let t69 = self.font_info[(self.main_k + 1) as usize].int();
-self.mem[t68].set_int(t69);
-let t70 = (self.main_p + 3) as usize;
-let t71 = self.font_info[(self.main_k + 2) as usize].int();
-self.mem[t70].set_int(t71);
-let t72 = (self.eqtb[(CUR_FONT_LOC - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize;
-let t73 = self.main_p;
-self.font_glue[t72] = t73;
+let t76 = (self.main_p + WIDTH_OFFSET) as usize;
+let t77 = self.font_info[self.main_k as usize].int();
+self.mem[t76].set_int(t77);
+let t78 = (self.main_p + 2) as usize;
+let t79 = self.font_info[(self.main_k + 1) as usize].int();
+self.mem[t78].set_int(t79);
+let t80 = (self.main_p + 3) as usize;
+let t81 = self.font_info[(self.main_k + 2) as usize].int();
+self.mem[t80].set_int(t81);
+let t82 = (self.eqtb[(CUR_FONT_LOC - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize;
+let t83 = self.main_p;
+self.font_glue[t82] = t83;
 }
 self.temp_ptr = self.new_glue(self.main_p);
 } else {
 self.temp_ptr = self.new_param_glue(SPACE_SKIP_CODE);
 }
-let t74 = self.cur_list.tail_field as usize;
-let t75 = self.temp_ptr;
-self.mem[t74].set_rh(t75);
+if self.ltx_on {
+self.ltx_adjust_space();
+}
+let t84 = self.cur_list.tail_field as usize;
+let t85 = self.temp_ptr;
+self.mem[t84].set_rh(t85);
 self.cur_list.tail_field = self.temp_ptr;
 { state1 = 1; continue 'go1; };
 state1 = 15; }
@@ -29126,10 +29212,10 @@ self.etex_mode = x;
 }
 if self.etex_mode == 1 {
 self.max_reg_num = 32767;
-self.max_reg_help_line = 1404;
+self.max_reg_help_line = 1405;
 } else {
 self.max_reg_num = 255;
-self.max_reg_help_line = 697;
+self.max_reg_help_line = 698;
 }
 self.host.fmt_file.get();
 x = self.host.fmt_file.now().int();
@@ -29682,13 +29768,13 @@ self.end_file_reading();
 }
 }
 while self.open_parens > 0 {
-self.print(1290);
+self.print(1291);
 self.open_parens = self.open_parens - 1;
 }
 if self.cur_level > LEVEL_ONE {
 self.print_nl(40);
-self.print_esc(1291);
-self.print(1292);
+self.print_esc(1292);
+self.print(1293);
 self.print_int(self.cur_level - LEVEL_ONE);
 self.print_char(41);
 if self.etex_mode == 1 {
@@ -29697,14 +29783,14 @@ self.show_save_groups();
 }
 while self.cond_ptr != 0 {
 self.print_nl(40);
-self.print_esc(1291);
-self.print(1293);
+self.print_esc(1292);
+self.print(1294);
 self.print_cmd_chr(IF_TEST, self.cur_if);
 if self.if_line != 0 {
-self.print(1294);
+self.print(1295);
 self.print_int(self.if_line);
 }
-self.print(1295);
+self.print(1296);
 self.if_line = self.mem[(self.cond_ptr + 1) as usize].int();
 self.cur_if = self.mem[self.cond_ptr as usize].b1();
 self.temp_ptr = self.cond_ptr;
@@ -29715,7 +29801,7 @@ if self.history != SPOTLESS {
 if (self.history == WARNING_ISSUED) || (self.interaction < ERROR_STOP_MODE) {
 if self.selector == TERM_AND_LOG {
 self.selector = TERM_ONLY;
-self.print_nl(1296);
+self.print_nl(1297);
 self.selector = TERM_AND_LOG;
 }
 }
@@ -29740,7 +29826,7 @@ self.delete_glue_ref(self.last_glue);
 }
 self.store_fmt_file();
 break 'exit_on1;
-self.print_nl(1297);
+self.print_nl(1298);
 break 'exit_on1;
 }
 }
@@ -29749,230 +29835,230 @@ break 'exit_on1;
 pub fn init_prim(&mut self) {
 self.no_new_control_sequence = false;
 self.first = 0;
-self.primitive(381, ASSIGN_GLUE, GLUE_BASE + LINE_SKIP_CODE);
-self.primitive(382, ASSIGN_GLUE, GLUE_BASE + BASELINE_SKIP_CODE);
-self.primitive(383, ASSIGN_GLUE, GLUE_BASE + PAR_SKIP_CODE);
-self.primitive(384, ASSIGN_GLUE, GLUE_BASE + ABOVE_DISPLAY_SKIP_CODE);
-self.primitive(385, ASSIGN_GLUE, GLUE_BASE + BELOW_DISPLAY_SKIP_CODE);
-self.primitive(386, ASSIGN_GLUE, GLUE_BASE + ABOVE_DISPLAY_SHORT_SKIP_CODE);
-self.primitive(387, ASSIGN_GLUE, GLUE_BASE + BELOW_DISPLAY_SHORT_SKIP_CODE);
-self.primitive(388, ASSIGN_GLUE, GLUE_BASE + LEFT_SKIP_CODE);
-self.primitive(389, ASSIGN_GLUE, GLUE_BASE + RIGHT_SKIP_CODE);
-self.primitive(390, ASSIGN_GLUE, GLUE_BASE + TOP_SKIP_CODE);
-self.primitive(391, ASSIGN_GLUE, GLUE_BASE + SPLIT_TOP_SKIP_CODE);
-self.primitive(392, ASSIGN_GLUE, GLUE_BASE + TAB_SKIP_CODE);
-self.primitive(393, ASSIGN_GLUE, GLUE_BASE + SPACE_SKIP_CODE);
-self.primitive(394, ASSIGN_GLUE, GLUE_BASE + XSPACE_SKIP_CODE);
-self.primitive(395, ASSIGN_GLUE, GLUE_BASE + PAR_FILL_SKIP_CODE);
-self.primitive(396, ASSIGN_MU_GLUE, GLUE_BASE + THIN_MU_SKIP_CODE);
-self.primitive(397, ASSIGN_MU_GLUE, GLUE_BASE + MED_MU_SKIP_CODE);
-self.primitive(398, ASSIGN_MU_GLUE, GLUE_BASE + THICK_MU_SKIP_CODE);
-self.primitive(403, ASSIGN_TOKS, OUTPUT_ROUTINE_LOC);
-self.primitive(404, ASSIGN_TOKS, EVERY_PAR_LOC);
-self.primitive(405, ASSIGN_TOKS, EVERY_MATH_LOC);
-self.primitive(406, ASSIGN_TOKS, EVERY_DISPLAY_LOC);
-self.primitive(407, ASSIGN_TOKS, EVERY_HBOX_LOC);
-self.primitive(408, ASSIGN_TOKS, EVERY_VBOX_LOC);
-self.primitive(409, ASSIGN_TOKS, EVERY_JOB_LOC);
-self.primitive(410, ASSIGN_TOKS, EVERY_CR_LOC);
-self.primitive(411, ASSIGN_TOKS, ERR_HELP_LOC);
-self.primitive(425, ASSIGN_INT, INT_BASE + PRETOLERANCE_CODE);
-self.primitive(426, ASSIGN_INT, INT_BASE + TOLERANCE_CODE);
-self.primitive(427, ASSIGN_INT, INT_BASE + LINE_PENALTY_CODE);
-self.primitive(428, ASSIGN_INT, INT_BASE + HYPHEN_PENALTY_CODE);
-self.primitive(429, ASSIGN_INT, INT_BASE + EX_HYPHEN_PENALTY_CODE);
-self.primitive(430, ASSIGN_INT, INT_BASE + CLUB_PENALTY_CODE);
-self.primitive(431, ASSIGN_INT, INT_BASE + WIDOW_PENALTY_CODE);
-self.primitive(432, ASSIGN_INT, INT_BASE + DISPLAY_WIDOW_PENALTY_CODE);
-self.primitive(433, ASSIGN_INT, INT_BASE + BROKEN_PENALTY_CODE);
-self.primitive(434, ASSIGN_INT, INT_BASE + BIN_OP_PENALTY_CODE);
-self.primitive(435, ASSIGN_INT, INT_BASE + REL_PENALTY_CODE);
-self.primitive(436, ASSIGN_INT, INT_BASE + PRE_DISPLAY_PENALTY_CODE);
-self.primitive(437, ASSIGN_INT, INT_BASE + POST_DISPLAY_PENALTY_CODE);
-self.primitive(438, ASSIGN_INT, INT_BASE + INTER_LINE_PENALTY_CODE);
-self.primitive(439, ASSIGN_INT, INT_BASE + DOUBLE_HYPHEN_DEMERITS_CODE);
-self.primitive(440, ASSIGN_INT, INT_BASE + FINAL_HYPHEN_DEMERITS_CODE);
-self.primitive(441, ASSIGN_INT, INT_BASE + ADJ_DEMERITS_CODE);
-self.primitive(442, ASSIGN_INT, INT_BASE + MAG_CODE);
-self.primitive(443, ASSIGN_INT, INT_BASE + DELIMITER_FACTOR_CODE);
-self.primitive(444, ASSIGN_INT, INT_BASE + LOOSENESS_CODE);
-self.primitive(445, ASSIGN_INT, INT_BASE + TIME_CODE);
-self.primitive(446, ASSIGN_INT, INT_BASE + DAY_CODE);
-self.primitive(447, ASSIGN_INT, INT_BASE + MONTH_CODE);
-self.primitive(448, ASSIGN_INT, INT_BASE + YEAR_CODE);
-self.primitive(449, ASSIGN_INT, INT_BASE + SHOW_BOX_BREADTH_CODE);
-self.primitive(450, ASSIGN_INT, INT_BASE + SHOW_BOX_DEPTH_CODE);
-self.primitive(451, ASSIGN_INT, INT_BASE + HBADNESS_CODE);
-self.primitive(452, ASSIGN_INT, INT_BASE + VBADNESS_CODE);
-self.primitive(453, ASSIGN_INT, INT_BASE + PAUSING_CODE);
-self.primitive(454, ASSIGN_INT, INT_BASE + TRACING_ONLINE_CODE);
-self.primitive(455, ASSIGN_INT, INT_BASE + TRACING_MACROS_CODE);
-self.primitive(456, ASSIGN_INT, INT_BASE + TRACING_STATS_CODE);
-self.primitive(457, ASSIGN_INT, INT_BASE + TRACING_PARAGRAPHS_CODE);
-self.primitive(458, ASSIGN_INT, INT_BASE + TRACING_PAGES_CODE);
-self.primitive(459, ASSIGN_INT, INT_BASE + TRACING_OUTPUT_CODE);
-self.primitive(460, ASSIGN_INT, INT_BASE + TRACING_LOST_CHARS_CODE);
-self.primitive(461, ASSIGN_INT, INT_BASE + TRACING_COMMANDS_CODE);
-self.primitive(462, ASSIGN_INT, INT_BASE + TRACING_RESTORES_CODE);
-self.primitive(463, ASSIGN_INT, INT_BASE + UC_HYPH_CODE);
-self.primitive(464, ASSIGN_INT, INT_BASE + OUTPUT_PENALTY_CODE);
-self.primitive(465, ASSIGN_INT, INT_BASE + MAX_DEAD_CYCLES_CODE);
-self.primitive(466, ASSIGN_INT, INT_BASE + HANG_AFTER_CODE);
-self.primitive(467, ASSIGN_INT, INT_BASE + FLOATING_PENALTY_CODE);
-self.primitive(468, ASSIGN_INT, INT_BASE + GLOBAL_DEFS_CODE);
-self.primitive(469, ASSIGN_INT, INT_BASE + CUR_FAM_CODE);
-self.primitive(470, ASSIGN_INT, INT_BASE + ESCAPE_CHAR_CODE);
-self.primitive(471, ASSIGN_INT, INT_BASE + DEFAULT_HYPHEN_CHAR_CODE);
-self.primitive(472, ASSIGN_INT, INT_BASE + DEFAULT_SKEW_CHAR_CODE);
-self.primitive(473, ASSIGN_INT, INT_BASE + END_LINE_CHAR_CODE);
-self.primitive(474, ASSIGN_INT, INT_BASE + NEW_LINE_CHAR_CODE);
-self.primitive(475, ASSIGN_INT, INT_BASE + LANGUAGE_CODE);
-self.primitive(476, ASSIGN_INT, INT_BASE + LEFT_HYPHEN_MIN_CODE);
-self.primitive(477, ASSIGN_INT, INT_BASE + RIGHT_HYPHEN_MIN_CODE);
-self.primitive(478, ASSIGN_INT, INT_BASE + HOLDING_INSERTS_CODE);
-self.primitive(479, ASSIGN_INT, INT_BASE + ERROR_CONTEXT_LINES_CODE);
-self.primitive(482, ASSIGN_DIMEN, DIMEN_BASE + PAR_INDENT_CODE);
-self.primitive(483, ASSIGN_DIMEN, DIMEN_BASE + MATH_SURROUND_CODE);
-self.primitive(484, ASSIGN_DIMEN, DIMEN_BASE + LINE_SKIP_LIMIT_CODE);
-self.primitive(485, ASSIGN_DIMEN, DIMEN_BASE + HSIZE_CODE);
-self.primitive(486, ASSIGN_DIMEN, DIMEN_BASE + VSIZE_CODE);
-self.primitive(487, ASSIGN_DIMEN, DIMEN_BASE + MAX_DEPTH_CODE);
-self.primitive(488, ASSIGN_DIMEN, DIMEN_BASE + SPLIT_MAX_DEPTH_CODE);
-self.primitive(489, ASSIGN_DIMEN, DIMEN_BASE + BOX_MAX_DEPTH_CODE);
-self.primitive(490, ASSIGN_DIMEN, DIMEN_BASE + HFUZZ_CODE);
-self.primitive(491, ASSIGN_DIMEN, DIMEN_BASE + VFUZZ_CODE);
-self.primitive(492, ASSIGN_DIMEN, DIMEN_BASE + DELIMITER_SHORTFALL_CODE);
-self.primitive(493, ASSIGN_DIMEN, DIMEN_BASE + NULL_DELIMITER_SPACE_CODE);
-self.primitive(494, ASSIGN_DIMEN, DIMEN_BASE + SCRIPT_SPACE_CODE);
-self.primitive(495, ASSIGN_DIMEN, DIMEN_BASE + PRE_DISPLAY_SIZE_CODE);
-self.primitive(496, ASSIGN_DIMEN, DIMEN_BASE + DISPLAY_WIDTH_CODE);
-self.primitive(497, ASSIGN_DIMEN, DIMEN_BASE + DISPLAY_INDENT_CODE);
-self.primitive(498, ASSIGN_DIMEN, DIMEN_BASE + OVERFULL_RULE_CODE);
-self.primitive(499, ASSIGN_DIMEN, DIMEN_BASE + HANG_INDENT_CODE);
-self.primitive(500, ASSIGN_DIMEN, DIMEN_BASE + H_OFFSET_CODE);
-self.primitive(501, ASSIGN_DIMEN, DIMEN_BASE + V_OFFSET_CODE);
-self.primitive(502, ASSIGN_DIMEN, DIMEN_BASE + EMERGENCY_STRETCH_CODE);
+self.primitive(382, ASSIGN_GLUE, GLUE_BASE + LINE_SKIP_CODE);
+self.primitive(383, ASSIGN_GLUE, GLUE_BASE + BASELINE_SKIP_CODE);
+self.primitive(384, ASSIGN_GLUE, GLUE_BASE + PAR_SKIP_CODE);
+self.primitive(385, ASSIGN_GLUE, GLUE_BASE + ABOVE_DISPLAY_SKIP_CODE);
+self.primitive(386, ASSIGN_GLUE, GLUE_BASE + BELOW_DISPLAY_SKIP_CODE);
+self.primitive(387, ASSIGN_GLUE, GLUE_BASE + ABOVE_DISPLAY_SHORT_SKIP_CODE);
+self.primitive(388, ASSIGN_GLUE, GLUE_BASE + BELOW_DISPLAY_SHORT_SKIP_CODE);
+self.primitive(389, ASSIGN_GLUE, GLUE_BASE + LEFT_SKIP_CODE);
+self.primitive(390, ASSIGN_GLUE, GLUE_BASE + RIGHT_SKIP_CODE);
+self.primitive(391, ASSIGN_GLUE, GLUE_BASE + TOP_SKIP_CODE);
+self.primitive(392, ASSIGN_GLUE, GLUE_BASE + SPLIT_TOP_SKIP_CODE);
+self.primitive(393, ASSIGN_GLUE, GLUE_BASE + TAB_SKIP_CODE);
+self.primitive(394, ASSIGN_GLUE, GLUE_BASE + SPACE_SKIP_CODE);
+self.primitive(395, ASSIGN_GLUE, GLUE_BASE + XSPACE_SKIP_CODE);
+self.primitive(396, ASSIGN_GLUE, GLUE_BASE + PAR_FILL_SKIP_CODE);
+self.primitive(397, ASSIGN_MU_GLUE, GLUE_BASE + THIN_MU_SKIP_CODE);
+self.primitive(398, ASSIGN_MU_GLUE, GLUE_BASE + MED_MU_SKIP_CODE);
+self.primitive(399, ASSIGN_MU_GLUE, GLUE_BASE + THICK_MU_SKIP_CODE);
+self.primitive(404, ASSIGN_TOKS, OUTPUT_ROUTINE_LOC);
+self.primitive(405, ASSIGN_TOKS, EVERY_PAR_LOC);
+self.primitive(406, ASSIGN_TOKS, EVERY_MATH_LOC);
+self.primitive(407, ASSIGN_TOKS, EVERY_DISPLAY_LOC);
+self.primitive(408, ASSIGN_TOKS, EVERY_HBOX_LOC);
+self.primitive(409, ASSIGN_TOKS, EVERY_VBOX_LOC);
+self.primitive(410, ASSIGN_TOKS, EVERY_JOB_LOC);
+self.primitive(411, ASSIGN_TOKS, EVERY_CR_LOC);
+self.primitive(412, ASSIGN_TOKS, ERR_HELP_LOC);
+self.primitive(426, ASSIGN_INT, INT_BASE + PRETOLERANCE_CODE);
+self.primitive(427, ASSIGN_INT, INT_BASE + TOLERANCE_CODE);
+self.primitive(428, ASSIGN_INT, INT_BASE + LINE_PENALTY_CODE);
+self.primitive(429, ASSIGN_INT, INT_BASE + HYPHEN_PENALTY_CODE);
+self.primitive(430, ASSIGN_INT, INT_BASE + EX_HYPHEN_PENALTY_CODE);
+self.primitive(431, ASSIGN_INT, INT_BASE + CLUB_PENALTY_CODE);
+self.primitive(432, ASSIGN_INT, INT_BASE + WIDOW_PENALTY_CODE);
+self.primitive(433, ASSIGN_INT, INT_BASE + DISPLAY_WIDOW_PENALTY_CODE);
+self.primitive(434, ASSIGN_INT, INT_BASE + BROKEN_PENALTY_CODE);
+self.primitive(435, ASSIGN_INT, INT_BASE + BIN_OP_PENALTY_CODE);
+self.primitive(436, ASSIGN_INT, INT_BASE + REL_PENALTY_CODE);
+self.primitive(437, ASSIGN_INT, INT_BASE + PRE_DISPLAY_PENALTY_CODE);
+self.primitive(438, ASSIGN_INT, INT_BASE + POST_DISPLAY_PENALTY_CODE);
+self.primitive(439, ASSIGN_INT, INT_BASE + INTER_LINE_PENALTY_CODE);
+self.primitive(440, ASSIGN_INT, INT_BASE + DOUBLE_HYPHEN_DEMERITS_CODE);
+self.primitive(441, ASSIGN_INT, INT_BASE + FINAL_HYPHEN_DEMERITS_CODE);
+self.primitive(442, ASSIGN_INT, INT_BASE + ADJ_DEMERITS_CODE);
+self.primitive(443, ASSIGN_INT, INT_BASE + MAG_CODE);
+self.primitive(444, ASSIGN_INT, INT_BASE + DELIMITER_FACTOR_CODE);
+self.primitive(445, ASSIGN_INT, INT_BASE + LOOSENESS_CODE);
+self.primitive(446, ASSIGN_INT, INT_BASE + TIME_CODE);
+self.primitive(447, ASSIGN_INT, INT_BASE + DAY_CODE);
+self.primitive(448, ASSIGN_INT, INT_BASE + MONTH_CODE);
+self.primitive(449, ASSIGN_INT, INT_BASE + YEAR_CODE);
+self.primitive(450, ASSIGN_INT, INT_BASE + SHOW_BOX_BREADTH_CODE);
+self.primitive(451, ASSIGN_INT, INT_BASE + SHOW_BOX_DEPTH_CODE);
+self.primitive(452, ASSIGN_INT, INT_BASE + HBADNESS_CODE);
+self.primitive(453, ASSIGN_INT, INT_BASE + VBADNESS_CODE);
+self.primitive(454, ASSIGN_INT, INT_BASE + PAUSING_CODE);
+self.primitive(455, ASSIGN_INT, INT_BASE + TRACING_ONLINE_CODE);
+self.primitive(456, ASSIGN_INT, INT_BASE + TRACING_MACROS_CODE);
+self.primitive(457, ASSIGN_INT, INT_BASE + TRACING_STATS_CODE);
+self.primitive(458, ASSIGN_INT, INT_BASE + TRACING_PARAGRAPHS_CODE);
+self.primitive(459, ASSIGN_INT, INT_BASE + TRACING_PAGES_CODE);
+self.primitive(460, ASSIGN_INT, INT_BASE + TRACING_OUTPUT_CODE);
+self.primitive(461, ASSIGN_INT, INT_BASE + TRACING_LOST_CHARS_CODE);
+self.primitive(462, ASSIGN_INT, INT_BASE + TRACING_COMMANDS_CODE);
+self.primitive(463, ASSIGN_INT, INT_BASE + TRACING_RESTORES_CODE);
+self.primitive(464, ASSIGN_INT, INT_BASE + UC_HYPH_CODE);
+self.primitive(465, ASSIGN_INT, INT_BASE + OUTPUT_PENALTY_CODE);
+self.primitive(466, ASSIGN_INT, INT_BASE + MAX_DEAD_CYCLES_CODE);
+self.primitive(467, ASSIGN_INT, INT_BASE + HANG_AFTER_CODE);
+self.primitive(468, ASSIGN_INT, INT_BASE + FLOATING_PENALTY_CODE);
+self.primitive(469, ASSIGN_INT, INT_BASE + GLOBAL_DEFS_CODE);
+self.primitive(470, ASSIGN_INT, INT_BASE + CUR_FAM_CODE);
+self.primitive(471, ASSIGN_INT, INT_BASE + ESCAPE_CHAR_CODE);
+self.primitive(472, ASSIGN_INT, INT_BASE + DEFAULT_HYPHEN_CHAR_CODE);
+self.primitive(473, ASSIGN_INT, INT_BASE + DEFAULT_SKEW_CHAR_CODE);
+self.primitive(474, ASSIGN_INT, INT_BASE + END_LINE_CHAR_CODE);
+self.primitive(475, ASSIGN_INT, INT_BASE + NEW_LINE_CHAR_CODE);
+self.primitive(476, ASSIGN_INT, INT_BASE + LANGUAGE_CODE);
+self.primitive(477, ASSIGN_INT, INT_BASE + LEFT_HYPHEN_MIN_CODE);
+self.primitive(478, ASSIGN_INT, INT_BASE + RIGHT_HYPHEN_MIN_CODE);
+self.primitive(479, ASSIGN_INT, INT_BASE + HOLDING_INSERTS_CODE);
+self.primitive(480, ASSIGN_INT, INT_BASE + ERROR_CONTEXT_LINES_CODE);
+self.primitive(483, ASSIGN_DIMEN, DIMEN_BASE + PAR_INDENT_CODE);
+self.primitive(484, ASSIGN_DIMEN, DIMEN_BASE + MATH_SURROUND_CODE);
+self.primitive(485, ASSIGN_DIMEN, DIMEN_BASE + LINE_SKIP_LIMIT_CODE);
+self.primitive(486, ASSIGN_DIMEN, DIMEN_BASE + HSIZE_CODE);
+self.primitive(487, ASSIGN_DIMEN, DIMEN_BASE + VSIZE_CODE);
+self.primitive(488, ASSIGN_DIMEN, DIMEN_BASE + MAX_DEPTH_CODE);
+self.primitive(489, ASSIGN_DIMEN, DIMEN_BASE + SPLIT_MAX_DEPTH_CODE);
+self.primitive(490, ASSIGN_DIMEN, DIMEN_BASE + BOX_MAX_DEPTH_CODE);
+self.primitive(491, ASSIGN_DIMEN, DIMEN_BASE + HFUZZ_CODE);
+self.primitive(492, ASSIGN_DIMEN, DIMEN_BASE + VFUZZ_CODE);
+self.primitive(493, ASSIGN_DIMEN, DIMEN_BASE + DELIMITER_SHORTFALL_CODE);
+self.primitive(494, ASSIGN_DIMEN, DIMEN_BASE + NULL_DELIMITER_SPACE_CODE);
+self.primitive(495, ASSIGN_DIMEN, DIMEN_BASE + SCRIPT_SPACE_CODE);
+self.primitive(496, ASSIGN_DIMEN, DIMEN_BASE + PRE_DISPLAY_SIZE_CODE);
+self.primitive(497, ASSIGN_DIMEN, DIMEN_BASE + DISPLAY_WIDTH_CODE);
+self.primitive(498, ASSIGN_DIMEN, DIMEN_BASE + DISPLAY_INDENT_CODE);
+self.primitive(499, ASSIGN_DIMEN, DIMEN_BASE + OVERFULL_RULE_CODE);
+self.primitive(500, ASSIGN_DIMEN, DIMEN_BASE + HANG_INDENT_CODE);
+self.primitive(501, ASSIGN_DIMEN, DIMEN_BASE + H_OFFSET_CODE);
+self.primitive(502, ASSIGN_DIMEN, DIMEN_BASE + V_OFFSET_CODE);
+self.primitive(503, ASSIGN_DIMEN, DIMEN_BASE + EMERGENCY_STRETCH_CODE);
 self.primitive(32, EX_SPACE, 0);
 self.primitive(47, ITAL_CORR, 0);
-self.primitive(511, ACCENT, 0);
-self.primitive(512, ADVANCE, 0);
-self.primitive(513, AFTER_ASSIGNMENT, 0);
-self.primitive(514, AFTER_GROUP, 0);
-self.primitive(515, BEGIN_GROUP, 0);
-self.primitive(516, CHAR_NUM, 0);
-self.primitive(507, CS_NAME, 0);
-self.primitive(517, DELIM_NUM, 0);
-self.primitive(518, DIVIDE, 0);
-self.primitive(508, END_CS_NAME, 0);
-self.primitive(519, END_GROUP, 0);
-self.hash[(FROZEN_END_GROUP - HASH_BASE) as usize].set_rh(519);
+self.primitive(512, ACCENT, 0);
+self.primitive(513, ADVANCE, 0);
+self.primitive(514, AFTER_ASSIGNMENT, 0);
+self.primitive(515, AFTER_GROUP, 0);
+self.primitive(516, BEGIN_GROUP, 0);
+self.primitive(517, CHAR_NUM, 0);
+self.primitive(508, CS_NAME, 0);
+self.primitive(518, DELIM_NUM, 0);
+self.primitive(519, DIVIDE, 0);
+self.primitive(509, END_CS_NAME, 0);
+self.primitive(520, END_GROUP, 0);
+self.hash[(FROZEN_END_GROUP - HASH_BASE) as usize].set_rh(520);
 let t2 = (FROZEN_END_GROUP - ACTIVE_BASE) as usize;
 let t3 = self.eqtb[(self.cur_val - ACTIVE_BASE) as usize];
 self.eqtb[t2] = t3;
-self.primitive(520, EXPAND_AFTER, 0);
-self.primitive(521, DEF_FONT, 0);
-self.primitive(522, ASSIGN_FONT_DIMEN, 0);
-self.primitive(523, HALIGN, 0);
-self.primitive(524, HRULE, 0);
-self.primitive(525, IGNORE_SPACES, 0);
+self.primitive(521, EXPAND_AFTER, 0);
+self.primitive(522, DEF_FONT, 0);
+self.primitive(523, ASSIGN_FONT_DIMEN, 0);
+self.primitive(524, HALIGN, 0);
+self.primitive(525, HRULE, 0);
+self.primitive(526, IGNORE_SPACES, 0);
 self.primitive(331, INSERT, 0);
-self.primitive(356, MARK, 0);
-self.primitive(526, MATH_ACCENT, 0);
-self.primitive(527, MATH_CHAR_NUM, 0);
-self.primitive(528, MATH_CHOICE, 0);
-self.primitive(529, MULTIPLY, 0);
-self.primitive(530, NO_ALIGN, 0);
-self.primitive(531, NO_BOUNDARY, 0);
-self.primitive(532, NO_EXPAND, 0);
+self.primitive(357, MARK, 0);
+self.primitive(527, MATH_ACCENT, 0);
+self.primitive(528, MATH_CHAR_NUM, 0);
+self.primitive(529, MATH_CHOICE, 0);
+self.primitive(530, MULTIPLY, 0);
+self.primitive(531, NO_ALIGN, 0);
+self.primitive(532, NO_BOUNDARY, 0);
+self.primitive(533, NO_EXPAND, 0);
 self.primitive(336, NON_SCRIPT, 0);
-self.primitive(533, OMIT, 0);
-self.primitive(534, SET_SHAPE, PAR_SHAPE_LOC);
-self.primitive(535, BREAK_PENALTY, 0);
-self.primitive(536, SET_PREV_GRAF, 0);
-self.primitive(537, RADICAL, 0);
-self.primitive(538, READ_TO_CS, 0);
-self.primitive(539, RELAX, 256);
-self.hash[(FROZEN_RELAX - HASH_BASE) as usize].set_rh(539);
+self.primitive(534, OMIT, 0);
+self.primitive(535, SET_SHAPE, PAR_SHAPE_LOC);
+self.primitive(536, BREAK_PENALTY, 0);
+self.primitive(537, SET_PREV_GRAF, 0);
+self.primitive(538, RADICAL, 0);
+self.primitive(539, READ_TO_CS, 0);
+self.primitive(540, RELAX, 256);
+self.hash[(FROZEN_RELAX - HASH_BASE) as usize].set_rh(540);
 let t5 = (FROZEN_RELAX - ACTIVE_BASE) as usize;
 let t6 = self.eqtb[(self.cur_val - ACTIVE_BASE) as usize];
 self.eqtb[t5] = t6;
-self.primitive(540, SET_BOX, 0);
-self.primitive(541, THE, 0);
-self.primitive(412, TOKS_REGISTER, self.size.mem_bot);
-self.primitive(357, VADJUST, 0);
-self.primitive(542, VALIGN, 0);
-self.primitive(543, VCENTER, 0);
-self.primitive(544, VRULE, 0);
-self.primitive(606, PAR_END, 256);
+self.primitive(541, SET_BOX, 0);
+self.primitive(542, THE, 0);
+self.primitive(413, TOKS_REGISTER, self.size.mem_bot);
+self.primitive(358, VADJUST, 0);
+self.primitive(543, VALIGN, 0);
+self.primitive(544, VCENTER, 0);
+self.primitive(545, VRULE, 0);
+self.primitive(607, PAR_END, 256);
 self.par_loc = self.cur_val;
 self.par_token = 4095 + self.par_loc;
-self.primitive(638, INPUT, 0);
-self.primitive(639, INPUT, 1);
-self.primitive(640, TOP_BOT_MARK, TOP_MARK_CODE);
-self.primitive(641, TOP_BOT_MARK, FIRST_MARK_CODE);
-self.primitive(642, TOP_BOT_MARK, BOT_MARK_CODE);
-self.primitive(643, TOP_BOT_MARK, SPLIT_FIRST_MARK_CODE);
-self.primitive(644, TOP_BOT_MARK, SPLIT_BOT_MARK_CODE);
-self.primitive(480, REGISTER, self.size.mem_bot + INT_VAL);
-self.primitive(503, REGISTER, self.size.mem_bot + DIMEN_VAL);
-self.primitive(400, REGISTER, self.size.mem_bot + GLUE_VAL);
-self.primitive(401, REGISTER, self.size.mem_bot + MU_VAL);
-self.primitive(677, SET_AUX, HMODE);
-self.primitive(678, SET_AUX, VMODE);
-self.primitive(679, SET_PAGE_INT, 0);
-self.primitive(680, SET_PAGE_INT, 1);
-self.primitive(681, SET_BOX_DIMEN, WIDTH_OFFSET);
-self.primitive(682, SET_BOX_DIMEN, HEIGHT_OFFSET);
-self.primitive(683, SET_BOX_DIMEN, DEPTH_OFFSET);
-self.primitive(684, LAST_ITEM, INT_VAL);
-self.primitive(685, LAST_ITEM, DIMEN_VAL);
-self.primitive(686, LAST_ITEM, GLUE_VAL);
-self.primitive(687, LAST_ITEM, INPUT_LINE_NO_CODE);
-self.primitive(688, LAST_ITEM, BADNESS_CODE);
-self.primitive(744, CONVERT, NUMBER_CODE);
-self.primitive(745, CONVERT, ROMAN_NUMERAL_CODE);
-self.primitive(746, CONVERT, STRING_CODE);
-self.primitive(747, CONVERT, MEANING_CODE);
-self.primitive(748, CONVERT, FONT_NAME_CODE);
-self.primitive(749, CONVERT, JOB_NAME_CODE);
-self.primitive(767, IF_TEST, IF_CHAR_CODE);
-self.primitive(768, IF_TEST, IF_CAT_CODE);
-self.primitive(769, IF_TEST, IF_INT_CODE);
-self.primitive(770, IF_TEST, IF_DIM_CODE);
-self.primitive(771, IF_TEST, IF_ODD_CODE);
-self.primitive(772, IF_TEST, IF_VMODE_CODE);
-self.primitive(773, IF_TEST, IF_HMODE_CODE);
-self.primitive(774, IF_TEST, IF_MMODE_CODE);
-self.primitive(775, IF_TEST, IF_INNER_CODE);
-self.primitive(776, IF_TEST, IF_VOID_CODE);
-self.primitive(777, IF_TEST, IF_HBOX_CODE);
-self.primitive(778, IF_TEST, IF_VBOX_CODE);
-self.primitive(779, IF_TEST, IFX_CODE);
-self.primitive(780, IF_TEST, IF_EOF_CODE);
-self.primitive(781, IF_TEST, IF_TRUE_CODE);
-self.primitive(782, IF_TEST, IF_FALSE_CODE);
-self.primitive(783, IF_TEST, IF_CASE_CODE);
-self.primitive(785, FI_OR_ELSE, FI_CODE);
-self.hash[(FROZEN_FI - HASH_BASE) as usize].set_rh(785);
+self.primitive(639, INPUT, 0);
+self.primitive(640, INPUT, 1);
+self.primitive(641, TOP_BOT_MARK, TOP_MARK_CODE);
+self.primitive(642, TOP_BOT_MARK, FIRST_MARK_CODE);
+self.primitive(643, TOP_BOT_MARK, BOT_MARK_CODE);
+self.primitive(644, TOP_BOT_MARK, SPLIT_FIRST_MARK_CODE);
+self.primitive(645, TOP_BOT_MARK, SPLIT_BOT_MARK_CODE);
+self.primitive(481, REGISTER, self.size.mem_bot + INT_VAL);
+self.primitive(504, REGISTER, self.size.mem_bot + DIMEN_VAL);
+self.primitive(401, REGISTER, self.size.mem_bot + GLUE_VAL);
+self.primitive(402, REGISTER, self.size.mem_bot + MU_VAL);
+self.primitive(678, SET_AUX, HMODE);
+self.primitive(679, SET_AUX, VMODE);
+self.primitive(680, SET_PAGE_INT, 0);
+self.primitive(681, SET_PAGE_INT, 1);
+self.primitive(682, SET_BOX_DIMEN, WIDTH_OFFSET);
+self.primitive(683, SET_BOX_DIMEN, HEIGHT_OFFSET);
+self.primitive(684, SET_BOX_DIMEN, DEPTH_OFFSET);
+self.primitive(685, LAST_ITEM, INT_VAL);
+self.primitive(686, LAST_ITEM, DIMEN_VAL);
+self.primitive(687, LAST_ITEM, GLUE_VAL);
+self.primitive(688, LAST_ITEM, INPUT_LINE_NO_CODE);
+self.primitive(689, LAST_ITEM, BADNESS_CODE);
+self.primitive(745, CONVERT, NUMBER_CODE);
+self.primitive(746, CONVERT, ROMAN_NUMERAL_CODE);
+self.primitive(747, CONVERT, STRING_CODE);
+self.primitive(748, CONVERT, MEANING_CODE);
+self.primitive(749, CONVERT, FONT_NAME_CODE);
+self.primitive(750, CONVERT, JOB_NAME_CODE);
+self.primitive(768, IF_TEST, IF_CHAR_CODE);
+self.primitive(769, IF_TEST, IF_CAT_CODE);
+self.primitive(770, IF_TEST, IF_INT_CODE);
+self.primitive(771, IF_TEST, IF_DIM_CODE);
+self.primitive(772, IF_TEST, IF_ODD_CODE);
+self.primitive(773, IF_TEST, IF_VMODE_CODE);
+self.primitive(774, IF_TEST, IF_HMODE_CODE);
+self.primitive(775, IF_TEST, IF_MMODE_CODE);
+self.primitive(776, IF_TEST, IF_INNER_CODE);
+self.primitive(777, IF_TEST, IF_VOID_CODE);
+self.primitive(778, IF_TEST, IF_HBOX_CODE);
+self.primitive(779, IF_TEST, IF_VBOX_CODE);
+self.primitive(780, IF_TEST, IFX_CODE);
+self.primitive(781, IF_TEST, IF_EOF_CODE);
+self.primitive(782, IF_TEST, IF_TRUE_CODE);
+self.primitive(783, IF_TEST, IF_FALSE_CODE);
+self.primitive(784, IF_TEST, IF_CASE_CODE);
+self.primitive(786, FI_OR_ELSE, FI_CODE);
+self.hash[(FROZEN_FI - HASH_BASE) as usize].set_rh(786);
 let t8 = (FROZEN_FI - ACTIVE_BASE) as usize;
 let t9 = self.eqtb[(self.cur_val - ACTIVE_BASE) as usize];
 self.eqtb[t8] = t9;
-self.primitive(786, FI_OR_ELSE, OR_CODE);
-self.primitive(787, FI_OR_ELSE, ELSE_CODE);
-self.primitive(812, SET_FONT, FONT_BASE);
-self.hash[(FROZEN_NULL_FONT - HASH_BASE) as usize].set_rh(812);
+self.primitive(787, FI_OR_ELSE, OR_CODE);
+self.primitive(788, FI_OR_ELSE, ELSE_CODE);
+self.primitive(813, SET_FONT, FONT_BASE);
+self.hash[(FROZEN_NULL_FONT - HASH_BASE) as usize].set_rh(813);
 let t11 = (FROZEN_NULL_FONT - ACTIVE_BASE) as usize;
 let t12 = self.eqtb[(self.cur_val - ACTIVE_BASE) as usize];
 self.eqtb[t11] = t12;
-self.primitive(910, TAB_MARK, SPAN_CODE);
-self.primitive(911, CAR_RET, CR_CODE);
-self.hash[(FROZEN_CR - HASH_BASE) as usize].set_rh(911);
+self.primitive(911, TAB_MARK, SPAN_CODE);
+self.primitive(912, CAR_RET, CR_CODE);
+self.hash[(FROZEN_CR - HASH_BASE) as usize].set_rh(912);
 let t14 = (FROZEN_CR - ACTIVE_BASE) as usize;
 let t15 = self.eqtb[(self.cur_val - ACTIVE_BASE) as usize];
 self.eqtb[t14] = t15;
-self.primitive(912, CAR_RET, CR_CR_CODE);
-self.hash[(FROZEN_END_TEMPLATE - HASH_BASE) as usize].set_rh(913);
-self.hash[(FROZEN_ENDV - HASH_BASE) as usize].set_rh(913);
+self.primitive(913, CAR_RET, CR_CR_CODE);
+self.hash[(FROZEN_END_TEMPLATE - HASH_BASE) as usize].set_rh(914);
+self.hash[(FROZEN_ENDV - HASH_BASE) as usize].set_rh(914);
 self.eqtb[(FROZEN_ENDV - ACTIVE_BASE) as usize].set_b0(ENDV);
 self.eqtb[(FROZEN_ENDV - ACTIVE_BASE) as usize].set_rh(self.size.mem_top - 11);
 self.eqtb[(FROZEN_ENDV - ACTIVE_BASE) as usize].set_b1(LEVEL_ONE);
@@ -29980,136 +30066,136 @@ let t21 = (FROZEN_END_TEMPLATE - ACTIVE_BASE) as usize;
 let t22 = self.eqtb[(FROZEN_ENDV - ACTIVE_BASE) as usize];
 self.eqtb[t21] = t22;
 self.eqtb[(FROZEN_END_TEMPLATE - ACTIVE_BASE) as usize].set_b0(END_TEMPLATE);
-self.primitive(982, SET_PAGE_DIMEN, 0);
-self.primitive(983, SET_PAGE_DIMEN, 1);
-self.primitive(984, SET_PAGE_DIMEN, 2);
-self.primitive(985, SET_PAGE_DIMEN, 3);
-self.primitive(986, SET_PAGE_DIMEN, 4);
-self.primitive(987, SET_PAGE_DIMEN, 5);
-self.primitive(988, SET_PAGE_DIMEN, 6);
-self.primitive(989, SET_PAGE_DIMEN, 7);
-self.primitive(346, STOP, 0);
-self.primitive(1037, STOP, 1);
-self.primitive(1038, HSKIP, SKIP_CODE);
-self.primitive(1039, HSKIP, FIL_CODE);
-self.primitive(1040, HSKIP, FILL_CODE);
-self.primitive(1041, HSKIP, SS_CODE);
-self.primitive(1042, HSKIP, FIL_NEG_CODE);
-self.primitive(1043, VSKIP, SKIP_CODE);
-self.primitive(1044, VSKIP, FIL_CODE);
-self.primitive(1045, VSKIP, FILL_CODE);
-self.primitive(1046, VSKIP, SS_CODE);
-self.primitive(1047, VSKIP, FIL_NEG_CODE);
+self.primitive(983, SET_PAGE_DIMEN, 0);
+self.primitive(984, SET_PAGE_DIMEN, 1);
+self.primitive(985, SET_PAGE_DIMEN, 2);
+self.primitive(986, SET_PAGE_DIMEN, 3);
+self.primitive(987, SET_PAGE_DIMEN, 4);
+self.primitive(988, SET_PAGE_DIMEN, 5);
+self.primitive(989, SET_PAGE_DIMEN, 6);
+self.primitive(990, SET_PAGE_DIMEN, 7);
+self.primitive(347, STOP, 0);
+self.primitive(1038, STOP, 1);
+self.primitive(1039, HSKIP, SKIP_CODE);
+self.primitive(1040, HSKIP, FIL_CODE);
+self.primitive(1041, HSKIP, FILL_CODE);
+self.primitive(1042, HSKIP, SS_CODE);
+self.primitive(1043, HSKIP, FIL_NEG_CODE);
+self.primitive(1044, VSKIP, SKIP_CODE);
+self.primitive(1045, VSKIP, FIL_CODE);
+self.primitive(1046, VSKIP, FILL_CODE);
+self.primitive(1047, VSKIP, SS_CODE);
+self.primitive(1048, VSKIP, FIL_NEG_CODE);
 self.primitive(337, MSKIP, MSKIP_CODE);
 self.primitive(341, KERN, EXPLICIT);
-self.primitive(345, MKERN, MU_GLUE);
-self.primitive(1065, HMOVE, 1);
-self.primitive(1066, HMOVE, 0);
-self.primitive(1067, VMOVE, 1);
-self.primitive(1068, VMOVE, 0);
-self.primitive(414, MAKE_BOX, BOX_CODE);
-self.primitive(1069, MAKE_BOX, COPY_CODE);
-self.primitive(1070, MAKE_BOX, LAST_BOX_CODE);
-self.primitive(977, MAKE_BOX, VSPLIT_CODE);
-self.primitive(1071, MAKE_BOX, VTOP_CODE);
-self.primitive(979, MAKE_BOX, VTOP_CODE + VMODE);
-self.primitive(1072, MAKE_BOX, VTOP_CODE + HMODE);
-self.primitive(1073, LEADER_SHIP, A_LEADERS - 1);
-self.primitive(1074, LEADER_SHIP, A_LEADERS);
-self.primitive(1075, LEADER_SHIP, C_LEADERS);
-self.primitive(1076, LEADER_SHIP, X_LEADERS);
-self.primitive(1092, START_PAR, 1);
-self.primitive(1093, START_PAR, 0);
-self.primitive(1102, REMOVE_ITEM, PENALTY_NODE);
-self.primitive(1103, REMOVE_ITEM, KERN_NODE);
-self.primitive(1104, REMOVE_ITEM, GLUE_NODE);
-self.primitive(1105, UN_HBOX, BOX_CODE);
-self.primitive(1106, UN_HBOX, COPY_CODE);
-self.primitive(1107, UN_VBOX, BOX_CODE);
-self.primitive(1108, UN_VBOX, COPY_CODE);
+self.primitive(346, MKERN, MU_GLUE);
+self.primitive(1066, HMOVE, 1);
+self.primitive(1067, HMOVE, 0);
+self.primitive(1068, VMOVE, 1);
+self.primitive(1069, VMOVE, 0);
+self.primitive(415, MAKE_BOX, BOX_CODE);
+self.primitive(1070, MAKE_BOX, COPY_CODE);
+self.primitive(1071, MAKE_BOX, LAST_BOX_CODE);
+self.primitive(978, MAKE_BOX, VSPLIT_CODE);
+self.primitive(1072, MAKE_BOX, VTOP_CODE);
+self.primitive(980, MAKE_BOX, VTOP_CODE + VMODE);
+self.primitive(1073, MAKE_BOX, VTOP_CODE + HMODE);
+self.primitive(1074, LEADER_SHIP, A_LEADERS - 1);
+self.primitive(1075, LEADER_SHIP, A_LEADERS);
+self.primitive(1076, LEADER_SHIP, C_LEADERS);
+self.primitive(1077, LEADER_SHIP, X_LEADERS);
+self.primitive(1093, START_PAR, 1);
+self.primitive(1094, START_PAR, 0);
+self.primitive(1103, REMOVE_ITEM, PENALTY_NODE);
+self.primitive(1104, REMOVE_ITEM, KERN_NODE);
+self.primitive(1105, REMOVE_ITEM, GLUE_NODE);
+self.primitive(1106, UN_HBOX, BOX_CODE);
+self.primitive(1107, UN_HBOX, COPY_CODE);
+self.primitive(1108, UN_VBOX, BOX_CODE);
+self.primitive(1109, UN_VBOX, COPY_CODE);
 self.primitive(45, DISCRETIONARY, 1);
-self.primitive(354, DISCRETIONARY, 0);
-self.primitive(1139, EQ_NO, 0);
-self.primitive(1140, EQ_NO, 1);
-self.primitive(877, MATH_COMP, ORD_NOAD);
-self.primitive(878, MATH_COMP, OP_NOAD);
-self.primitive(879, MATH_COMP, BIN_NOAD);
-self.primitive(880, MATH_COMP, REL_NOAD);
-self.primitive(881, MATH_COMP, OPEN_NOAD);
-self.primitive(882, MATH_COMP, CLOSE_NOAD);
-self.primitive(883, MATH_COMP, PUNCT_NOAD);
-self.primitive(884, MATH_COMP, INNER_NOAD);
-self.primitive(886, MATH_COMP, UNDER_NOAD);
-self.primitive(885, MATH_COMP, OVER_NOAD);
-self.primitive(1141, LIMIT_SWITCH, NORMAL);
-self.primitive(890, LIMIT_SWITCH, LIMITS);
-self.primitive(891, LIMIT_SWITCH, NO_LIMITS);
-self.primitive(872, MATH_STYLE, DISPLAY_STYLE);
-self.primitive(873, MATH_STYLE, TEXT_STYLE);
-self.primitive(874, MATH_STYLE, SCRIPT_STYLE);
-self.primitive(875, MATH_STYLE, SCRIPT_SCRIPT_STYLE);
-self.primitive(1159, ABOVE, ABOVE_CODE);
-self.primitive(1160, ABOVE, OVER_CODE);
-self.primitive(1161, ABOVE, ATOP_CODE);
-self.primitive(1162, ABOVE, DELIMITED_CODE + ABOVE_CODE);
-self.primitive(1163, ABOVE, DELIMITED_CODE + OVER_CODE);
-self.primitive(1164, ABOVE, DELIMITED_CODE + ATOP_CODE);
-self.primitive(887, LEFT_RIGHT, LEFT_NOAD);
-self.primitive(888, LEFT_RIGHT, RIGHT_NOAD);
-self.hash[(FROZEN_RIGHT - HASH_BASE) as usize].set_rh(888);
+self.primitive(355, DISCRETIONARY, 0);
+self.primitive(1140, EQ_NO, 0);
+self.primitive(1141, EQ_NO, 1);
+self.primitive(878, MATH_COMP, ORD_NOAD);
+self.primitive(879, MATH_COMP, OP_NOAD);
+self.primitive(880, MATH_COMP, BIN_NOAD);
+self.primitive(881, MATH_COMP, REL_NOAD);
+self.primitive(882, MATH_COMP, OPEN_NOAD);
+self.primitive(883, MATH_COMP, CLOSE_NOAD);
+self.primitive(884, MATH_COMP, PUNCT_NOAD);
+self.primitive(885, MATH_COMP, INNER_NOAD);
+self.primitive(887, MATH_COMP, UNDER_NOAD);
+self.primitive(886, MATH_COMP, OVER_NOAD);
+self.primitive(1142, LIMIT_SWITCH, NORMAL);
+self.primitive(891, LIMIT_SWITCH, LIMITS);
+self.primitive(892, LIMIT_SWITCH, NO_LIMITS);
+self.primitive(873, MATH_STYLE, DISPLAY_STYLE);
+self.primitive(874, MATH_STYLE, TEXT_STYLE);
+self.primitive(875, MATH_STYLE, SCRIPT_STYLE);
+self.primitive(876, MATH_STYLE, SCRIPT_SCRIPT_STYLE);
+self.primitive(1160, ABOVE, ABOVE_CODE);
+self.primitive(1161, ABOVE, OVER_CODE);
+self.primitive(1162, ABOVE, ATOP_CODE);
+self.primitive(1163, ABOVE, DELIMITED_CODE + ABOVE_CODE);
+self.primitive(1164, ABOVE, DELIMITED_CODE + OVER_CODE);
+self.primitive(1165, ABOVE, DELIMITED_CODE + ATOP_CODE);
+self.primitive(888, LEFT_RIGHT, LEFT_NOAD);
+self.primitive(889, LEFT_RIGHT, RIGHT_NOAD);
+self.hash[(FROZEN_RIGHT - HASH_BASE) as usize].set_rh(889);
 let t25 = (FROZEN_RIGHT - ACTIVE_BASE) as usize;
 let t26 = self.eqtb[(self.cur_val - ACTIVE_BASE) as usize];
 self.eqtb[t25] = t26;
-self.primitive(1184, PREFIX, 1);
-self.primitive(1185, PREFIX, 2);
-self.primitive(1186, PREFIX, 4);
-self.primitive(1187, DEF, 0);
-self.primitive(1188, DEF, 1);
-self.primitive(1189, DEF, 2);
-self.primitive(1190, DEF, 3);
-self.primitive(1207, LET, NORMAL);
-self.primitive(1208, LET, NORMAL + 1);
-self.primitive(1209, SHORTHAND_DEF, CHAR_DEF_CODE);
-self.primitive(1210, SHORTHAND_DEF, MATH_CHAR_DEF_CODE);
-self.primitive(1211, SHORTHAND_DEF, COUNT_DEF_CODE);
-self.primitive(1212, SHORTHAND_DEF, DIMEN_DEF_CODE);
-self.primitive(1213, SHORTHAND_DEF, SKIP_DEF_CODE);
-self.primitive(1214, SHORTHAND_DEF, MU_SKIP_DEF_CODE);
-self.primitive(1215, SHORTHAND_DEF, TOKS_DEF_CODE);
-self.primitive(420, DEF_CODE, CAT_CODE_BASE);
-self.primitive(424, DEF_CODE, MATH_CODE_BASE);
-self.primitive(421, DEF_CODE, LC_CODE_BASE);
-self.primitive(422, DEF_CODE, UC_CODE_BASE);
-self.primitive(423, DEF_CODE, SF_CODE_BASE);
-self.primitive(481, DEF_CODE, DEL_CODE_BASE);
-self.primitive(417, DEF_FAMILY, MATH_FONT_BASE);
-self.primitive(418, DEF_FAMILY, MATH_FONT_BASE + SCRIPT_SIZE);
-self.primitive(419, DEF_FAMILY, MATH_FONT_BASE + SCRIPT_SCRIPT_SIZE);
-self.primitive(953, HYPH_DATA, 0);
-self.primitive(965, HYPH_DATA, 1);
-self.primitive(1233, ASSIGN_FONT_INT, 0);
-self.primitive(1234, ASSIGN_FONT_INT, 1);
+self.primitive(1185, PREFIX, 1);
+self.primitive(1186, PREFIX, 2);
+self.primitive(1187, PREFIX, 4);
+self.primitive(1188, DEF, 0);
+self.primitive(1189, DEF, 1);
+self.primitive(1190, DEF, 2);
+self.primitive(1191, DEF, 3);
+self.primitive(1208, LET, NORMAL);
+self.primitive(1209, LET, NORMAL + 1);
+self.primitive(1210, SHORTHAND_DEF, CHAR_DEF_CODE);
+self.primitive(1211, SHORTHAND_DEF, MATH_CHAR_DEF_CODE);
+self.primitive(1212, SHORTHAND_DEF, COUNT_DEF_CODE);
+self.primitive(1213, SHORTHAND_DEF, DIMEN_DEF_CODE);
+self.primitive(1214, SHORTHAND_DEF, SKIP_DEF_CODE);
+self.primitive(1215, SHORTHAND_DEF, MU_SKIP_DEF_CODE);
+self.primitive(1216, SHORTHAND_DEF, TOKS_DEF_CODE);
+self.primitive(421, DEF_CODE, CAT_CODE_BASE);
+self.primitive(425, DEF_CODE, MATH_CODE_BASE);
+self.primitive(422, DEF_CODE, LC_CODE_BASE);
+self.primitive(423, DEF_CODE, UC_CODE_BASE);
+self.primitive(424, DEF_CODE, SF_CODE_BASE);
+self.primitive(482, DEF_CODE, DEL_CODE_BASE);
+self.primitive(418, DEF_FAMILY, MATH_FONT_BASE);
+self.primitive(419, DEF_FAMILY, MATH_FONT_BASE + SCRIPT_SIZE);
+self.primitive(420, DEF_FAMILY, MATH_FONT_BASE + SCRIPT_SCRIPT_SIZE);
+self.primitive(954, HYPH_DATA, 0);
+self.primitive(966, HYPH_DATA, 1);
+self.primitive(1234, ASSIGN_FONT_INT, 0);
+self.primitive(1235, ASSIGN_FONT_INT, 1);
 self.primitive(275, SET_INTERACTION, BATCH_MODE);
 self.primitive(276, SET_INTERACTION, NONSTOP_MODE);
 self.primitive(277, SET_INTERACTION, SCROLL_MODE);
-self.primitive(1243, SET_INTERACTION, ERROR_STOP_MODE);
-self.primitive(1244, IN_STREAM, 1);
-self.primitive(1245, IN_STREAM, 0);
-self.primitive(1246, MESSAGE, 0);
-self.primitive(1247, MESSAGE, 1);
-self.primitive(1253, CASE_SHIFT, LC_CODE_BASE);
-self.primitive(1254, CASE_SHIFT, UC_CODE_BASE);
-self.primitive(1255, XRAY, SHOW_CODE);
-self.primitive(1256, XRAY, SHOW_BOX_CODE);
-self.primitive(1257, XRAY, SHOW_THE_CODE);
-self.primitive(1258, XRAY, SHOW_LISTS_CODE);
-self.primitive(1299, EXTENSION, OPEN_NODE);
-self.primitive(603, EXTENSION, WRITE_NODE);
+self.primitive(1244, SET_INTERACTION, ERROR_STOP_MODE);
+self.primitive(1245, IN_STREAM, 1);
+self.primitive(1246, IN_STREAM, 0);
+self.primitive(1247, MESSAGE, 0);
+self.primitive(1248, MESSAGE, 1);
+self.primitive(1254, CASE_SHIFT, LC_CODE_BASE);
+self.primitive(1255, CASE_SHIFT, UC_CODE_BASE);
+self.primitive(1256, XRAY, SHOW_CODE);
+self.primitive(1257, XRAY, SHOW_BOX_CODE);
+self.primitive(1258, XRAY, SHOW_THE_CODE);
+self.primitive(1259, XRAY, SHOW_LISTS_CODE);
+self.primitive(1300, EXTENSION, OPEN_NODE);
+self.primitive(604, EXTENSION, WRITE_NODE);
 self.write_loc = self.cur_val;
-self.primitive(1300, EXTENSION, CLOSE_NODE);
-self.primitive(1301, EXTENSION, SPECIAL_NODE);
-self.primitive(1302, EXTENSION, IMMEDIATE_CODE);
-self.primitive(1303, EXTENSION, SET_LANGUAGE_CODE);
+self.primitive(1301, EXTENSION, CLOSE_NODE);
+self.primitive(1302, EXTENSION, SPECIAL_NODE);
+self.primitive(1303, EXTENSION, IMMEDIATE_CODE);
+self.primitive(1304, EXTENSION, SET_LANGUAGE_CODE);
 self.no_new_control_sequence = true;
 }
 
@@ -30247,81 +30333,81 @@ break 'final_end_on1;
 }
 self.cur_input.limit_field = self.last;
 self.first = self.last + 1;
-if (i32::from(self.buffer[self.cur_input.loc_field as usize]) == 42) && (self.format_ident == 1271) {
+if (i32::from(self.buffer[self.cur_input.loc_field as usize]) == 42) && (self.format_ident == 1272) {
 self.no_new_control_sequence = false;
-self.primitive(1309, LAST_ITEM, LAST_NODE_TYPE_CODE);
-self.primitive(1310, LAST_ITEM, ETEX_VERSION_CODE);
-self.primitive(750, CONVERT, ETEX_REVISION_CODE);
-self.primitive(1312, ASSIGN_TOKS, EVERY_EOF_LOC);
-self.primitive(1313, ASSIGN_INT, INT_BASE + TRACING_ASSIGNS_CODE);
-self.primitive(1314, ASSIGN_INT, INT_BASE + TRACING_GROUPS_CODE);
-self.primitive(1315, ASSIGN_INT, INT_BASE + TRACING_IFS_CODE);
-self.primitive(1316, ASSIGN_INT, INT_BASE + TRACING_SCAN_TOKENS_CODE);
-self.primitive(1317, ASSIGN_INT, INT_BASE + TRACING_NESTING_CODE);
-self.primitive(1318, ASSIGN_INT, INT_BASE + PRE_DISPLAY_DIRECTION_CODE);
-self.primitive(1319, ASSIGN_INT, INT_BASE + LAST_LINE_FIT_CODE);
-self.primitive(1320, ASSIGN_INT, INT_BASE + SAVING_VDISCARDS_CODE);
-self.primitive(1321, ASSIGN_INT, INT_BASE + SAVING_HYPH_CODES_CODE);
-self.primitive(1335, LAST_ITEM, CURRENT_GROUP_LEVEL_CODE);
-self.primitive(1336, LAST_ITEM, CURRENT_GROUP_TYPE_CODE);
-self.primitive(1337, LAST_ITEM, CURRENT_IF_LEVEL_CODE);
-self.primitive(1338, LAST_ITEM, CURRENT_IF_TYPE_CODE);
-self.primitive(1339, LAST_ITEM, CURRENT_IF_BRANCH_CODE);
-self.primitive(1340, LAST_ITEM, FONT_CHAR_WD_CODE);
-self.primitive(1341, LAST_ITEM, FONT_CHAR_HT_CODE);
-self.primitive(1342, LAST_ITEM, FONT_CHAR_DP_CODE);
-self.primitive(1343, LAST_ITEM, FONT_CHAR_IC_CODE);
-self.primitive(1344, LAST_ITEM, PAR_SHAPE_LENGTH_CODE);
-self.primitive(1345, LAST_ITEM, PAR_SHAPE_INDENT_CODE);
-self.primitive(1346, LAST_ITEM, PAR_SHAPE_DIMEN_CODE);
-self.primitive(1347, XRAY, SHOW_GROUPS);
-self.primitive(1349, XRAY, SHOW_TOKENS);
-self.primitive(1350, THE, 1);
-self.primitive(1351, THE, SHOW_TOKENS);
-self.primitive(1352, XRAY, SHOW_IFS);
-self.primitive(1356, SET_PAGE_INT, 2);
-self.primitive(889, LEFT_RIGHT, 1);
-self.primitive(1360, ASSIGN_INT, ETEX_STATE_BASE + TEXXET_CODE);
-self.primitive(1361, VALIGN, BEGIN_L_CODE);
-self.primitive(1362, VALIGN, END_L_CODE);
-self.primitive(1363, VALIGN, BEGIN_R_CODE);
-self.primitive(1364, VALIGN, END_R_CODE);
-self.primitive(1373, INPUT, 2);
-self.primitive(1375, READ_TO_CS, 1);
-self.primitive(784, EXPAND_AFTER, 1);
-self.primitive(1376, IF_TEST, IF_DEF_CODE);
-self.primitive(1377, IF_TEST, IF_CS_CODE);
-self.primitive(1378, IF_TEST, IF_FONT_CHAR_CODE);
-self.primitive(1198, PREFIX, 8);
-self.primitive(1384, LAST_ITEM, (ETEX_EXPR - INT_VAL) + INT_VAL);
-self.primitive(1385, LAST_ITEM, (ETEX_EXPR - INT_VAL) + DIMEN_VAL);
-self.primitive(1386, LAST_ITEM, (ETEX_EXPR - INT_VAL) + GLUE_VAL);
-self.primitive(1387, LAST_ITEM, (ETEX_EXPR - INT_VAL) + MU_VAL);
-self.primitive(1392, LAST_ITEM, GLUE_STRETCH_ORDER_CODE);
-self.primitive(1393, LAST_ITEM, GLUE_SHRINK_ORDER_CODE);
-self.primitive(1394, LAST_ITEM, GLUE_STRETCH_CODE);
-self.primitive(1395, LAST_ITEM, GLUE_SHRINK_CODE);
-self.primitive(1396, LAST_ITEM, MU_TO_GLUE_CODE);
-self.primitive(1397, LAST_ITEM, GLUE_TO_MU_CODE);
-self.primitive(1398, MARK, 5);
-self.primitive(1399, TOP_BOT_MARK, TOP_MARK_CODE + 5);
-self.primitive(1400, TOP_BOT_MARK, FIRST_MARK_CODE + 5);
-self.primitive(1401, TOP_BOT_MARK, BOT_MARK_CODE + 5);
-self.primitive(1402, TOP_BOT_MARK, SPLIT_FIRST_MARK_CODE + 5);
-self.primitive(1403, TOP_BOT_MARK, SPLIT_BOT_MARK_CODE + 5);
-self.primitive(1407, UN_VBOX, LAST_BOX_CODE);
-self.primitive(1408, UN_VBOX, VSPLIT_CODE);
-self.primitive(1409, SET_SHAPE, INTER_LINE_PENALTIES_LOC);
-self.primitive(1410, SET_SHAPE, CLUB_PENALTIES_LOC);
-self.primitive(1411, SET_SHAPE, WIDOW_PENALTIES_LOC);
-self.primitive(1412, SET_SHAPE, DISPLAY_WIDOW_PENALTIES_LOC);
+self.primitive(1310, LAST_ITEM, LAST_NODE_TYPE_CODE);
+self.primitive(1311, LAST_ITEM, ETEX_VERSION_CODE);
+self.primitive(751, CONVERT, ETEX_REVISION_CODE);
+self.primitive(1313, ASSIGN_TOKS, EVERY_EOF_LOC);
+self.primitive(1314, ASSIGN_INT, INT_BASE + TRACING_ASSIGNS_CODE);
+self.primitive(1315, ASSIGN_INT, INT_BASE + TRACING_GROUPS_CODE);
+self.primitive(1316, ASSIGN_INT, INT_BASE + TRACING_IFS_CODE);
+self.primitive(1317, ASSIGN_INT, INT_BASE + TRACING_SCAN_TOKENS_CODE);
+self.primitive(1318, ASSIGN_INT, INT_BASE + TRACING_NESTING_CODE);
+self.primitive(1319, ASSIGN_INT, INT_BASE + PRE_DISPLAY_DIRECTION_CODE);
+self.primitive(1320, ASSIGN_INT, INT_BASE + LAST_LINE_FIT_CODE);
+self.primitive(1321, ASSIGN_INT, INT_BASE + SAVING_VDISCARDS_CODE);
+self.primitive(1322, ASSIGN_INT, INT_BASE + SAVING_HYPH_CODES_CODE);
+self.primitive(1336, LAST_ITEM, CURRENT_GROUP_LEVEL_CODE);
+self.primitive(1337, LAST_ITEM, CURRENT_GROUP_TYPE_CODE);
+self.primitive(1338, LAST_ITEM, CURRENT_IF_LEVEL_CODE);
+self.primitive(1339, LAST_ITEM, CURRENT_IF_TYPE_CODE);
+self.primitive(1340, LAST_ITEM, CURRENT_IF_BRANCH_CODE);
+self.primitive(1341, LAST_ITEM, FONT_CHAR_WD_CODE);
+self.primitive(1342, LAST_ITEM, FONT_CHAR_HT_CODE);
+self.primitive(1343, LAST_ITEM, FONT_CHAR_DP_CODE);
+self.primitive(1344, LAST_ITEM, FONT_CHAR_IC_CODE);
+self.primitive(1345, LAST_ITEM, PAR_SHAPE_LENGTH_CODE);
+self.primitive(1346, LAST_ITEM, PAR_SHAPE_INDENT_CODE);
+self.primitive(1347, LAST_ITEM, PAR_SHAPE_DIMEN_CODE);
+self.primitive(1348, XRAY, SHOW_GROUPS);
+self.primitive(1350, XRAY, SHOW_TOKENS);
+self.primitive(1351, THE, 1);
+self.primitive(1352, THE, SHOW_TOKENS);
+self.primitive(1353, XRAY, SHOW_IFS);
+self.primitive(1357, SET_PAGE_INT, 2);
+self.primitive(890, LEFT_RIGHT, 1);
+self.primitive(1361, ASSIGN_INT, ETEX_STATE_BASE + TEXXET_CODE);
+self.primitive(1362, VALIGN, BEGIN_L_CODE);
+self.primitive(1363, VALIGN, END_L_CODE);
+self.primitive(1364, VALIGN, BEGIN_R_CODE);
+self.primitive(1365, VALIGN, END_R_CODE);
+self.primitive(1374, INPUT, 2);
+self.primitive(1376, READ_TO_CS, 1);
+self.primitive(785, EXPAND_AFTER, 1);
+self.primitive(1377, IF_TEST, IF_DEF_CODE);
+self.primitive(1378, IF_TEST, IF_CS_CODE);
+self.primitive(1379, IF_TEST, IF_FONT_CHAR_CODE);
+self.primitive(1199, PREFIX, 8);
+self.primitive(1385, LAST_ITEM, (ETEX_EXPR - INT_VAL) + INT_VAL);
+self.primitive(1386, LAST_ITEM, (ETEX_EXPR - INT_VAL) + DIMEN_VAL);
+self.primitive(1387, LAST_ITEM, (ETEX_EXPR - INT_VAL) + GLUE_VAL);
+self.primitive(1388, LAST_ITEM, (ETEX_EXPR - INT_VAL) + MU_VAL);
+self.primitive(1393, LAST_ITEM, GLUE_STRETCH_ORDER_CODE);
+self.primitive(1394, LAST_ITEM, GLUE_SHRINK_ORDER_CODE);
+self.primitive(1395, LAST_ITEM, GLUE_STRETCH_CODE);
+self.primitive(1396, LAST_ITEM, GLUE_SHRINK_CODE);
+self.primitive(1397, LAST_ITEM, MU_TO_GLUE_CODE);
+self.primitive(1398, LAST_ITEM, GLUE_TO_MU_CODE);
+self.primitive(1399, MARK, 5);
+self.primitive(1400, TOP_BOT_MARK, TOP_MARK_CODE + 5);
+self.primitive(1401, TOP_BOT_MARK, FIRST_MARK_CODE + 5);
+self.primitive(1402, TOP_BOT_MARK, BOT_MARK_CODE + 5);
+self.primitive(1403, TOP_BOT_MARK, SPLIT_FIRST_MARK_CODE + 5);
+self.primitive(1404, TOP_BOT_MARK, SPLIT_BOT_MARK_CODE + 5);
+self.primitive(1408, UN_VBOX, LAST_BOX_CODE);
+self.primitive(1409, UN_VBOX, VSPLIT_CODE);
+self.primitive(1410, SET_SHAPE, INTER_LINE_PENALTIES_LOC);
+self.primitive(1411, SET_SHAPE, CLUB_PENALTIES_LOC);
+self.primitive(1412, SET_SHAPE, WIDOW_PENALTIES_LOC);
+self.primitive(1413, SET_SHAPE, DISPLAY_WIDOW_PENALTIES_LOC);
 if self.ltx_on {
 self.ltx_primitives();
 }
 self.cur_input.loc_field = self.cur_input.loc_field + 1;
 self.etex_mode = 1;
 self.max_reg_num = 32767;
-self.max_reg_help_line = 1404;
+self.max_reg_help_line = 1405;
 }
 if !self.no_new_control_sequence {
 self.no_new_control_sequence = true;
@@ -30464,6 +30550,7 @@ pub const POOL: &[&str] = &[
 " (for accent)",
 " (left margin)",
 " (right margin)",
+" (for \\pdfprependkern/\\pdfappendkern)",
 "mkern",
 "end",
 "begin",

@@ -1,12 +1,13 @@
 mod budget;
 mod digest;
-mod engine;
 mod explain;
 mod figures;
+mod lualatex;
 mod mcp;
-mod press;
+mod pdflatex;
 mod project;
 mod report;
+mod run;
 mod studio;
 mod term;
 mod texlive;
@@ -21,6 +22,11 @@ use std::time::Duration;
 use studio::{Proof, Studio, Variant};
 use term::Ink;
 use texlive::Lock;
+
+/// TeX's tables are large and mostly empty. This knows better than most systems that fresh
+/// memory is already zero, which is a quarter of the time a small build takes.
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 /// LaTeX that just works.
 #[derive(Parser)]
@@ -39,9 +45,6 @@ struct Build {
     /// Show notes as well as errors and warnings
     #[arg(long)]
     all: bool,
-    /// Skip the final engine
-    #[arg(long, hide = true)]
-    draft: bool,
     /// Build again whenever a file changes
     #[arg(long, short)]
     watch: bool,
@@ -105,12 +108,7 @@ fn run(cli: Cli) -> Result<bool> {
     let ink = Ink::detect();
     match cli.command {
         None if cli.build.watch => watch(&cli.build, ink),
-        None => once(&cli.build.target, |studio| {
-            if !cli.build.draft {
-                studio.finish()?;
-            }
-            build(studio, &cli.build, ink)
-        }),
+        None => once(&cli.build.target, |studio| build(studio, &cli.build, ink)),
         Some(Command::Look { target, limit: None }) => once(&target, |studio| {
             let report = &studio.build()?.report;
             show(target.json, &report.elements, || term::outline(report, ink))?;
@@ -133,8 +131,8 @@ fn run(cli: Cli) -> Result<bool> {
         Some(Command::Sync { path }) => {
             let studio = Studio::open(&path, 0)?;
             let lock = Lock::read(&studio.project.root)?.context("no ltx.lock here; run ltx once to make one")?;
-            studio.kit.texlive.sync(&lock.packages)?;
-            studio.kit.texlive.program("bibtex")?;
+            studio.texlive.sync(&lock.packages)?;
+            studio.texlive.program("bibtex")?;
             println!("{} ready", term::plural(lock.packages.len(), "package"));
             Ok(true)
         }
@@ -183,9 +181,9 @@ fn watch(args: &Build, ink: Ink) -> Result<bool> {
 
 /// Put the PDF beside its source.
 pub fn publish(proof: &Proof, project: &project::Project) -> Result<PathBuf> {
-    let (made, target) = (proof.pdf(project), project.pdf());
-    if made.exists() {
-        fs::copy(made, &target).context("cannot write the PDF")?;
+    let target = project.pdf();
+    if let Some(pdf) = &proof.pdf {
+        fs::write(&target, pdf).context("cannot write the PDF")?;
     }
     Ok(target)
 }

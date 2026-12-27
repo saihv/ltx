@@ -12,6 +12,13 @@ use crate::tex::*;
 const LEFT: usize = 0;
 const RIGHT: usize = 1;
 const SPREAD: usize = 2;
+/// Changes to a space after a letter: its width, stretch and shrink.
+const KNBS: usize = 4;
+const STBS: usize = 5;
+const SHBS: usize = 6;
+/// Kerns before and after a letter.
+const KNBC: usize = 7;
+const KNAC: usize = 8;
 
 /// What `margins.rs` remembers within a paragraph.
 #[derive(Clone, Default, Serialize, Deserialize)]
@@ -531,5 +538,76 @@ impl Tex {
             p = self.link(p);
         }
         0
+    }
+
+    // --- Letters with spaces of their own
+
+    fn part_of_quad(&self, font: i32, thousandths: i32) -> i32 {
+        scale(self.font_info[(QUAD_CODE + self.param_base[font as usize]) as usize].int(), thousandths, 1000)
+    }
+
+    /// Whether spaces depend on the letter before them. Then they do not depend on `\sfcode`.
+    pub(crate) fn ltx_spacing(&self) -> bool {
+        self.pdf_int("pdfadjustinterwordglue") > 0
+    }
+
+    /// `temp_ptr` is a space about to follow `tail`.
+    pub(crate) fn ltx_adjust_space(&mut self) {
+        if !self.ltx_spacing() || self.cur_list.tail_field == self.cur_list.head_field {
+            return;
+        }
+        let Some((font, char)) = self.char_of(self.cur_list.tail_field) else { return };
+        let by = [KNBS, STBS, SHBS].map(|which| self.font_code(which, font, char));
+        if by == [0; 3] {
+            return;
+        }
+        let old = self.mem[self.temp_ptr as usize + 1].lh();
+        let new = self.new_spec(old);
+        for (i, by) in by.into_iter().enumerate() {
+            let more = self.part_of_quad(font, by);
+            let word = &mut self.mem[new as usize + 1 + i];
+            word.set_int(word.int() + more);
+        }
+        self.delete_glue_ref(old);
+        self.mem[self.temp_ptr as usize + 1].set_lh(new);
+    }
+
+    /// A word begins with this letter. Whether to kern between its letters, and if so do
+    /// it before this one.
+    pub(crate) fn ltx_kerning(&mut self, first: i32) -> bool {
+        if self.pdf_int("pdfprependkern") <= 0 && self.pdf_int("pdfappendkern") <= 0 {
+            return false;
+        }
+        let font = self.main_f;
+        let codes = self.extra.fonts.get(font as usize).map(|f| &f.codes);
+        if codes.is_none_or(|c| c[KNBC].is_empty() && c[KNAC].is_empty()) {
+            return false;
+        }
+        self.cur_list.tail_field = self.kern_before(self.cur_list.tail_field, first);
+        true
+    }
+
+    fn kern_before(&mut self, after: i32, char: i32) -> i32 {
+        let by = if self.pdf_int("pdfprependkern") > 0 { self.font_code(KNBC, self.main_f, char) } else { 0 };
+        if by == 0 {
+            return after;
+        }
+        let wide = self.part_of_quad(self.main_f, by);
+        let kern = self.new_kern(wide);
+        self.mem[kern as usize].set_b1(AUTO_KERN);
+        self.mem[after as usize].set_rh(kern);
+        kern
+    }
+
+    /// A ligature is about to be put after `q`.
+    pub(crate) fn ltx_kern_ligature(&mut self, q: i32) -> i32 {
+        self.kern_before(q, self.cur_l)
+    }
+
+    /// The kern between two letters, or after the last one of a word.
+    pub(crate) fn ltx_kern_between(&mut self, left: i32, right: i32) -> i32 {
+        let after = if self.pdf_int("pdfappendkern") > 0 { self.font_code(KNAC, self.main_f, left) } else { 0 };
+        let before = if self.pdf_int("pdfprependkern") > 0 { self.font_code(KNBC, self.main_f, right) } else { 0 };
+        self.part_of_quad(self.main_f, after) + self.part_of_quad(self.main_f, before)
     }
 }

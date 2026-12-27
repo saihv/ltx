@@ -1,14 +1,15 @@
-//! One LuaTeX process.
+//! Documents for LuaLaTeX, typeset by LuaTeX: they need Lua, or its OpenType fonts.
 //!
 //! An engine starts, runs the preamble, and parks at `\begin{document}`. It can
 //! wait there indefinitely. Handing it a body finishes the job. There is no
 //! separate path for a cold build: that is an engine whose body came early.
 
 use crate::project::{Overlay, Project, Stamps};
-use crate::texlive::{slashed, tell, write_whole, TexLive};
+use crate::run::{place, recall, Memory, Run};
+use crate::texlive::{canonical, slashed, tell, write_whole, TexLive};
 use anyhow::{bail, Context, Result};
-use std::collections::{BTreeMap, BTreeSet};
-use std::ffi::OsString;
+use engine::look::Event;
+use std::collections::{BTreeSet, HashMap};
 use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
@@ -51,8 +52,6 @@ max_cites = 5000
 pub struct Kit {
     pub texlive: Arc<TexLive>,
     luatex: PathBuf,
-    /// The search path for programs, if they need one of their own.
-    path: Option<OsString>,
     config: PathBuf,
     /// The packages LaTeX itself is made of.
     pub base: BTreeSet<String>,
@@ -60,22 +59,16 @@ pub struct Kit {
 
 impl Kit {
     pub fn new(texlive: Arc<TexLive>) -> Result<Self> {
-        let config = texlive.home().join("tex");
+        let config = texlive.home().join("lualatex");
         let marker = config.join("packages");
         let ready = marker.exists();
         if !ready {
             texlive.prefetch(["latex-bin".to_string()].into_iter());
         }
         let luatex = texlive.program("luahbtex")?;
-        let path = texlive.libraries()?.map(|dir| {
-            let mut path = dir.into_os_string();
-            path.push(";");
-            path.push(std::env::var_os("PATH").unwrap_or_default());
-            path
-        });
         write_whole(&config.join("texmf.cnf"), TEXMF_CNF.as_bytes())?;
         write_whole(&config.join("resolve.lua"), RESOLVE.as_bytes())?;
-        let mut kit = Self { texlive, luatex, path, config, base: BTreeSet::new() };
+        let mut kit = Self { texlive, luatex, config, base: BTreeSet::new() };
         if !ready {
             tell("getting ready, once");
             kit.compile_latex()?;
@@ -86,29 +79,13 @@ impl Kit {
         Ok(kit)
     }
 
-    /// Any of the edition's programs, set up like the engine is.
-    pub fn command(&self, program: &Path, dir: &Path) -> Command {
-        let mut command = Command::new(program);
-        if let Some(path) = &self.path {
-            command.env("PATH", path);
-        }
+    fn luatex(&self, dir: &Path) -> Command {
+        let mut command = self.texlive.command(&self.luatex, dir);
         command
-            .current_dir(dir)
             .env("TEXMFCNF", slashed(&self.config))
             .env("TEXMFVAR", slashed(&self.config.join("var")))
             .env("TEXMFCACHE", slashed(&self.config.join("var")))
-            .env("TEXINPUTS", ".")
-            // Never fall back to drawing bitmap fonts.
-            .env("MKTEXPK", "0")
-            .env("MKTEXTFM", "0")
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null());
-        command
-    }
-
-    fn luatex(&self, dir: &Path) -> Command {
-        let mut command = self.command(&self.luatex, dir);
+            .env("TEXINPUTS", ".");
         command
             .arg(format!("--lua={}", slashed(&self.config.join("resolve.lua"))))
             .args(["--interaction=nonstopmode", "--shell-restricted"])
@@ -184,20 +161,12 @@ fn converse(
     }
 }
 
-/// Files one pass writes for the next to read.
-pub type Memory = BTreeMap<PathBuf, Vec<u8>>;
-
-const MEMORY: &[&str] = &["aux", "toc", "lof", "lot", "loa", "out", "nav", "snm", "bbl"];
-
 /// A line the engine sent us.
 enum Signal {
     Input(PathBuf),
     Parked,
     Trouble(String),
-    Event {
-        json: String,
-        message: String,
-    },
+    Event(Arc<Event>),
     /// Whatever it said after the last event, on its way out.
     Farewell(Vec<String>),
 }
@@ -217,18 +186,6 @@ pub struct Engine {
     farewell: Vec<String>,
 }
 
-/// A finished run.
-pub struct Run {
-    pub dir: TempDir,
-    pub events: Vec<(String, String)>,
-    pub memory: Memory,
-    /// The packages it read from.
-    pub packages: BTreeSet<String>,
-    pub timed_out: bool,
-    /// Its last words.
-    pub farewell: Vec<String>,
-}
-
 impl Engine {
     pub fn start(kit: &Kit, project: &Project, stamps: Stamps, overlay: &Overlay) -> Result<Self> {
         let dir = tempfile::Builder::new().prefix("ltx-").tempdir()?;
@@ -246,7 +203,6 @@ impl Engine {
             .arg(format!("--jobname={}", project.jobname()))
             .arg("--synctex=-1")
             .env("LTX_GATE", source.gate.to_string())
-            .env("LTX_DIALECT", project.dialect(&source).name())
             .arg(driver)
             .spawn()
             .context("cannot start typesetting")?;
@@ -267,7 +223,12 @@ impl Engine {
                     } else if let Some(trouble) = line.strip_prefix("@@trouble ") {
                         Signal::Trouble(trouble.into())
                     } else if let Some(json) = line.strip_prefix("@@event ") {
-                        Signal::Event { json: json.into(), message: complaint(&std::mem::take(&mut said)) }
+                        let before = std::mem::take(&mut said).join("\n");
+                        let Ok(mut event) = serde_json::from_str(json) else { return true };
+                        if let Event::Error { message, .. } = &mut event {
+                            *message = before;
+                        }
+                        Signal::Event(Arc::new(event))
                     } else {
                         said.push(line);
                         return true;
@@ -304,14 +265,14 @@ impl Engine {
 
     /// Wait for the preamble to finish. False if it never reached the document.
     /// Events seen on the way belong to the run and are handed back in `events`.
-    fn park(&mut self, events: &mut Vec<(String, String)>, deadline: Instant) -> Result<bool> {
+    fn park(&mut self, events: &mut Vec<Arc<Event>>, deadline: Instant) -> Result<bool> {
         while !self.parked {
             match self.signals.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
                 Ok(Signal::Input(path)) => {
                     self.inputs.insert(path);
                 }
                 Ok(Signal::Parked) => self.parked = true,
-                Ok(Signal::Event { json, message }) => events.push((json, message)),
+                Ok(Signal::Event(event)) => events.push(event),
                 Ok(Signal::Trouble(trouble)) => bail!(trouble),
                 Ok(Signal::Farewell(said)) => {
                     self.farewell = said;
@@ -353,7 +314,7 @@ impl Engine {
         }
         let timed_out = loop {
             match self.signals.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
-                Ok(Signal::Event { json, message }) => events.push((json, message)),
+                Ok(Signal::Event(event)) => events.push(event),
                 Ok(Signal::Trouble(trouble)) => bail!(trouble),
                 Ok(Signal::Farewell(said)) => self.farewell = said,
                 Ok(_) => {}
@@ -369,11 +330,16 @@ impl Engine {
             self.farewell = vec![format!("typesetting crashed ({status}); this is a bug, please report it")];
         }
 
-        // Leave a tempdir behind for the caller; `self` still drops cleanly.
-        let dir = std::mem::replace(&mut self.dir, tempfile::tempdir()?);
-        let memory = recall(dir.path())?;
-        let packages = std::mem::take(&mut *self.used.lock().unwrap());
-        Ok(Run { dir, events, memory, packages, timed_out, farewell: std::mem::take(&mut self.farewell) })
+        let dir = self.dir.path();
+        Ok(Run {
+            events,
+            files: synctex_inputs(dir, &project.jobname()),
+            memory: recall(dir)?,
+            packages: std::mem::take(&mut *self.used.lock().unwrap()),
+            timed_out,
+            farewell: std::mem::take(&mut self.farewell),
+            pdf: fs::read(dir.join(project.jobname()).with_extension("pdf")).ok().map(Arc::from),
+        })
     }
 }
 
@@ -384,56 +350,16 @@ impl Drop for Engine {
     }
 }
 
-pub fn place(dir: &Path, path: &Path, bytes: &[u8]) -> Result<()> {
-    let target = dir.join(path);
-    if let Some(parent) = target.parent() {
-        fs::create_dir_all(parent)?;
-    }
-    fs::write(&target, bytes).with_context(|| format!("cannot write {}", target.display()))
-}
-
-/// Collect what the next pass needs to know.
-pub fn recall(dir: &Path) -> Result<Memory> {
-    let mut memory = Memory::new();
-    let mut pending = vec![PathBuf::new()];
-    while let Some(sub) = pending.pop() {
-        for entry in fs::read_dir(dir.join(&sub))? {
-            let entry = entry?;
-            let path = sub.join(entry.file_name());
-            if entry.file_type()?.is_dir() {
-                pending.push(path);
-            } else if path.extension().is_some_and(|e| MEMORY.iter().any(|m| e == *m)) {
-                memory.insert(path, fs::read(entry.path())?);
-            }
-        }
-    }
-    Ok(memory)
-}
-
-/// TeX's own words for the error it just raised: the last `! ...` paragraph.
-pub fn complaint(said: &[String]) -> String {
-    // "Emergency stop" only says that TeX gave up. The reason comes before it.
-    let last = |test: &dyn Fn(&str) -> bool| said.iter().rposition(|line| line.starts_with("! ") && test(line));
-    let Some(start) = last(&|l| !l.starts_with("! Emergency stop")).or_else(|| last(&|_| true)) else {
-        // Lua's errors have their own form: "file.lua:12: what happened".
-        let lua = said.iter().find(|line| line.contains(".lua:") || line.contains("[\\directlua]:"));
-        return lua.map(|line| line.trim().to_string()).unwrap_or_default();
-    };
-    let paragraph: Vec<&str> = said[start..]
-        .iter()
-        .map(|line| line.trim())
-        .take_while(|line| !line.is_empty() && !line.starts_with("See the ") && !line.starts_with("Type "))
-        .collect();
-    paragraph.join(" ").trim_start_matches("! ").trim_end_matches('.').to_string()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn reads_the_last_complaint() {
-        let said = ["! Old.", "", "! LaTeX Error: File `x.sty' not found.", "", "Type X to quit"].map(String::from);
-        assert_eq!(complaint(&said), "LaTeX Error: File `x.sty' not found");
-    }
+/// SyncTeX numbers its inputs. Keep the ones that belong to the project.
+fn synctex_inputs(dir: &Path, jobname: &str) -> HashMap<usize, String> {
+    let bytes = fs::read(dir.join(jobname).with_extension("synctex")).unwrap_or_default();
+    let root = canonical(dir).unwrap_or_else(|_| dir.to_path_buf());
+    String::from_utf8_lossy(&bytes)
+        .lines()
+        .filter_map(|line| line.strip_prefix("Input:")?.split_once(':'))
+        .filter_map(|(tag, path)| {
+            let inside = [root.as_path(), dir].iter().find_map(|r| Path::new(path).strip_prefix(r).ok())?;
+            Some((tag.parse().ok()?, slashed(inside).trim_start_matches("./").to_string()))
+        })
+        .collect()
 }

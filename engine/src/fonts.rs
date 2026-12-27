@@ -38,6 +38,7 @@ pub struct Program {
     file: Arc<[u8]>,
     /// The glyph for each character, if not the font's own choice.
     encoding: Option<Arc<Vec<String>>>,
+    stature: Stature,
     /// Thousandths of the size, as they are written in the PDF.
     pub widths: Vec<f64>,
 }
@@ -169,7 +170,8 @@ impl Fonts {
             let grown = f64::from(1000 + face.by) / 1000.0;
             let part = |w: &i32| (f64::from(*w) / f64::from(face.size) / grown * 100_000.0).round() / 100.0;
             let widths = face.widths.iter().map(part).collect();
-            Some(Program { tfm: tfm.into(), entry, file, encoding, widths })
+            let stature = host.metrics(tfm).and_then(|m| Stature::read(&m)).unwrap_or_default();
+            Some(Program { tfm: tfm.into(), entry, file, encoding, stature, widths })
         });
         let number = made.map(|program| {
             self.programs.push(program);
@@ -238,6 +240,35 @@ pub fn fix(x: i32, size: i32) -> i32 {
         sw - alpha
     } else {
         sw
+    }
+}
+
+/// How tall some letters are, and the x-height, in thousandths of the size.
+#[derive(Clone, Default)]
+struct Stature {
+    ascent: i32,
+    capital: i32,
+    descent: i32,
+    x: i32,
+}
+
+impl Stature {
+    fn read(tfm: &[u8]) -> Option<Self> {
+        let half = |i: usize| tfm.get(2 * i..2 * i + 2).map(|b| usize::from(b[0]) << 8 | usize::from(b[1]));
+        let word = |at: usize| Some(i32::from_be_bytes(tfm.get(4 * at..4 * at + 4)?.try_into().ok()?));
+        let thousandths = |x: i32| (f64::from(x) / 1048.576).round() as i32;
+        let (lh, bc, ec, wide, high) = (half(1)?, half(2)?, half(3)?, half(4)?, half(5)?);
+        let (deep, italic, ligatures, kerns, pieces) = (half(6)?, half(7)?, half(8)?, half(9)?, half(10)?);
+        let info = 6 + lh;
+        let heights = info + ec + 1 - bc + wide;
+        let size = |c: u8| -> Option<(i32, i32)> {
+            let place = usize::from(c).checked_sub(bc).filter(|_| usize::from(c) <= ec)?;
+            let both = usize::from(*tfm.get(4 * (info + place) + 1)?);
+            Some((thousandths(word(heights + both / 16)?), -thousandths(word(heights + high + both % 16)?)))
+        };
+        let x = word(heights + high + deep + italic + ligatures + kerns + pieces + 4).map_or(0, thousandths);
+        let of = |c| size(c).unwrap_or_default();
+        Some(Stature { ascent: of(b'h').0, capital: of(b'H').0, descent: of(b'y').1, x })
     }
 }
 
@@ -332,15 +363,16 @@ impl Program {
         let bounds = if bounds.len() == 4 { bounds } else { vec![0.0, -250.0, 1000.0, 750.0] };
         let stem = font.private_list("/StdVW").first().copied().unwrap_or(80.0);
         let descriptor = format!(
-            "/Flags 4 /FontBBox [{} {} {} {}] /ItalicAngle {} /Ascent {} /Descent {} /CapHeight {} /StemV {}",
+            "/Flags 4 /FontBBox [{} {} {} {}] /ItalicAngle {} /Ascent {} /Descent {} /CapHeight {} /XHeight {} /StemV {}",
             bounds[0],
             bounds[1],
             bounds[2],
             bounds[3],
             number("/ItalicAngle").unwrap_or(0.0),
-            bounds[3],
-            bounds[1],
-            bounds[3].min(700.0),
+            self.stature.ascent,
+            self.stature.descent,
+            self.stature.capital,
+            self.stature.x,
             stem
         );
         Ok(Embedded {

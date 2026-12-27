@@ -195,14 +195,19 @@ second line, with difficult words like supercalifragilistic and official affluen
         r"\documentclass{book}\usepackage{fontspec}",
         r"\documentclass{scrartcl}",
     ] {
-        let source = format!("{preamble}\n\\pdfvariable compresslevel=0 \\pdfvariable objcompresslevel=0\n{body}");
+        let plainly = if preamble.contains("fontspec") {
+            r"\pdfvariable compresslevel=0 \pdfvariable objcompresslevel=0"
+        } else {
+            r"\pdfcompresslevel=0 \pdfobjcompresslevel=0"
+        };
+        let source = format!("{preamble}\n{plainly}\n{body}");
         let pages = |blindfold: bool| {
             let dir = project(&[("main.tex", &source)]);
             let mut command = Command::new(env!("CARGO_BIN_EXE_ltx"));
             if blindfold {
                 command.env("LTX_BLINDFOLD", "1");
             }
-            let output = command.arg("--draft").arg(dir.path()).output().unwrap();
+            let output = command.arg(dir.path()).output().unwrap();
             fs::read(dir.path().join("main.pdf")).unwrap_or_else(|_| panic!("{preamble}: {output:?}"))
         };
         let (seen, unseen) = (pages(false), pages(true));

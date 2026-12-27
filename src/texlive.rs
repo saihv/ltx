@@ -12,6 +12,7 @@ use std::fmt::Write as _;
 use std::fs;
 use std::io::{IsTerminal, Read, Write as _};
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::thread;
 
@@ -166,14 +167,22 @@ impl TexLive {
         Ok(self.ensure(i)?.join("bin").join(arch).join(name).with_extension(std::env::consts::EXE_EXTENSION))
     }
 
-    /// Where programs find what they load at run time. Only Windows builds share
-    /// libraries between packages.
-    pub fn libraries(self: &Arc<Self>) -> Result<Option<PathBuf>> {
-        let arch = arch()?;
-        match self.index.package(&format!("kpathsea.{arch}")) {
-            Some(i) if cfg!(windows) => Ok(Some(self.ensure(i)?.join("bin").join(arch))),
-            _ => Ok(None),
+    /// Any of the edition's programs, ready to run in a folder, without a word.
+    pub fn command(self: &Arc<Self>, program: &Path, dir: &Path) -> Command {
+        let mut command = Command::new(program);
+        // Windows builds share libraries between packages.
+        if let Some(i) =
+            arch().ok().and_then(|a| self.index.package(&format!("kpathsea.{a}"))).filter(|_| cfg!(windows))
+        {
+            if let Ok(package) = self.ensure(i) {
+                let mut path = package.join("bin").join(arch().unwrap_or_default()).into_os_string();
+                path.push(";");
+                path.push(std::env::var_os("PATH").unwrap_or_default());
+                command.env("PATH", path);
+            }
         }
+        command.current_dir(dir).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+        command
     }
 
     /// Start downloading packages and everything they depend on. Returns at once.

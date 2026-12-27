@@ -21,13 +21,14 @@ HOST = {
     "w_close", "input_ln", "write_dvi",
 }
 HOST_CALLS = {"load_strings": "unit", "ltx_if": "bool", "ltx_found_name": "int", "ltx_shortfall": "int",
-              "ltx_right_margin": "int", "ltx_left_margin": "int"} | {
+              "ltx_right_margin": "int", "ltx_left_margin": "int", "ltx_spacing": "bool", "ltx_kerning": "bool",
+              "ltx_kern_ligature": "int", "ltx_kern_between": "int"} | {
     # The pdfTeX primitives, in primitives.rs.
     "ltx_" + name: "unit"
     for name in "convert date extension font_int immediate last_item out_node primitives print scan_file_name "
     "set_font_int show_node ship_page begin_page line finish begin_lines "
     "begin_pass spread expand print_spread tag same_tag tag_line before_context error name_job look_at_clock "
-    "end_lines".split()
+    "end_lines print_job adjust_space".split()
 }
 
 REPLACED = {
