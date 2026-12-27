@@ -136,6 +136,24 @@ fn draws_fonts_that_have_no_outlines() {
     assert!(streams(&pdf).len() >= 9, "one for each letter, and the page");
 }
 
+/// Microtype makes a font of every width of every font.
+#[test]
+fn every_one_of_many_fonts_is_drawn() {
+    let dir = project(&[(
+        "main.tex",
+        "\\documentclass{article}
+\\pdfcompresslevel=0 \\newcount\\n \\n=600
+\\begin{document}
+\\loop{\\font\\it=cmr10 at \\number\\n sp \\it a} \\advance\\n 1000\\ifnum\\n<599000 \\repeat
+\\end{document}
+",
+    )]);
+    assert_eq!(codes(&build(dir.path())), [""; 0]);
+    let pdf = fs::read(dir.path().join("main.pdf")).unwrap();
+    let drawn = String::from_utf8_lossy(&pdf).matches("[(a)]TJ").count();
+    assert_eq!(drawn, 600);
+}
+
 /// LaTeX believes it may run some programs. It may not.
 #[test]
 fn documents_cannot_run_programs() {

@@ -480,6 +480,20 @@ if open_links>0 then ltx_line(this_box);
 while p<>null do @<Output node |p| for |hlist_out| and move to the next node,
 @z
 
+--- There can be more than 256 fonts.
+
+@x
+else  begin dvi_out(fnt1); dvi_out(f-font_base-1);
+  end;
+@y
+else if f<=256+font_base then
+  begin dvi_out(fnt1); dvi_out(f-font_base-1);
+  end
+else  begin dvi_out(fnt1+1); dvi_out((f-font_base-1) div 256);
+  dvi_out((f-font_base-1) mod 256);
+  end;
+@z
+
 --- Pages go to the PDF, one at a time.
 
 @x

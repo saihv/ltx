@@ -15087,6 +15087,7 @@ if self.dvi_ptr == self.dvi_limit {
 self.dvi_swap();
 }
 } else {
+if self.f <= (256 + FONT_BASE) {
 let t17 = self.dvi_ptr as usize;
 let t18 = (FNT1) as u8;
 self.dvi_buf[t17] = t18;
@@ -15101,21 +15102,44 @@ self.dvi_ptr = self.dvi_ptr + 1;
 if self.dvi_ptr == self.dvi_limit {
 self.dvi_swap();
 }
-}
-self.dvi_f = self.f;
-}
-if self.c >= (128 + MIN_QUARTERWORD) {
+} else {
 let t21 = self.dvi_ptr as usize;
-let t22 = (SET1) as u8;
+let t22 = (FNT1 + 1) as u8;
 self.dvi_buf[t21] = t22;
 self.dvi_ptr = self.dvi_ptr + 1;
 if self.dvi_ptr == self.dvi_limit {
 self.dvi_swap();
 }
-}
 let t23 = self.dvi_ptr as usize;
-let t24 = (self.c - MIN_QUARTERWORD) as u8;
+let t24 = (((self.f - FONT_BASE) - 1) / 256) as u8;
 self.dvi_buf[t23] = t24;
+self.dvi_ptr = self.dvi_ptr + 1;
+if self.dvi_ptr == self.dvi_limit {
+self.dvi_swap();
+}
+let t25 = self.dvi_ptr as usize;
+let t26 = (((self.f - FONT_BASE) - 1) % 256) as u8;
+self.dvi_buf[t25] = t26;
+self.dvi_ptr = self.dvi_ptr + 1;
+if self.dvi_ptr == self.dvi_limit {
+self.dvi_swap();
+}
+}
+}
+self.dvi_f = self.f;
+}
+if self.c >= (128 + MIN_QUARTERWORD) {
+let t27 = self.dvi_ptr as usize;
+let t28 = (SET1) as u8;
+self.dvi_buf[t27] = t28;
+self.dvi_ptr = self.dvi_ptr + 1;
+if self.dvi_ptr == self.dvi_limit {
+self.dvi_swap();
+}
+}
+let t29 = self.dvi_ptr as usize;
+let t30 = (self.c - MIN_QUARTERWORD) as u8;
+self.dvi_buf[t29] = t30;
 self.dvi_ptr = self.dvi_ptr + 1;
 if self.dvi_ptr == self.dvi_limit {
 self.dvi_swap();
@@ -15126,9 +15150,9 @@ p = self.mem[p as usize].rh();
 if !(p >= self.hi_mem_min) { break; } }
 self.dvi_h = self.cur_h;
 } else {
-'next_p_on25: {
-'move_past_on25: {
-'fin_rule_on25: {
+'next_p_on31: {
+'move_past_on31: {
+'fin_rule_on31: {
 match self.mem[p as usize].b0() {
 0 | 1 => { // hlist_node, vlist_node
 if self.mem[(p + LIST_OFFSET) as usize].rh() == 0 {
@@ -15157,7 +15181,7 @@ self.cur_v = base_line;
 self.rule_ht = self.mem[(p + HEIGHT_OFFSET) as usize].int();
 self.rule_dp = self.mem[(p + DEPTH_OFFSET) as usize].int();
 self.rule_wd = self.mem[(p + WIDTH_OFFSET) as usize].int();
-break 'fin_rule_on25;
+break 'fin_rule_on31;
 }
 8 => { // whatsit_node
 self.temp_ptr = this_box;
@@ -15204,33 +15228,33 @@ if ((g_sign == STRETCHING) && (self.mem[self.g as usize].b0() == g_order)) || ((
 if self.mem[self.g as usize].rh() == 0 {
 self.free_node(self.g, GLUE_SPEC_SIZE);
 } else {
-let t26 = self.g as usize;
-let t27 = self.mem[self.g as usize].rh() - 1;
-self.mem[t26].set_rh(t27);
+let t32 = self.g as usize;
+let t33 = self.mem[self.g as usize].rh() - 1;
+self.mem[t32].set_rh(t33);
 }
 if self.mem[p as usize].b1() < A_LEADERS {
 self.mem[p as usize].set_b0(KERN_NODE);
-let t29 = (p + WIDTH_OFFSET) as usize;
-let t30 = self.rule_wd;
-self.mem[t29].set_int(t30);
-} else {
-self.g = self.get_node(GLUE_SPEC_SIZE);
-let t31 = self.g as usize;
-let t32 = FILLL + 1;
-self.mem[t31].set_b0(t32);
-let t33 = self.g as usize;
-let t34 = FILLL + 1;
-self.mem[t33].set_b1(t34);
-let t35 = (self.g + WIDTH_OFFSET) as usize;
+let t35 = (p + WIDTH_OFFSET) as usize;
 let t36 = self.rule_wd;
 self.mem[t35].set_int(t36);
-let t37 = (self.g + 2) as usize;
-self.mem[t37].set_int(0);
-let t38 = (self.g + 3) as usize;
-self.mem[t38].set_int(0);
-let t39 = (p + 1) as usize;
-let t40 = self.g;
-self.mem[t39].set_lh(t40);
+} else {
+self.g = self.get_node(GLUE_SPEC_SIZE);
+let t37 = self.g as usize;
+let t38 = FILLL + 1;
+self.mem[t37].set_b0(t38);
+let t39 = self.g as usize;
+let t40 = FILLL + 1;
+self.mem[t39].set_b1(t40);
+let t41 = (self.g + WIDTH_OFFSET) as usize;
+let t42 = self.rule_wd;
+self.mem[t41].set_int(t42);
+let t43 = (self.g + 2) as usize;
+self.mem[t43].set_int(0);
+let t44 = (self.g + 3) as usize;
+self.mem[t44].set_int(0);
+let t45 = (p + 1) as usize;
+let t46 = self.g;
+self.mem[t45].set_lh(t46);
 }
 }
 }
@@ -15239,7 +15263,7 @@ leader_box = self.mem[(p + 1) as usize].rh();
 if self.mem[leader_box as usize].b0() == RULE_NODE {
 self.rule_ht = self.mem[(leader_box + HEIGHT_OFFSET) as usize].int();
 self.rule_dp = self.mem[(leader_box + DEPTH_OFFSET) as usize].int();
-break 'fin_rule_on25;
+break 'fin_rule_on31;
 }
 leader_wd = self.mem[(leader_box + WIDTH_OFFSET) as usize].int();
 if (leader_wd > 0) && (self.rule_wd > 0) {
@@ -15299,10 +15323,10 @@ self.cur_h = edge;
 } else {
 self.cur_h = edge - 10;
 }
-break 'next_p_on25;
+break 'next_p_on31;
 }
 }
-break 'move_past_on25;
+break 'move_past_on31;
 }
 11 => { // kern_node
 self.cur_h = self.cur_h + self.mem[(p + WIDTH_OFFSET) as usize].int();
@@ -15313,9 +15337,9 @@ if (self.mem[p as usize].b1() & 1 != 0) {
 if self.mem[self.lr_ptr as usize].lh() == ((L_CODE * (self.mem[p as usize].b1() / L_CODE)) + END_M_CODE) {
 self.temp_ptr = self.lr_ptr;
 self.lr_ptr = self.mem[self.temp_ptr as usize].rh();
-let t41 = self.temp_ptr as usize;
-let t42 = self.avail;
-self.mem[t41].set_rh(t42);
+let t47 = self.temp_ptr as usize;
+let t48 = self.avail;
+self.mem[t47].set_rh(t48);
 self.avail = self.temp_ptr;
 self.dyn_used = self.dyn_used - 1;
 } else {
@@ -15325,12 +15349,12 @@ self.lr_problems = self.lr_problems + 1;
 }
 } else {
 self.temp_ptr = self.get_avail();
-let t43 = self.temp_ptr as usize;
-let t44 = (L_CODE * (self.mem[p as usize].b1() / L_CODE)) + END_M_CODE;
-self.mem[t43].set_lh(t44);
-let t45 = self.temp_ptr as usize;
-let t46 = self.lr_ptr;
-self.mem[t45].set_rh(t46);
+let t49 = self.temp_ptr as usize;
+let t50 = (L_CODE * (self.mem[p as usize].b1() / L_CODE)) + END_M_CODE;
+self.mem[t49].set_lh(t50);
+let t51 = self.temp_ptr as usize;
+let t52 = self.lr_ptr;
+self.mem[t51].set_rh(t52);
 self.lr_ptr = self.temp_ptr;
 if (self.mem[p as usize].b1() / R_CODE) != self.cur_dir {
 save_h = self.cur_h;
@@ -15339,15 +15363,15 @@ self.rule_wd = self.mem[(p + WIDTH_OFFSET) as usize].int();
 self.free_node(p, SMALL_NODE_SIZE);
 self.cur_dir = 1 - self.cur_dir;
 p = self.new_edge(self.cur_dir, self.rule_wd);
-let t47 = prev_p as usize;
-self.mem[t47].set_rh(p);
+let t53 = prev_p as usize;
+self.mem[t53].set_rh(p);
 self.cur_h = (self.cur_h - left_edge) + self.rule_wd;
-let t52 = { let t48 = this_box; let t49 = self.new_edge(1 - self.cur_dir, 0); let t50 = cur_g; let t51 = cur_glue; self.reverse(t48, t49, t50, t51) };
-let t53 = p as usize;
-self.mem[t53].set_rh(t52);
-let t54 = (p + DEPTH_OFFSET) as usize;
-let t55 = self.cur_h;
-self.mem[t54].set_int(t55);
+let t58 = { let t54 = this_box; let t55 = self.new_edge(1 - self.cur_dir, 0); let t56 = cur_g; let t57 = cur_glue; self.reverse(t54, t55, t56, t57) };
+let t59 = p as usize;
+self.mem[t59].set_rh(t58);
+let t60 = (p + DEPTH_OFFSET) as usize;
+let t61 = self.cur_h;
+self.mem[t60].set_int(t61);
 self.cur_dir = 1 - self.cur_dir;
 self.cur_h = save_h;
 continue 'reswitch_again13;
@@ -15358,12 +15382,12 @@ self.mem[p as usize].set_b0(KERN_NODE);
 self.cur_h = self.cur_h + self.mem[(p + WIDTH_OFFSET) as usize].int();
 }
 6 => { // ligature_node
-let t57 = (self.size.mem_top - 12) as usize;
-let t58 = self.mem[(p + 1) as usize];
-self.mem[t57] = t58;
-let t59 = (self.size.mem_top - 12) as usize;
-let t60 = self.mem[p as usize].rh();
-self.mem[t59].set_rh(t60);
+let t63 = (self.size.mem_top - 12) as usize;
+let t64 = self.mem[(p + 1) as usize];
+self.mem[t63] = t64;
+let t65 = (self.size.mem_top - 12) as usize;
+let t66 = self.mem[p as usize].rh();
+self.mem[t65].set_rh(t66);
 p = self.size.mem_top - 12;
 continue 'reswitch_again13;
 }
@@ -15375,7 +15399,7 @@ self.cur_dir = self.mem[p as usize].b1();
 _ => {
 }
 }
-break 'next_p_on25;
+break 'next_p_on31;
 }
 if self.rule_ht == (-1073741824) {
 self.rule_ht = self.mem[(this_box + HEIGHT_OFFSET) as usize].int();
@@ -15394,9 +15418,9 @@ if self.cur_v != self.dvi_v {
 self.movement(self.cur_v - self.dvi_v, DOWN1);
 self.dvi_v = self.cur_v;
 }
-let t61 = self.dvi_ptr as usize;
-let t62 = (SET_RULE) as u8;
-self.dvi_buf[t61] = t62;
+let t67 = self.dvi_ptr as usize;
+let t68 = (SET_RULE) as u8;
+self.dvi_buf[t67] = t68;
 self.dvi_ptr = self.dvi_ptr + 1;
 if self.dvi_ptr == self.dvi_limit {
 self.dvi_swap();
@@ -15421,17 +15445,17 @@ self.lr_problems = self.lr_problems + 10000;
 }
 self.temp_ptr = self.lr_ptr;
 self.lr_ptr = self.mem[self.temp_ptr as usize].rh();
-let t63 = self.temp_ptr as usize;
-let t64 = self.avail;
-self.mem[t63].set_rh(t64);
+let t69 = self.temp_ptr as usize;
+let t70 = self.avail;
+self.mem[t69].set_rh(t70);
 self.avail = self.temp_ptr;
 self.dyn_used = self.dyn_used - 1;
 }
 self.temp_ptr = self.lr_ptr;
 self.lr_ptr = self.mem[self.temp_ptr as usize].rh();
-let t65 = self.temp_ptr as usize;
-let t66 = self.avail;
-self.mem[t65].set_rh(t66);
+let t71 = self.temp_ptr as usize;
+let t72 = self.avail;
+self.mem[t71].set_rh(t72);
 self.avail = self.temp_ptr;
 self.dyn_used = self.dyn_used - 1;
 if (self.mem[this_box as usize].b1() - MIN_QUARTERWORD) == DLIST {
