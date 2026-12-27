@@ -1,0 +1,20 @@
+[package]
+name = "ltx-engine"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "A typesetting engine in Rust, translated from Knuth's own source"
+
+[lib]
+name = "engine"
+
+[[bin]]
+name = "engine"
+path = "src/main.rs"
+
+[profile.release]
+panic = "unwind"
+
+[features]
+# Keep glue ratios in single precision, to compare with logs made that way.
+single = []
