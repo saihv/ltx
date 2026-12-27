@@ -1,0 +1,24 @@
+\makeatletter
+\def\ltx@watch#1{%
+  \AddToHook{env/#1/begin}{\ltxlook{open}{#1}}%
+  \AddToHook{env/#1/end}{\ltxlook{close}{#1}}}%
+\@for\ltx@kind:=figure,figure*,table,table*,wrapfigure,algorithm,algorithm*,listing,%
+  equation,equation*,align,align*,gather,gather*,multline,multline*,%
+  theorem,lemma,proposition,corollary,definition,remark,example,proof,%
+  abstract,thebibliography,tabular,tabular*,tabularx,tikzpicture,frame\do
+  {\expandafter\ltx@watch\expandafter{\ltx@kind}}%
+\expandafter\let\expandafter\ltx@warning\csname GenericWarning \endcsname
+\expandafter\def\csname GenericWarning \endcsname#1#2{%
+  \begingroup\let\MessageBreak\space\set@display@protect
+  \xdef\ltx@message{#2\on@line.}\ltxlook{warning}{}\endgroup
+  \ltx@warning{#1}{#2}}%
+\AddToHook{begindocument/end}{%
+  \ltxlook{geometry}{\if@twocolumn 2\else 1\fi}%
+  \let\ltx@contents\addcontentsline
+  \def\addcontentsline#1#2#3{%
+    \begingroup\protected@xdef\ltx@title{#3}\endgroup
+    \ltxlook{contents}{#1|#2}%
+    \ltx@contents{#1}{#2}{#3}%
+    \ltxlook{done}{}}}%
+\AddToHook{shipout/before}{\protected@xdef\ltx@folio{\thepage}}%
+\makeatother

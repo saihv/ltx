@@ -143,6 +143,10 @@ impl Sizes {
             trie_size: 1_100_000,
             trie_op_size: 35111,
             dvi_buf_size: 65536,
+            // Messages are for a program to read, so they are not cut into lines.
+            max_print_line: 10_000,
+            error_line: 254,
+            half_error_line: 127,
             ..Self::standard()
         }
     }
@@ -229,20 +233,26 @@ pub struct Now {
 }
 
 impl Now {
-    /// From seconds since 1970, in UTC.
-    pub fn from_unix(seconds: i64) -> Now {
-        let (days, rest) = (seconds.div_euclid(86400), seconds.rem_euclid(86400) as i32);
-        // Days to a date, with years that begin in March (Howard Hinnant's method).
-        let z = days + 719468;
-        let era = z.div_euclid(146097);
-        let doe = z.rem_euclid(146097);
-        let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
-        let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-        let mp = (5 * doy + 2) / 153;
-        let month = if mp < 10 { mp + 3 } else { mp - 9 } as i32;
-        let year = (yoe + era * 400) as i32 + i32::from(month <= 2);
-        let day = (doy - (153 * mp + 2) / 5 + 1) as i32;
-        Now { year, month, day, hour: rest / 3600, minute: rest / 60 % 60, second: rest % 60, zone: 0 }
+    /// A time where this machine is, as TeX has always told it.
+    pub fn local(time: std::time::SystemTime) -> Now {
+        Now::from(&chrono::DateTime::<chrono::Local>::from(time).fixed_offset())
+    }
+
+    pub fn utc(time: std::time::SystemTime) -> Now {
+        Now::from(&chrono::DateTime::<chrono::Utc>::from(time).fixed_offset())
+    }
+
+    fn from(time: &chrono::DateTime<chrono::FixedOffset>) -> Now {
+        use chrono::{Datelike, Timelike};
+        Now {
+            year: time.year(),
+            month: time.month() as i32,
+            day: time.day() as i32,
+            hour: time.hour() as i32,
+            minute: time.minute() as i32,
+            second: time.second() as i32,
+            zone: time.offset().local_minus_utc() / 60,
+        }
     }
 
     /// As a PDF writes it.
@@ -269,9 +279,17 @@ pub trait World: Send + Sync {
     fn modified(&self, _name: &str) -> Option<Now> {
         None
     }
+    /// The time, or what SOURCE_DATE_EPOCH says it is.
     fn now(&self) -> Now {
-        let seconds = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
-        Now::from_unix(seconds as i64)
+        let fixed = std::env::var("SOURCE_DATE_EPOCH").ok().and_then(|s| s.parse().ok());
+        match fixed {
+            Some(seconds) => Now::utc(std::time::UNIX_EPOCH + std::time::Duration::from_secs(seconds)),
+            None => Now::local(std::time::SystemTime::now()),
+        }
+    }
+    /// How to draw a font: its line of a map file, if this world knows without reading one.
+    fn map_line(&self, _font: &str) -> Option<String> {
+        None
     }
     fn write(&self, name: &str, bytes: &[u8]) -> bool;
     /// A line from the person at the terminal, without its end.
@@ -411,6 +429,15 @@ pub struct Host {
     page: Vec<u8>,
     /// The name of the last file found.
     pub(crate) found: String,
+    /// What to call the job, if not after its first file.
+    pub job: Option<String>,
+    #[serde(skip)]
+    pub deadline: Option<std::time::Instant>,
+    #[serde(skip)]
+    pub timed_out: bool,
+    /// The transcript, once it is closed.
+    #[serde(skip)]
+    pub(crate) last_log: Vec<u8>,
     /// Every file asked for so far, in order, whether it was there or not.
     seen: Vec<Seen>,
     pub tfm_file: Reader,
@@ -434,6 +461,10 @@ impl Host {
             paged: false,
             page: Vec::new(),
             found: String::new(),
+            job: None,
+            deadline: None,
+            timed_out: false,
+            last_log: Vec::new(),
             seen: Vec::new(),
             tfm_file: Reader::default(),
             fmt_file: Words::default(),
@@ -458,12 +489,12 @@ impl Host {
     }
 
     /// Whether all that was read, as far as it was read, is still the same.
-    pub(crate) fn still_good(&self) -> bool {
+    pub(crate) fn still_good(&self, world: &dyn World) -> bool {
         self.seen.iter().enumerate().all(|(i, seen)| {
             let open = || self.readers.values().find(|r| r.seen == i);
-            self.world.stamp(&seen.name, seen.kind) == seen.stamp
+            world.stamp(&seen.name, seen.kind) == seen.stamp
                 || open().is_some_and(|old| {
-                    self.world
+                    world
                         .read(&seen.name, seen.kind)
                         .is_some_and(|new| new.bytes.get(..old.at).map(digest) == Some(old.read))
                 })
@@ -509,6 +540,10 @@ impl Host {
         self.world.read(name, Kind::Font).map(|f| f.bytes)
     }
 
+    pub(crate) fn map_line(&self, font: &str) -> Option<String> {
+        self.world.map_line(font)
+    }
+
     pub(crate) fn metrics(&self, name: &str) -> Option<Arc<[u8]>> {
         self.world.read(&format!("{name}.tfm"), Kind::Metrics).map(|f| f.bytes)
     }
@@ -527,6 +562,19 @@ impl Host {
 
     pub(crate) fn modified(&self, name: &str) -> String {
         self.date(Some(name))
+    }
+
+    pub(crate) fn is_writing(&self, stream: Stream) -> bool {
+        self.writers.contains_key(&stream)
+    }
+
+    pub(crate) fn written(&self, stream: Stream) -> &[u8] {
+        self.writers.get(&stream).map_or(&[], |w| &w.1)
+    }
+
+    /// The names of all files that were asked for and found.
+    pub fn read_files(&self) -> impl Iterator<Item = (&str, Kind)> {
+        self.seen.iter().filter(|s| s.stamp.is_some()).map(|s| (s.name.as_str(), s.kind))
     }
 
     pub(crate) fn take_page(&mut self) -> Vec<u8> {
@@ -655,6 +703,9 @@ impl Tex {
     fn finish(&mut self, stream: Stream) {
         if let Some((name, bytes)) = self.host.writers.remove(&stream) {
             self.host.world.write(&name, &bytes);
+            if stream == Stream::LogFile {
+                self.host.last_log = bytes;
+            }
         }
     }
 

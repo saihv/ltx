@@ -4,12 +4,15 @@
 //!     engine --trees DIR:DIR --ini latex.ini   make latex.fmt
 //!     engine --trees DIR:DIR paper.tex         typeset
 //!     engine --trees DIR:DIR --index FILE --keep FILE paper.tex    quicker the second time
+//!     engine --trees DIR:DIR --watch paper.tex and print what it saw, as JSON
 //!     engine --trees DIR:DIR --serve paper.tex typeset, and again for each line of input
 
 use engine::{File, Folder, Host, Kind, Now, Session, Sizes, Tex, World};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+
+const LOOK: &str = "ltx-look.tex";
 
 /// The current folder first, then trees laid out as TeX distributions are.
 struct Trees {
@@ -55,6 +58,9 @@ fn walk(dir: &Path, index: &mut HashMap<String, Vec<PathBuf>>) {
 
 impl World for Trees {
     fn read(&self, name: &str, kind: Kind) -> Option<File> {
+        if name == LOOK {
+            return Some(File { name: name.into(), bytes: engine::LOOK.as_bytes().into() });
+        }
         if let Some(file) = self.here.read(name, kind) {
             return Some(file);
         }
@@ -68,7 +74,7 @@ impl World for Trees {
         Some(File { name: path.to_string_lossy().into(), bytes: std::fs::read(path).ok()?.into() })
     }
     fn stamp(&self, name: &str, kind: Kind) -> Option<u64> {
-        if kind == Kind::Format {
+        if kind == Kind::Format || name == LOOK {
             return Some(1);
         }
         if let Some(file) = self.here.read(name, kind) {
@@ -78,8 +84,7 @@ impl World for Trees {
         self.index.contains_key(name.rsplit('/').next()?).then_some(1)
     }
     fn modified(&self, name: &str) -> Option<Now> {
-        let time = std::fs::metadata(name).ok()?.modified().ok()?;
-        Some(Now::from_unix(time.duration_since(std::time::UNIX_EPOCH).ok()?.as_secs() as i64))
+        Some(Now::local(std::fs::metadata(name).ok()?.modified().ok()?))
     }
     fn write(&self, name: &str, bytes: &[u8]) -> bool {
         self.here.write(name, bytes)
@@ -100,10 +105,12 @@ fn main() {
     }
     let value = |name: &str| args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).cloned();
     let world = Arc::new(Trees::new(&value("--trees").unwrap_or_default(), value("--index")));
+    let watch = args.iter().any(|a| a == "--watch");
     let line = match value("--ini") {
         Some(file) => format!("*\\input {file}"),
         None => {
-            format!("&{} \\nonstopmode\\input {}", value("--format").unwrap_or("latex".into()), args.last().unwrap())
+            let look = if watch { format!("\\input {LOOK} ") } else { String::new() };
+            format!("&{} \\nonstopmode{look}\\input {}", value("--format").unwrap_or("latex".into()), args.last().unwrap())
         }
     };
     if args.iter().any(|a| a == "--ini") {
@@ -112,6 +119,8 @@ fn main() {
         std::process::exit(tex.go());
     }
     let mut session = Session::new(world, line);
+    session.watch = watch;
+    session.job = watch.then(|| Path::new(args.last().unwrap()).file_stem().unwrap().to_string_lossy().into());
     if !args.iter().any(|a| a == "--serve") {
         // With --keep FILE, go on from what the last process left there.
         let kept = value("--keep");
@@ -121,6 +130,9 @@ fn main() {
         let outcome = session.typeset();
         if let Some(kept) = &kept {
             let _ = session.leave(kept.as_ref());
+        }
+        for event in session.events() {
+            eprintln!("{}", serde_json::to_string(event).unwrap());
         }
         std::process::exit(outcome.history);
     }

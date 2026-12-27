@@ -319,7 +319,10 @@ impl Tex {
     }
 
     /// Before a page: bring its colours over from the last.
-    pub(crate) fn ltx_begin_page(&mut self) {
+    pub(crate) fn ltx_begin_page(&mut self, p: i32) {
+        if self.looking {
+            self.look_at_page(p);
+        }
         for (text, place) in self.pdf.colours() {
             self.literal(text, place);
         }
@@ -373,7 +376,7 @@ impl Tex {
         self.print_nl_text(&format!("Output written on {name} ({pages} page{s}, {} bytes).", bytes.len()));
     }
 
-    fn offset(&self, code: i32) -> i32 {
+    pub(crate) fn offset(&self, code: i32) -> i32 {
         self.eqtb[(DIMEN_BASE + code - ACTIVE_BASE) as usize].int()
     }
 

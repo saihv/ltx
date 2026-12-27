@@ -6,6 +6,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
 /// A font as pages use it: a TeX font at its size, or one inside a virtual font.
+#[derive(Clone)]
 pub struct Face {
     pub name: String,
     /// In scaled points.
@@ -17,6 +18,7 @@ pub struct Face {
     pub shapes: Shapes,
 }
 
+#[derive(Clone)]
 pub enum Shapes {
     /// Drawn by the program of this number.
     Real(usize),
@@ -29,6 +31,7 @@ pub enum Shapes {
 }
 
 /// A font file, shared by all sizes.
+#[derive(Clone)]
 pub struct Program {
     pub tfm: String,
     entry: Entry,
@@ -49,7 +52,7 @@ struct Entry {
     extend: f64,
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Fonts {
     pub faces: Vec<Face>,
     pub programs: Vec<Program>,
@@ -97,11 +100,11 @@ impl Fonts {
         fonts
     }
 
-    fn entry(&self, tfm: &str) -> Option<Entry> {
+    fn entry(&self, host: &Host, tfm: &str) -> Option<Entry> {
         if let Some(entry) = self.lines.get(tfm) {
             return Some(entry.clone());
         }
-        self.maps.iter().find_map(|map| {
+        let in_maps = self.maps.iter().find_map(|map| {
             // The map has tens of thousands of lines and we want a few: look, don't parse.
             let mut from = 0;
             while let Some(i) = find(&map[from..], tfm.as_bytes()) {
@@ -116,7 +119,8 @@ impl Fonts {
                 from = end;
             }
             None
-        })
+        });
+        in_maps.or_else(|| Entry::parse(&host.map_line(tfm)?).map(|x| x.1))
     }
 
     fn encoding(&mut self, host: &Host, name: &str) -> Option<Arc<Vec<String>>> {
@@ -158,7 +162,7 @@ impl Fonts {
         if let Some(&known) = self.real.get(tfm) {
             return known;
         }
-        let made = self.entry(tfm).filter(|e| !e.file.is_empty()).and_then(|entry| {
+        let made = self.entry(host, tfm).filter(|e| !e.file.is_empty()).and_then(|entry| {
             let file = host.font_file(&entry.file)?;
             let encoding = if entry.encoding.is_empty() { None } else { self.encoding(host, &entry.encoding) };
             let face = &self.faces[face];

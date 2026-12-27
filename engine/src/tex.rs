@@ -807,6 +807,7 @@ pub struct Tex {
 pub host: Host,
 pub extra: crate::primitives::Extra,
 pub pdf: crate::pdf::Pdf,
+pub look: crate::look::Look,
 /// Who takes checkpoints, if anyone does.
 pub keeper: Option<Box<crate::session::Keeper>>,
 pub size: Sizes,
@@ -912,6 +913,8 @@ pub ltx_on: bool,
 pub open_links: i32,
 pub at_rest: bool,
 pub resuming: bool,
+pub looking: bool,
+pub fuel: i32,
 pub in_csname: i32,
 pub cur_val_level: i32,
 pub radix: i32,
@@ -1158,6 +1161,7 @@ Self {
 host,
 extra: Default::default(),
 pdf: Default::default(),
+look: Default::default(),
 keeper: None,
 bad: Default::default(),
 xord: zeros::<u8>((255) - (0) + 1),
@@ -1261,6 +1265,8 @@ ltx_on: Default::default(),
 open_links: Default::default(),
 at_rest: Default::default(),
 resuming: Default::default(),
+looking: Default::default(),
+fuel: Default::default(),
 in_csname: Default::default(),
 cur_val_level: Default::default(),
 radix: Default::default(),
@@ -1608,6 +1614,8 @@ self.ltx_on.put(out);
 self.open_links.put(out);
 self.at_rest.put(out);
 self.resuming.put(out);
+self.looking.put(out);
+self.fuel.put(out);
 self.in_csname.put(out);
 self.cur_val_level.put(out);
 self.radix.put(out);
@@ -1955,6 +1963,8 @@ self.ltx_on.take_from(from)?;
 self.open_links.take_from(from)?;
 self.at_rest.take_from(from)?;
 self.resuming.take_from(from)?;
+self.looking.take_from(from)?;
+self.fuel.take_from(from)?;
 self.in_csname.take_from(from)?;
 self.cur_val_level.take_from(from)?;
 self.radix.take_from(from)?;
@@ -3521,7 +3531,13 @@ if self.history < ERROR_MESSAGE_ISSUED {
 self.history = ERROR_MESSAGE_ISSUED;
 }
 self.print_char(46);
+if self.looking {
+self.ltx_before_context();
+}
 self.show_context();
+if self.looking {
+self.ltx_error();
+}
 'exit_on1: {
 if self.interaction == ERROR_STOP_MODE {
 loop {
@@ -4376,6 +4392,9 @@ self.overflow(301, (self.size.mem_max + 1) - self.size.mem_min);
 self.mem[r as usize].set_rh(0);
 self.var_used = self.var_used + s;
 result = r;
+if self.looking {
+self.ltx_tag(r);
+}
 }
 result }
 
@@ -5582,6 +5601,9 @@ words = words - 1;
 let t33 = (r + words) as usize;
 let t34 = self.mem[(p + words) as usize];
 self.mem[t33] = t34;
+}
+if self.looking {
+self.ltx_same_tag(r, p);
 }
 self.mem[q as usize].set_rh(r);
 q = r;
@@ -9226,6 +9248,10 @@ let mut save_warning_index: i32 = Default::default();
 let mut match_chr: i32 = Default::default();
 save_scanner_status = self.scanner_status;
 save_warning_index = self.warning_index;
+self.fuel = self.fuel - 1;
+if self.fuel < 0 {
+self.ltx_look_at_clock();
+}
 self.warning_index = self.cur_cs;
 ref_count = self.cur_chr;
 r = self.mem[ref_count as usize].rh();
@@ -9898,6 +9924,9 @@ let t2 = self.a_make_name_string(Stream::InputFile(self.cur_input.index_field));
 self.cur_input.name_field = t2;
 if self.job_name == 0 {
 self.job_name = self.cur_name;
+if self.ltx_on {
+self.ltx_name_job();
+}
 self.open_log_file();
 }
 if (self.term_offset + (self.str_start[(self.cur_input.name_field + 1) as usize] - self.str_start[self.cur_input.name_field as usize])) > (self.size.max_print_line - 2) {
@@ -13928,6 +13957,9 @@ self.mem[t2].set_b0(f);
 let t3 = p as usize;
 let t4 = c + MIN_QUARTERWORD;
 self.mem[t3].set_b1(t4);
+if self.looking {
+self.ltx_tag(p);
+}
 result = p;
 break 'exit_on1;
 }
@@ -15526,7 +15558,7 @@ self.dvi_four(self.eqtb[(COUNT_BASE + k - ACTIVE_BASE) as usize].int());
 self.dvi_four(self.last_bop);
 self.last_bop = page_loc;
 if self.ltx_on {
-self.ltx_begin_page();
+self.ltx_begin_page(p);
 }
 self.cur_v = self.mem[(p + HEIGHT_OFFSET) as usize].int() + self.eqtb[(DIMEN_BASE + V_OFFSET_CODE - ACTIVE_BASE) as usize].int();
 self.temp_ptr = p;
@@ -16320,6 +16352,9 @@ let t8 = p as usize;
 self.mem[t8].set_b0(f);
 self.mem[(b + LIST_OFFSET) as usize].set_rh(p);
 result = b;
+if self.looking {
+self.ltx_tag(p);
+}
 result }
 
 pub fn stack_into_box(&mut self, mut b: i32, mut f: i32, mut c: i32) {
@@ -20221,6 +20256,9 @@ self.adjust_tail = self.size.mem_top - 5;
 self.just_box = self.hpack(q, cur_width, EXACTLY);
 let t39 = (self.just_box + 4) as usize;
 self.mem[t39].set_int(cur_indent);
+if self.looking {
+self.ltx_tag_line(self.just_box);
+}
 self.append_to_vlist(self.just_box);
 if (self.size.mem_top - 5) != self.adjust_tail {
 let t40 = self.cur_list.tail_field as usize;
@@ -20379,6 +20417,9 @@ self.mem[t5].set_b0(t6);
 let t7 = t as usize;
 let t8 = self.mem[p as usize].b1();
 self.mem[t7].set_b1(t8);
+if self.looking {
+self.ltx_tag(t);
+}
 p = self.mem[p as usize].rh();
 }
 } else {
@@ -20393,6 +20434,9 @@ self.mem[t11].set_b0(t12);
 let t13 = t as usize;
 let t14 = self.cur_l;
 self.mem[t13].set_b1(t14);
+if self.looking {
+self.ltx_tag(t);
+}
 }
 }
 self.lig_stack = 0;
@@ -20560,6 +20604,9 @@ self.mem[t31].set_b0(t32);
 let t33 = t as usize;
 let t34 = self.cur_r;
 self.mem[t33].set_b1(t34);
+if self.looking {
+self.ltx_tag(t);
+}
 j = j + 1;
 if j < n {
 self.cur_r = self.hu[(j + 1) as usize] + MIN_QUARTERWORD;
@@ -22258,6 +22305,9 @@ self.free_node(q, PASSIVE_NODE_SIZE);
 q = self.cur_p;
 }
 self.pack_begin_line = 0;
+if self.looking {
+self.ltx_end_lines();
+}
 }
 
 pub fn etex_enabled(&mut self, mut b: bool, mut j: i32, mut k: i32) -> bool {
@@ -28603,6 +28653,9 @@ let t20 = self.lig_stack as usize;
 let t21 = self.main_f;
 self.mem[t20].set_b0(t21);
 self.cur_l = self.cur_chr + MIN_QUARTERWORD;
+if self.looking {
+self.ltx_tag(self.lig_stack);
+}
 let t22 = self.lig_stack as usize;
 let t23 = self.cur_l;
 self.mem[t22].set_b1(t23);
@@ -28758,6 +28811,9 @@ self.dyn_used = self.dyn_used + 1;
 let t38 = self.lig_stack as usize;
 let t39 = self.main_f;
 self.mem[t38].set_b0(t39);
+if self.looking {
+self.ltx_tag(self.lig_stack);
+}
 self.cur_r = self.cur_chr + MIN_QUARTERWORD;
 let t40 = self.lig_stack as usize;
 let t41 = self.cur_r;

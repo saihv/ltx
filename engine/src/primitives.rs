@@ -5,6 +5,7 @@
 
 use serde::{Deserialize, Serialize};
 use crate::host::*;
+use crate::look::LOOK_INTS;
 use crate::pdf::{Action, Dest, Fit, Link, Object, Where};
 use crate::tex::*;
 use std::collections::HashMap;
@@ -23,6 +24,7 @@ macro_rules! primitives {
 primitives! {
     Expanded "expanded" CONVERT,
     Primitive "pdfprimitive" CONVERT,
+    Look "ltxlook" CONVERT,
     StrCmp "pdfstrcmp" CONVERT,
     Revision "pdftexrevision" CONVERT,
     Banner "pdftexbanner" CONVERT,
@@ -166,6 +168,8 @@ pub const INTS: &[(&str, i32)] = &[
     ("tracingstacklevels", 0),
     ("showstream", -1),
     ("partokencontext", 0),
+    (LOOK_INTS[0], 0),
+    (LOOK_INTS[1], 0),
 ];
 
 /// Dimension parameters, in `eqtb` from `DIMEN_BASE + LTX_DIMEN_PARS`.
@@ -579,6 +583,10 @@ impl Tex {
                 return self.begin_token_list(body, INSERTED);
             }
             P::Primitive => return self.fixed_meaning(),
+            P::Look => {
+                let (what, detail) = (self.scan_text(), self.scan_text());
+                return self.hear(&String::from_utf8_lossy(&what), &String::from_utf8_lossy(&detail));
+            }
             P::StrCmp => {
                 let (a, b) = (self.scan_text(), self.scan_text());
                 (a.cmp(&b) as i32).to_string().into()
@@ -797,7 +805,10 @@ impl Tex {
             P::RetVal => x.ret_val,
             P::ElapsedTime => (x.timer.elapsed().as_secs_f64() * 65536.0).min(f64::from(INFINITY)) as i32,
             P::RandomSeed => x.seed,
-            _ => 0, // \pdfshellescape: no commands can be run from here, ever
+            // Restricted, and the list of what may run is empty. LaTeX then still uses
+            // figures that were converted for it.
+            P::ShellEscape => 2,
+            _ => 0, // no commands can be run from here, ever
         };
         self.cur_val_level = INT_VAL;
     }
@@ -1413,8 +1424,35 @@ impl Tex {
     }
 
     pub(crate) fn ltx_found_name(&mut self) -> i32 {
+        // The transcript is asked about too, once, just before TeX says it is open.
+        if self.host.is_writing(Stream::LogFile) && !self.log_opened {
+            return self.make_name_string();
+        }
         let name = self.host.found.clone();
+        if self.looking {
+            self.look.opened(self.in_open as usize, &name);
+        }
         self.intern(name.as_bytes())
+    }
+
+    pub(crate) fn ltx_name_job(&mut self) {
+        if let Some(job) = self.host.job.clone() {
+            self.job_name = self.intern(job.as_bytes());
+        }
+    }
+
+    /// Now and then, see whether time is up.
+    pub(crate) fn ltx_look_at_clock(&mut self) {
+        self.fuel = 1 << 14;
+        if self.host.deadline.is_some_and(|d| std::time::Instant::now() > d) {
+            self.host.timed_out = true;
+            self.history = FATAL_ERROR_STOP;
+            self.leave();
+        }
+    }
+
+    pub(crate) fn element_place(&self) -> i32 {
+        INT_BASE + LTX_INT_PARS + INTS.len() as i32 - 2
     }
 
     pub(crate) fn ltx_date(&mut self) {

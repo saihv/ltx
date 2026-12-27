@@ -8,6 +8,7 @@ mod fonts;
 mod frozen;
 pub mod host;
 mod image;
+pub mod look;
 mod margins;
 mod md5;
 mod paint;
@@ -20,5 +21,8 @@ pub mod tex;
 mod write;
 
 pub use host::{File, Folder, Host, Kind, Now, Sizes, World};
+/// What LaTeX must be told so that it tells us what it is doing. Read it before the document.
+pub const LOOK: &str = include_str!("look.tex");
+
 pub use session::{Outcome, Session};
 pub use tex::Tex;

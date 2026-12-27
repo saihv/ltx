@@ -26,7 +26,8 @@ HOST_CALLS = {"load_strings": "unit", "ltx_if": "bool", "ltx_found_name": "int",
     "ltx_" + name: "unit"
     for name in "convert date extension font_int immediate last_item out_node primitives print scan_file_name "
     "set_font_int show_node ship_page begin_page line finish begin_lines "
-    "begin_pass spread expand print_spread".split()
+    "begin_pass spread expand print_spread tag same_tag tag_line before_context error name_job look_at_clock "
+    "end_lines".split()
 }
 
 REPLACED = {
@@ -1172,12 +1173,12 @@ class Rust:
                 for n, ft in t[1]:
                     self.emit(f"pub {rename(n)}: {self.rust_type(self.kind(ft))},")
                 self.emit("}\n")
-        self.emit("/// A TeX, running or at rest.\npub struct Tex {\npub host: Host,\npub extra: crate::primitives::Extra,\npub pdf: crate::pdf::Pdf,\n/// Who takes checkpoints, if anyone does.\npub keeper: Option<Box<crate::session::Keeper>>,\npub size: Sizes,")
+        self.emit("/// A TeX, running or at rest.\npub struct Tex {\npub host: Host,\npub extra: crate::primitives::Extra,\npub pdf: crate::pdf::Pdf,\npub look: crate::look::Look,\n/// Who takes checkpoints, if anyone does.\npub keeper: Option<Box<crate::session::Keeper>>,\npub size: Sizes,")
         is_file = lambda k: k[0] == "file" or k[0] == "array" and k[3][0] == "file"
         fields = {n: k for n, k in self.globals.items() if not is_file(k)}  # files belong to the host
         for name, kind in fields.items():
             self.emit(f"pub {rename(name)}: {self.rust_type(kind)},")
-        self.emit("}\n\nimpl Tex {\npub fn new(host: Host, size: Sizes) -> Self {\nSelf {\nhost,\nextra: Default::default(),\npdf: Default::default(),\nkeeper: None,")
+        self.emit("}\n\nimpl Tex {\npub fn new(host: Host, size: Sizes) -> Self {\nSelf {\nhost,\nextra: Default::default(),\npdf: Default::default(),\nlook: Default::default(),\nkeeper: None,")
         self.owner = ""
         for name, kind in fields.items():
             self.emit(f"{rename(name)}: {self.zero(kind)},")

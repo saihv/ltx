@@ -8,6 +8,7 @@
 use serde::{Deserialize, Serialize};
 use crate::fonts::{Embedded, Fonts};
 use crate::host::{Host, Kind, Stream, World};
+use crate::look::{Event, Look};
 use crate::pdf::Pdf;
 use crate::primitives::Extra;
 use crate::tex::{Tex, NORMAL};
@@ -32,6 +33,7 @@ struct Point {
     host: Host,
     extra: Extra,
     pdf: Pdf,
+    look: Look,
     tables: Tables,
     begins: bool,
 }
@@ -54,14 +56,14 @@ impl Tables {
 /// What lasts from one run to the next.
 #[derive(Default)]
 pub struct Keeper {
-    points: Vec<Point>,
+    points: Vec<Arc<Point>>,
     /// When the last point was made, and how long that took.
     last: Option<(Instant, Duration)>,
     pub cache: Cache,
 }
 
 /// Parts of the PDF that come out the same as last time.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Cache {
     squeezed: HashMap<u64, (bool, Arc<Vec<u8>>)>,
     pub fonts: Option<(u64, Fonts)>,
@@ -106,7 +108,7 @@ impl Cache {
 }
 
 /// How often to keep a point: when what it saves is this many times what it costs.
-const WORTH: u32 = 12;
+const WORTH: u32 = 8;
 const MOST_POINTS: usize = 16;
 
 impl Tex {
@@ -146,7 +148,10 @@ impl Tex {
         self.line += 1;
         let mut host = self.host.clone();
         host.rest();
-        let point = Point { host, extra: self.extra.clone(), pdf: self.pdf.clone(), tables: Tables::Made(tables), begins };
+        let mut look = self.look.clone();
+        look.rest();
+        let (extra, pdf) = (self.extra.clone(), self.pdf.clone());
+        let point = Arc::new(Point { host, extra, pdf, look, tables: Tables::Made(tables), begins });
         let keeper = self.keeper.as_mut().unwrap();
         keeper.points.push(point);
         if keeper.points.len() > MOST_POINTS {
@@ -161,9 +166,15 @@ impl Tex {
         None
     }
 
-    fn go_back(&mut self, point: &Point) -> Option<()> {
+    fn go_back(&mut self, point: &Point, world: &Arc<dyn World>) -> Option<()> {
         self.thaw(point.tables.bytes())?;
         (self.host, self.extra, self.pdf) = (point.host.clone(), point.extra.clone(), point.pdf.clone());
+        self.host.wake(world.clone());
+        let mut look = point.look.clone();
+        if self.looking {
+            look.wake(&mut self.look, self.size.mem_max as usize + 1);
+        }
+        self.look = look;
         self.host.refresh();
         Some(())
     }
@@ -179,12 +190,19 @@ pub struct Outcome {
     pub reused: usize,
     /// Whether something that was read has changed since: the run should be repeated.
     pub unsettled: bool,
+    pub timed_out: bool,
 }
 
 pub struct Session {
     world: Arc<dyn World>,
     /// What to say to TeX first, such as `&latex paper`.
     line: String,
+    /// What to call the PDF and its kin.
+    pub job: Option<String>,
+    /// Whether to note where everything lands.
+    pub watch: bool,
+    /// How long one run may take.
+    pub limit: Option<Duration>,
     tex: Option<Tex>,
     /// What another process left.
     brought: Option<Box<Keeper>>,
@@ -192,17 +210,50 @@ pub struct Session {
 
 impl Session {
     pub fn new(world: Arc<dyn World>, line: impl Into<String>) -> Self {
-        Session { world, line: line.into(), tex: None, brought: None }
+        Session { world, line: line.into(), job: None, watch: false, limit: None, tex: None, brought: None }
+    }
+
+    /// Another session, on the same document in another world, that goes on from what this
+    /// one has done as far as the two agree.
+    pub fn fork(&self, world: Arc<dyn World>) -> Session {
+        let kept = self.tex.as_ref().and_then(|t| t.keeper.as_deref()).or(self.brought.as_deref());
+        let brought =
+            kept.map(|k| Box::new(Keeper { points: k.points.clone(), last: None, cache: k.cache.clone() }));
+        Session { world, line: self.line.clone(), job: self.job.clone(), tex: None, brought, ..*self }
+    }
+
+    /// What there was to see in the last run, in order.
+    pub fn events(&self) -> &[Arc<Event>] {
+        self.tex.as_ref().map_or(&[], |t| &t.look.events)
+    }
+
+    /// The files that events refer to by number.
+    pub fn files(&self) -> &[String] {
+        self.tex.as_ref().map_or(&[], |t| t.look.files())
+    }
+
+    /// Everything the last run read, by the name it asked for.
+    pub fn read(&self) -> Vec<(String, Kind)> {
+        self.tex.as_ref().map_or(Vec::new(), |t| t.host.read_files().map(|(n, k)| (n.to_string(), k)).collect())
+    }
+
+    /// What TeX said before it gave up, if it did.
+    pub fn last_words(&self) -> Vec<String> {
+        self.tex.as_ref().map_or(Vec::new(), Tex::last_words)
+    }
+
+    /// The transcript of the last run.
+    pub fn log(&self) -> &[u8] {
+        self.tex.as_ref().map_or(&[], |t| &t.host.last_log)
     }
 
     /// Leave the moment before the document began in a file, for another process to go on
     /// from. Does nothing if that is where it came from.
     pub fn leave(&self, path: &Path) -> std::io::Result<()> {
         let points = self.tex.as_ref().and_then(|t| t.keeper.as_ref()).map_or(&[][..], |k| &k.points);
-        let Some(Point { host, extra, pdf, tables: Tables::Made(tables), .. }) = points.iter().find(|p| p.begins) else {
-            return Ok(());
-        };
-        let state = postcard::to_allocvec(&(host, extra, pdf)).map_err(std::io::Error::other)?;
+        let Some(point) = points.iter().find(|p| p.begins) else { return Ok(()) };
+        let Point { host, extra, pdf, look, tables: Tables::Made(tables), .. } = &**point else { return Ok(()) };
+        let state = postcard::to_allocvec(&(host, extra, pdf, look)).map_err(std::io::Error::other)?;
         // Another process may be reading the old one: it keeps what it has open.
         let aside = path.with_extension(std::process::id().to_string());
         let mut file = std::fs::File::create(&aside)?;
@@ -221,10 +272,9 @@ impl Session {
         let mut rest = &file[..];
         let state = crate::frozen::get_block(&mut rest)?;
         let start = file.len() - rest.len();
-        let (mut host, extra, pdf): (Host, Extra, Pdf) = postcard::from_bytes(state).ok()?;
-        host.wake(self.world.clone());
-        let point = Point { host, extra, pdf, tables: Tables::Found(file, start), begins: true };
-        self.brought = Some(Box::new(Keeper { points: vec![point], ..Keeper::default() }));
+        let (host, extra, pdf, look): (Host, Extra, Pdf, Look) = postcard::from_bytes(state).ok()?;
+        let point = Point { host, extra, pdf, look, tables: Tables::Found(file, start), begins: true };
+        self.brought = Some(Box::new(Keeper { points: vec![Arc::new(point)], ..Keeper::default() }));
         Some(())
     }
 
@@ -232,7 +282,7 @@ impl Session {
     pub fn run(&mut self) -> Outcome {
         let mut old = self.tex.take();
         let mut keeper = old.as_mut().and_then(|t| t.keeper.take()).or(self.brought.take()).unwrap_or_default();
-        while keeper.points.last().is_some_and(|p| !p.host.still_good()) {
+        while keeper.points.last().is_some_and(|p| !p.host.still_good(&*self.world)) {
             keeper.points.pop();
         }
         keeper.last = Some((Instant::now(), Duration::ZERO));
@@ -241,17 +291,24 @@ impl Session {
             Some(tex) if !keeper.points.is_empty() => tex,
             _ => Tex::latex(self.world.clone()),
         };
-        let history = if keeper.points.last().is_some_and(|point| tex.go_back(point).is_some()) {
+        let deadline = self.limit.map(|l| Instant::now() + l);
+        let history = if keeper.points.last().is_some_and(|point| tex.go_back(point, &self.world).is_some()) {
             reused = tex.pdf.pages.len();
             tex.keeper = Some(keeper);
+            tex.host.deadline = deadline;
             tex.resume()
         } else {
             keeper.points.clear();
             tex.host.typed.push_back(self.line.clone().into_bytes());
+            tex.host.job = self.job.clone();
+            tex.host.deadline = deadline;
+            if self.watch {
+                tex.watch();
+            }
             tex.keeper = Some(keeper);
             tex.go()
         };
-        let outcome = Outcome { history, pages: tex.pdf.pages.len(), reused, unsettled: !tex.host.settled() };
+        let outcome = Outcome { history, pages: tex.pdf.pages.len(), reused, unsettled: !tex.host.settled(), timed_out: tex.host.timed_out };
         self.tex = Some(tex);
         outcome
     }

@@ -60,6 +60,7 @@ impl Tex {
     // --- Before a paragraph is broken
 
     pub(crate) fn ltx_begin_lines(&mut self) {
+        self.pause_look();
         self.protruding = self.pdf_int("pdfprotrudechars") > 1;
         self.spreading = self.pdf_int("pdfadjustspacing") > 1 && self.extra.fonts.iter().any(FontExtra::spreads);
         self.background[7 - 1] = 0;

@@ -48,6 +48,19 @@ for i:=@'177 to @'377 do xchr[i]:=chr(i);
   ((k<" ")or(k>"~"))and not(ltx_on and((k>=128)or(k=9)or(k=11)))
 @z
 
+--- Errors are told, not only printed.
+
+@x
+print_char("."); show_context;
+if interaction=error_stop_mode then
+@y
+print_char(".");
+if looking then ltx_before_context;
+show_context;
+if looking then ltx_error;
+if interaction=error_stop_mode then
+@z
+
 --- Pointers are 32 bits wide here, so memory may be larger than 65535 words.
 
 @x
@@ -63,6 +76,17 @@ if (font_base<min_quarterword)or(font_max>max_quarterword) then bad:=15;
 if font_max>font_base+256 then bad:=16;
 @y
 if font_max>65535 then bad:=15;
+@z
+
+--- Someone may be watching: |looking| notes where in the source each node came from.
+
+@x
+get_node:=r;
+exit:end;
+@y
+get_node:=r;
+if looking then ltx_tag(r);
+exit:end;
 @z
 
 --- 
@@ -92,6 +116,15 @@ if font_max>65535 then bad:=15;
   if subtype(p)=acc_kern then print(" (for accent)");
   if subtype(p)=left_margin then print(" (left margin)");
   if subtype(p)=right_margin then print(" (right margin)");
+@z
+
+--- 
+
+@x
+  begin @<Make a copy of node |p| in node |r|@>;
+@y
+  begin @<Make a copy of node |p| in node |r|@>;
+  if looking then ltx_same_tag(r,p);
 @z
 
 --- Parameters that hold tokens.
@@ -228,6 +261,17 @@ end;
 @ The |get_x_token| procedure is essentially equivalent to two consecutive
 @z
 
+--- A document may never end.
+
+@x
+begin save_scanner_status:=scanner_status; save_warning_index:=warning_index;
+warning_index:=cur_cs; ref_count:=cur_chr; r:=link(ref_count); n:=0;
+@y
+begin save_scanner_status:=scanner_status; save_warning_index:=warning_index;
+decr(fuel); if fuel<0 then ltx_look_at_clock;
+warning_index:=cur_cs; ref_count:=cur_chr; r:=link(ref_count); n:=0;
+@z
+
 --- etex.ch counts how deep expressions nest, and leaves the limit to us. The rest is ours.
 
 @x
@@ -239,6 +283,8 @@ end;
 @!open_links:integer; {links begun and not ended on this page}
 @!at_rest:boolean; {is |main_control| waiting for a token, with nothing half done?}
 @!resuming:boolean; {does |main_control| go on from a checkpoint?}
+@!looking:boolean; {is someone watching where things go?}
+@!fuel:integer; {macros to go until we look at the clock}
 @!in_csname:integer; {how many times are we between \.{\\csname} and \.{\\endcsname}?}
 @z
 
@@ -361,6 +407,25 @@ done: end_name; name_in_progress:=false;
 exit:end;
 @z
 
+--- The name of the job need not be that of the first file.
+
+@x
+  begin job_name:=cur_name; open_log_file;
+@y
+  begin job_name:=cur_name;
+  if ltx_on then ltx_name_job;
+  open_log_file;
+@z
+
+--- 
+
+@x
+    begin p:=get_avail; font(p):=f; character(p):=qi(c);
+@y
+    begin p:=get_avail; font(p):=f; character(p):=qi(c);
+    if looking then ltx_tag(p);
+@z
+
 --- A link that is open goes on in the next line.
 
 @x
@@ -386,8 +451,17 @@ if ltx_on then ltx_ship_page(p);
 @x
 cur_v:=height(p)+v_offset; temp_ptr:=p;
 @y
-if ltx_on then ltx_begin_page;
+if ltx_on then ltx_begin_page(p);
 cur_v:=height(p)+v_offset; temp_ptr:=p;
+@z
+
+--- 
+
+@x
+p:=get_avail; character(p):=c; font(p):=f; list_ptr(b):=p; char_box:=b;
+@y
+p:=get_avail; character(p):=c; font(p):=f; list_ptr(b):=p; char_box:=b;
+if looking then ltx_tag(p);
 @z
 
 --- 
@@ -400,6 +474,19 @@ begin pack_begin_line:=mode_line; {this is for over/underfull box messages}
 @<Get ready to start line breaking@>;
 spreading:=false; protruding:=false;
 if ltx_on then ltx_begin_lines;
+@z
+
+--- 
+
+@x
+@<Clean up the memory by removing the break nodes@>;
+pack_begin_line:=0;
+end;
+@y
+@<Clean up the memory by removing the break nodes@>;
+pack_begin_line:=0;
+if looking then ltx_end_lines;
+end;
 @z
 
 --- Fonts that stretch: lines have two more widths, how much their letters could grow and shrink.
@@ -734,6 +821,27 @@ if spreading then ltx_expand(q,cur_width);
 adjust_tail:=adjust_head; just_box:=hpack(q,cur_width,exactly);
 @z
 
+--- 
+
+@x
+shift_amount(just_box):=cur_indent
+
+@ Penalties between the lines of a paragraph come from club and widow lines,
+@y
+shift_amount(just_box):=cur_indent;
+if looking then ltx_tag_line(just_box)
+
+@ Penalties between the lines of a paragraph come from club and widow lines,
+@z
+
+--- 
+
+@x
+    font(t):=hf; character(t):=#;
+@y
+    font(t):=hf; character(t):=#; if looking then ltx_tag(t);
+@z
+
 --- Between commands, when nothing is half done, is when a run can be kept and resumed.
 
 @x
@@ -744,6 +852,24 @@ begin if (every_job<>null)and not resuming then
   begin_token_list(every_job,every_job_text);
 resuming:=false;
 big_switch: at_rest:=true; get_x_token; at_rest:=false;@/
+@z
+
+--- 
+
+@x
+fast_get_avail(lig_stack); font(lig_stack):=main_f; cur_l:=qi(cur_chr);
+@y
+fast_get_avail(lig_stack); font(lig_stack):=main_f; cur_l:=qi(cur_chr);
+if looking then ltx_tag(lig_stack);
+@z
+
+--- 
+
+@x
+fast_get_avail(lig_stack); font(lig_stack):=main_f;
+@y
+fast_get_avail(lig_stack); font(lig_stack):=main_f;
+if looking then ltx_tag(lig_stack);
 @z
 
 --- Leaving vertical mode, or doing nothing.
