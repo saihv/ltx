@@ -273,6 +273,9 @@ pub fn warning(raw: &str, mut at: Place) -> Option<Diagnostic> {
     } else if body.starts_with("Float too large") {
         help.push("a float taller than the page is held back, along with every float after it".into());
         ("float-too-large", body.to_string())
+    } else if body.contains("is wrong format version") {
+        help.push("it was made for another version of biblatex: put the .bib file beside the document".into());
+        ("stale-bibliography", body.to_string())
     } else if message.starts_with("PDF Warning") {
         ("incomplete-pdf", body.to_string())
     } else if message.contains("Font Warning") {

@@ -422,6 +422,22 @@ fn finds_every_bibliography() {
     }
 }
 
+/// Without the database, an old bibliography is all there is. Biblatex cannot read it.
+#[test]
+fn says_when_a_bibliography_is_too_old() {
+    let main = "\\documentclass{article}
+\\usepackage[backend=bibtex]{biblatex}
+\\addbibresource{lost.bib}
+\\begin{document}
+See \\cite{k}.
+\\printbibliography
+\\end{document}
+";
+    let old = "% $ biblatex auxiliary file $\n% $ biblatex bbl format version 3.0 $\n\\endinput\n";
+    let report = build(project(&[("main.tex", main), ("main.bbl", old)]).path());
+    assert!(codes(&report).contains(&"stale-bibliography"), "{report}");
+}
+
 /// Lists of all kinds are written in one pass and read in the next.
 #[test]
 fn makes_lists_of_listings() {
