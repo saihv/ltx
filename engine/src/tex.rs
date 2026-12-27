@@ -21056,7 +21056,7 @@ if self.trie_op_ptr == self.size.trie_op_size {
 self.overflow(962, self.size.trie_op_size);
 }
 u = self.trie_used[self.cur_lang as usize];
-if u == MAX_QUARTERWORD {
+if (u == MAX_QUARTERWORD) && (!self.ltx_on) {
 self.overflow(963, MAX_QUARTERWORD - MIN_QUARTERWORD);
 }
 self.trie_op_ptr = self.trie_op_ptr + 1;
@@ -29701,7 +29701,7 @@ self.hyf_num[(k - 1) as usize] = x;
 }
 self.host.fmt_file.get();
 x = self.host.fmt_file.now().int();
-if (x < MIN_QUARTERWORD) || (x > MAX_QUARTERWORD) {
+if (x < MIN_QUARTERWORD) || (x > self.size.trie_op_size) {
 break 'bad_fmt_on1;
 } else {
 self.hyf_next[(k - 1) as usize] = x;

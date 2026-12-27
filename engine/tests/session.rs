@@ -35,8 +35,12 @@ const FORMAT: &str = r"\catcode`\{=1 \catcode`\}=2 \catcode`\#=6 \let\stop=\end 
 ";
 
 fn world() -> Arc<Memory> {
+    world_with("")
+}
+
+fn world_with(more: &str) -> Arc<Memory> {
     let world = Arc::new(Memory::default());
-    world.write("small.tex", FORMAT.as_bytes());
+    world.write("small.tex", FORMAT.replace("\\dump", &format!("{more}\\dump")).as_bytes());
     let mut tex = Tex::latex(world.clone());
     tex.host.typed = VecDeque::from([b"*\\input small".to_vec()]);
     tex.go();
@@ -85,4 +89,15 @@ fn a_host_can_be_made_without_a_session() {
     let mut tex = Tex::new(Host::new(world()), engine::Sizes::latex());
     tex.host.typed.push_back(b"\\end".to_vec());
     assert!(tex.go() <= 3);
+}
+
+/// Knuth's TeX has room for 255 kinds of hyphenation pattern in a language. German has more.
+#[test]
+fn a_language_may_have_many_patterns() {
+    let letter = |n: u8| char::from(b'a' + n);
+    let patterns: Vec<_> =
+        (1..512).map(|n| [n / 64, n / 8 % 8, n % 8].map(|d| format!("{d}{}", letter(d as u8))).concat()).collect();
+    let world = world_with(&format!("\\patterns{{{}}}\n", patterns.join("\n")));
+    world.write("paper.tex", document(1..3).as_bytes());
+    assert_eq!(Session::new(world, "&small paper").typeset().pages, 2);
 }

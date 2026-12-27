@@ -861,6 +861,14 @@ if looking then ltx_tag_line(just_box)
     font(t):=hf; character(t):=#; if looking then ltx_tag(t);
 @z
 
+--- Languages such as German need more than 255; a trie has room for 65535.
+
+@x
+    if u=max_quarterword then
+@y
+    if (u=max_quarterword)and not ltx_on then
+@z
+
 --- Between commands, when nothing is half done, is when a run can be kept and resumed.
 
 @x
@@ -1000,6 +1008,14 @@ assign_font_int: if chr_code>=ltx_base then ltx_print(cmd,chr_code)
 def_font: new_font(a);
 @y
 def_font: if cur_chr>=ltx_base then ltx_copy_font(a) else new_font(a);
+@z
+
+--- 
+
+@x
+  undump(min_quarterword)(max_quarterword)(hyf_next[k]);
+@y
+  undump(min_quarterword)(trie_op_size)(hyf_next[k]);
 @z
 
 --- There is no other output file.
