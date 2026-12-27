@@ -53,7 +53,7 @@ impl Dialect {
             l.split(['{', ',', '}']).any(|word| PACKAGES.contains(&word.trim()))
                 || COMMANDS.iter().any(|c| l.contains(c))
         };
-        let lua = source.lines().any(|l| magic(l.trim_start()) || uses(uncommented(l)));
+        let lua = source.split(['\n', '\r']).any(|l| magic(l.trim_start()) || uses(uncommented(l)));
         if lua {
             Self::LuaLatex
         } else {
@@ -95,10 +95,11 @@ impl Project {
         // The preamble may end in the middle of a line.
         let gate = String::from_utf8_lossy(&source.body);
         text += gate.split(r"\begin{document}").next().unwrap_or_default();
+        let code: String = text.split(['\n', '\r']).flat_map(|l| [uncommented(l), "\n"]).collect();
         for entry in fs::read_dir(&self.root).into_iter().flatten().flatten() {
             let path = entry.path();
             // Not styles: those often support LuaLaTeX without requiring it.
-            let named = path.file_stem().is_some_and(|s| text.contains(&*s.to_string_lossy()));
+            let named = path.file_stem().is_some_and(|s| code.contains(&*s.to_string_lossy()));
             if named && path.extension().is_some_and(|e| e == "tex") {
                 text += &String::from_utf8_lossy(&fs::read(path).unwrap_or_default());
             }
@@ -266,6 +267,18 @@ mod tests {
         assert_eq!(Dialect::of("\\usepackage{amsmath, fontspec}"), Dialect::LuaLatex);
         assert_eq!(Dialect::of("\\usepackage{myfontspec}"), Dialect::PdfLatex);
         assert_eq!(Dialect::of("% !TeX program = lualatex\n"), Dialect::LuaLatex);
+    }
+
+    #[test]
+    fn asks_only_the_files_that_are_read() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("fonts.tex"), r"\usepackage{fontspec}").unwrap();
+        for (input, dialect) in [(r"\input{fonts}", Dialect::LuaLatex), (r"% \input{fonts}", Dialect::PdfLatex)] {
+            let text = format!("\\documentclass{{article}}\r{input}\r\\begin{{document}}Hi\\end{{document}}");
+            fs::write(dir.path().join("main.tex"), text).unwrap();
+            let project = Project::open(dir.path()).unwrap();
+            assert_eq!(project.dialect(&project.source(&Overlay::new()).unwrap()), dialect, "{input}");
+        }
     }
 
     #[test]
