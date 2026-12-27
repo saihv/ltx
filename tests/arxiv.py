@@ -31,6 +31,9 @@ def get(path):
         except urllib.error.HTTPError as e:
             if e.code in (403, 404):
                 raise
+            if e.code in (429, 503):  # asked to slow down
+                wait = e.headers.get("Retry-After", "")
+                time.sleep(max(60 * (attempt + 1), int(wait) if wait.isdigit() else 0))
         except OSError:
             pass
     raise OSError(f"no answer from {HOST}{path}")
