@@ -70,7 +70,8 @@ waits for its packages: the example took 8 s on that Mac, from nothing to a PDF.
 
 ## Limits
 
-This is version 0.1. Its tests pass on macOS, Linux and Windows.
+This is version 0.1. Its tests pass on macOS, Linux and Windows. Of 100 random papers from
+arXiv, 89 came with LaTeX, and 84 of those (94%) built without an error.
 
 - OpenType fonts load by file name, such as `texgyretermes-regular.otf`. Family names do
   not work yet.
@@ -78,7 +79,8 @@ This is version 0.1. Its tests pass on macOS, Linux and Windows.
 - Files must sit beside or below the main file. `../figures` is out of reach.
 - `ltx` is not a sandbox. A document for pdfLaTeX can write no files and start no programs,
   but one can read files, and documents that use Lua can do more.
-- Linux needs glibc for documents that use Lua, and for bibliographies.
+- Linux needs glibc for documents that use Lua, and for bibliographies. A Mac needs Apple's
+  Command Line Tools for bibliographies made with `biber`.
 
 ## How it works
 
