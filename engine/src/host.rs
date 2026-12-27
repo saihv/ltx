@@ -550,7 +550,7 @@ impl Host {
     }
 
     pub(crate) fn drawing(&self, font: &str) -> Option<Result<Vec<u8>, String>> {
-        self.world.drawing(font, &|| crate::metafont::draw(self.world.clone(), font))
+        self.world.drawing(font, &|| Some(crate::metafont::make(self.world.clone(), font)?.map(|made| made.letters)))
     }
 
     pub(crate) fn map_line(&self, font: &str) -> Option<String> {

@@ -202,6 +202,20 @@ fn hyphenates_other_languages() {
     assert_eq!((&trials[0]["pages"], &trials[0]["introduced"]), (&json!(2), &Value::Null), "{trials}");
 }
 
+/// TeX Live has these fonts only as programs, not even with metrics.
+#[test]
+fn makes_cyrillic_fonts() {
+    let dir = project(&[("main.tex", "\\documentclass{article}\n\\usepackage[T2A]{fontenc}\n\\usepackage[russian]{babel}\n\\begin{document}\n\u{416}\u{438}\u{432}\u{443}\n\\end{document}\n")]);
+    let report = build(dir.path());
+    assert_eq!(codes(&report), [""; 0], "{report}");
+    assert_eq!(report["lines"][0]["text"], "\u{416}\u{438}\u{432}\u{443}");
+    let lock = || fs::read_to_string(dir.path().join("ltx.lock")).unwrap();
+    let first = lock();
+    assert!(first.contains("\"lh\"") && first.contains("\"cm-super\""), "{first}");
+    build(dir.path());
+    assert_eq!(lock(), first);
+}
+
 /// Two-sided documents and line numbers in the margin must not read as overflow.
 #[test]
 fn margins_are_not_overflow() {

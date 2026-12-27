@@ -735,6 +735,8 @@ impl Walk<'_> {
     fn letter(&self, font: i32, code: i32) -> Option<char> {
         const T1: &str = "ĂĄĆČĎĚĘĞĹĽŁŃŇŊŐŔŘŚŠŞŤŢŰŮŸŹŽŻĲİđ§ăąćčďěęğĺľłńňŋőŕřśšşťţűůÿźžżĳ¡¿£\
                           ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖŒØÙÚÛÜÝÞẞàáâãäåæçèéêëìíîïðñòóôõöœøùúûüýþß";
+        const T2A: &str = "ҐҒЂЋҺҖҘЉЇҚҠҜӔҢҤЅӨҪЎҮҰҲЏҸҶЄӘЊЁ№¤§ґғђћһҗҙљїқҡҝӕңҥѕөҫўүұҳџҹҷєәњё„«»\
+                           АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюя";
         let code = code as u8;
         if code < 32 || code == 127 {
             return None;
@@ -743,12 +745,13 @@ impl Walk<'_> {
             return Some(code.into());
         }
         let name = self.tex.hash[(FONT_ID_BASE + font - HASH_BASE) as usize].rh();
-        let t1 = name > 0 && self.tex.pool_bytes(name).starts_with(b"T1/");
-        if t1 {
-            T1.chars().nth(usize::from(code) - 128)
-        } else {
-            Some(code.into())
-        }
+        let name = if name > 0 { self.tex.pool_bytes(name) } else { Vec::new() };
+        let table = match name.split(|&b| b == b'/').next() {
+            Some(b"T1") => T1,
+            Some(b"T2A") => T2A,
+            _ => return Some(code.into()),
+        };
+        table.chars().nth(usize::from(code) - 128)
     }
 }
 

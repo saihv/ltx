@@ -216,8 +216,36 @@ impl Desk {
             }
             answer.path
         });
+        let path = path.or_else(|| self.composed(name));
         self.answers.lock().unwrap().insert(name.into(), path.clone());
         path
+    }
+
+    /// Cyrillic fonts are in TeX Live only as a kit. It has an encoding for the first two
+    /// letters of a font's name, and `fikparm` makes the font from the rest.
+    fn composed(&self, name: &str) -> Option<PathBuf> {
+        let (font, kind) = name.rsplit_once('.').filter(|n| matches!(n.1, "tfm" | "mf"))?;
+        let plain = font.bytes().all(|b| b.is_ascii_alphanumeric()) && font.ends_with(|c: char| c.is_ascii_digit());
+        let kit = self.texlive.resolve(&format!("{}codes.mf", font.get(..2).filter(|_| plain)?)).ok()??;
+        if kit.package != "lh" {
+            return None;
+        }
+        // All that it is made from, for the lock, even if it was made before.
+        for part in ["fikparm.mf", "plain.mf", "cmbase.mf", "exbase.mf"] {
+            self.package(part)?;
+        }
+        let home = kit.path.ancestors().find(|p| p.ends_with("fonts"))?.parent()?.file_name()?;
+        let path = cache_dir().join("ltx").join("drawings").join(home).join(name);
+        if !path.exists() {
+            let made = if kind == "mf" {
+                b"input fikparm\n".to_vec()
+            } else {
+                let desk = Desk::new(self.texlive.clone(), None, None, Overlay::new());
+                engine::metafont::make(Arc::new(desk), font)?.ok()?.metrics
+            };
+            write_whole(&path, &made).ok()?;
+        }
+        Some(path)
     }
 
     fn digest(&self, path: &Path) -> Option<u64> {
@@ -283,7 +311,11 @@ impl World for Desk {
 
     /// The package that measures a font brings the map that says how to draw it.
     fn map_line(&self, font: &str) -> Option<String> {
-        let answer = self.texlive.resolve(&format!("{font}.tfm")).ok()??;
+        let metrics = format!("{font}.tfm");
+        let answer = match self.texlive.resolve(&metrics).ok()? {
+            Some(answer) => answer,
+            None => self.package(&metrics).and_then(|_| self.texlive.resolve("fikparm.mf").ok()?)?,
+        };
         answer.maps.iter().find_map(|map| {
             let map = fs::read(self.package(map)?).ok()?;
             let map = String::from_utf8_lossy(&map);

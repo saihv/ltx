@@ -24,7 +24,8 @@ pub const EDITION: &str = "2025";
 const ARCHIVE: &str = "https://ftp.math.utah.edu/pub/tex/historic/systems/texlive";
 
 /// Some metrics are packaged apart from the outlines that draw them.
-const OUTLINES: &[(&str, &str)] = &[("cm", "amsfonts"), ("latex-fonts", "amsfonts"), ("ec", "cm-super")];
+const OUTLINES: &[(&str, &str)] =
+    &[("cm", "amsfonts"), ("latex-fonts", "amsfonts"), ("ec", "cm-super"), ("lh", "cm-super")];
 
 /// Downloads in flight at once.
 const LANES: usize = 16;

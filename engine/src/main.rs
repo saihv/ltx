@@ -119,8 +119,9 @@ fn main() {
         }
     };
     if let Some(font) = value("--draw") {
-        let drawn = engine::metafont::draw(world, &font).expect("no such font").unwrap();
-        std::fs::write(format!("{font}.gf"), drawn).unwrap();
+        let made = engine::metafont::make(world, &font).expect("no such font").unwrap();
+        std::fs::write(format!("{font}.gf"), made.letters).unwrap();
+        std::fs::write(format!("{font}.tfm"), made.metrics).unwrap();
         return;
     }
     if args.iter().any(|a| a == "--ini") {

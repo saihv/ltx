@@ -28,30 +28,40 @@ pub enum Stream {
 /// What Metafont sees of the world: files to read, and one to write.
 pub struct Desk {
     world: Arc<dyn World>,
-    first: Vec<u8>,
+    /// What is read before the font, under its name, as that is what the font will go by.
+    first: Option<Vec<u8>>,
     typed: Option<Vec<u8>>,
     readers: HashMap<Stream, (Arc<[u8]>, usize)>,
     drawn: Vec<u8>,
+    metrics: Vec<u8>,
     log: Vec<u8>,
+}
+
+/// A font as Metafont makes it.
+pub struct Made {
+    /// Its letters, in Metafont's own compact form.
+    pub letters: Vec<u8>,
+    /// Its `.tfm`.
+    pub metrics: Vec<u8>,
 }
 
 /// Thrown by `leave`.
 struct Left;
 
-/// Run the program that draws a font, if there is one. Gives what it drew, in Metafont's own
-/// compact form, or what went wrong.
-pub fn draw(world: Arc<dyn World>, font: &str) -> Option<Result<Vec<u8>, String>> {
+/// Run the program that draws a font, if there is one. Gives the font, or what went wrong.
+pub fn make(world: Arc<dyn World>, font: &str) -> Option<Result<Made, String>> {
     world.read(&format!("{font}.mf"), Kind::Font)?;
     let first = format!(
-        "input plain;\nmode_def ltx = pixels_per_inch:={FINE}; blacker:=0; fillin:=0; o_correction:=1; enddef;\n\
+        "input plain;\nmode_def ltx = pixels_per_inch:={FINE}; blacker:=0; fillin:=0; o_correction:=1; fontmaking:=1; enddef;\n\
          mode:=ltx; batchmode; input {font}\nend\n"
     );
     let desk = Desk {
         world,
-        first: first.into_bytes(),
-        typed: Some(b"ltx-font".to_vec()),
+        first: Some(first.into_bytes()),
+        typed: Some(font.into()),
         readers: HashMap::new(),
         drawn: Vec::new(),
+        metrics: Vec::new(),
         log: Vec::new(),
     };
     let mut mf = Mf::new(desk);
@@ -60,12 +70,12 @@ pub fn draw(world: Arc<dyn World>, font: &str) -> Option<Result<Vec<u8>, String>
             return Some(Err("Metafont crashed; this is a bug, please report it".into()));
         }
     }
-    if mf.host.drawn.is_empty() {
+    if mf.host.drawn.is_empty() || mf.host.metrics.is_empty() {
         let log = String::from_utf8_lossy(&mf.host.log);
         let why = log.lines().find_map(|l| l.strip_prefix("! ")).unwrap_or("it drew nothing");
         return Some(Err(why.trim_end_matches('.').into()));
     }
-    Some(Ok(mf.host.drawn))
+    Some(Ok(Made { letters: mf.host.drawn, metrics: mf.host.metrics }))
 }
 
 impl Mf {
@@ -76,9 +86,9 @@ impl Mf {
     pub(crate) fn a_open_in(&mut self, stream: Stream) -> bool {
         let name = String::from_utf8_lossy(&self.name_of_file).trim_end_matches([' ', '\0']).to_string();
         let name = name.strip_prefix("MFinputs:").unwrap_or(&name);
-        let bytes = match name {
-            "ltx-font.mf" => Some(Arc::from(self.host.first.as_slice())),
-            _ => self.host.world.read(name, Kind::Font).map(|f| f.bytes),
+        let bytes = match self.host.first.take() {
+            Some(first) => Some(Arc::from(first)),
+            None => self.host.world.read(name, Kind::Font).map(|f| f.bytes),
         };
         bytes.map(|b| self.host.readers.insert(stream, (b, 0))).is_some()
     }
@@ -126,8 +136,10 @@ impl Mf {
     }
 
     pub(crate) fn write_byte(&mut self, stream: Stream, byte: u8) {
-        if stream == Stream::LogFile {
-            self.host.log.push(byte);
+        match stream {
+            Stream::LogFile => self.host.log.push(byte),
+            Stream::TfmFile => self.host.metrics.push(byte),
+            _ => {}
         }
     }
     pub(crate) fn write_text(&mut self, stream: Stream, text: &str) {
@@ -262,10 +274,11 @@ mod tests {
     fn fractions_are_exact() {
         let desk = Desk {
             world: Arc::new(Nowhere),
-            first: vec![],
+            first: None,
             typed: None,
             readers: HashMap::new(),
             drawn: vec![],
+            metrics: vec![],
             log: vec![],
         };
         let mut mf = Mf::new(desk);
