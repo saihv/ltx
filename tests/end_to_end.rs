@@ -375,6 +375,17 @@ fn leaves_only_the_pdf_and_the_lock() {
 
 /// What Windows does to files and folders must work everywhere.
 #[test]
+fn takes_the_lines_of_old_macs() {
+    let dir = project(&[
+        ("main.tex", "% A comment\r\\documentclass{old}\r\\begin{document}\rFine.\r\r\\oops\r\\end{document}\r"),
+        ("old.cls", "% A class\r\\LoadClass{article}\r"),
+    ]);
+    let report = build(dir.path());
+    assert_eq!(codes(&report), ["undefined-command"], "{report}");
+    assert_eq!((&report["diagnostics"][0]["at"]["line"], &report["lines"][0]["text"]), (&json!(6), &json!("Fine.")));
+}
+
+#[test]
 fn takes_crlf_and_awkward_paths() {
     let dir = project(&[
         (

@@ -382,12 +382,26 @@ impl Reader {
         if self.eof() {
             return None;
         }
-        let rest = &self.bytes[self.at..];
-        let end = rest.iter().position(|&b| b == b'\n').unwrap_or(rest.len());
-        self.at += end + 1;
-        let line = &rest[..end];
-        Some(line.strip_suffix(b"\r").unwrap_or(line))
+        let line = lines(&self.bytes[self.at..]).next()?;
+        self.at += line.len();
+        Some(without_end(line))
     }
+}
+
+/// Lines and their ends, which may be LF, CR LF, or CR as on old Macs.
+pub fn lines(mut rest: &[u8]) -> impl Iterator<Item = &[u8]> {
+    std::iter::from_fn(move || {
+        let end = rest.iter().position(|b| matches!(b, b'\n' | b'\r'));
+        let length = end.map_or(rest.len(), |i| i + 1 + usize::from(rest[i..].starts_with(b"\r\n")));
+        let (line, more) = rest.split_at(length);
+        rest = more;
+        Some(line).filter(|l| !l.is_empty())
+    })
+}
+
+pub fn without_end(line: &[u8]) -> &[u8] {
+    let end = line.iter().rposition(|b| !matches!(b, b'\n' | b'\r')).map_or(0, |i| i + 1);
+    &line[..end]
 }
 
 /// A format file, a word at a time, as Pascal had it: a window on the current word.
@@ -542,7 +556,7 @@ impl Host {
 
     pub(crate) fn next_line(&self, stream: Stream) -> Option<&[u8]> {
         let reader = self.readers.get(&stream)?;
-        reader.bytes.get(reader.at..)?.split(|&b| b == b'\n').next()
+        lines(reader.bytes.get(reader.at..)?).next().map(without_end)
     }
 
     pub(crate) fn font_file(&self, name: &str) -> Option<Arc<[u8]>> {

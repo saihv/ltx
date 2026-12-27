@@ -212,14 +212,14 @@ impl Source {
     pub fn split(bytes: Vec<u8>) -> Self {
         let mut offset = 0;
         let mut gate = 0;
-        for line in bytes.split_inclusive(|&b| b == b'\n') {
+        for line in engine::lines(&bytes) {
             if begins_document(line) {
                 break;
             }
             offset += line.len();
             gate += 1;
         }
-        let lines = bytes.split_inclusive(|&b| b == b'\n').count();
+        let lines = engine::lines(&bytes).count();
         let body = bytes[offset..].to_vec();
         let mut preamble = bytes;
         preamble.truncate(offset);

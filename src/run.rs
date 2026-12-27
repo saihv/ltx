@@ -59,7 +59,7 @@ impl<'a> Sources<'a> {
             let path = Path::new(file);
             let known = self.overlay.get(path).or_else(|| self.memory.get(path)).cloned();
             let bytes = known.or_else(|| fs::read(self.project.root.join(path)).ok()).unwrap_or_default();
-            String::from_utf8_lossy(&bytes).lines().map(String::from).collect()
+            engine::lines(&bytes).map(|l| String::from_utf8_lossy(engine::without_end(l)).into_owned()).collect()
         })
     }
 

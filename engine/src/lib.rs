@@ -23,7 +23,7 @@ pub mod session;
 pub mod tex;
 mod write;
 
-pub use host::{File, Folder, Host, Kind, Now, Sizes, World};
+pub use host::{lines, without_end, File, Folder, Host, Kind, Now, Sizes, World};
 /// What LaTeX must be told so that it tells us what it is doing. Read it before the document.
 pub const LOOK: &str = include_str!("look.tex");
 
