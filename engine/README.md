@@ -24,8 +24,9 @@ the body, and resumes from the last one that no change has touched.
 `tracking`), bitmap fonts, article threads, snapping, SyncTeX, checkpoints kept on disk,
 OpenType and Lua.
 
-`primitives.rs` is written from documented behaviour, and `margins.rs` also from
-measuring what pdfTeX does. The oddities of pdfTeX that are reproduced on purpose are noted there.
+pdfTeX's source was not opened for any of this. `primitives.rs` follows its documented
+behaviour. `margins.rs` follows Hàn Thế Thành's published method and general knowledge of
+how pdfTeX applies it, corrected by measuring what the program does. The oddities of pdfTeX that are reproduced on purpose are noted there.
 
 `tex.web` and `etex.ch` are unmodified and carry their own terms: copy them freely, but
 change them only through change files. Nothing here is taken from pdfTeX, which is GPL.
