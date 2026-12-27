@@ -1494,6 +1494,10 @@ impl Tex {
         }
     }
 
+    pub(crate) fn ltx_pixel(&mut self) -> i32 {
+        self.pdf_dimen("pdfpxdimen")
+    }
+
     /// Whether to go on quietly after infinite shrinkage in a `\vsplit`.
     pub(crate) fn ltx_forgives(&mut self) -> bool {
         if self.pdf_int("ignoreprimitiveerror") & 1 == 0 {

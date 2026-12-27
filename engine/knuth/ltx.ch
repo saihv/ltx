@@ -336,6 +336,20 @@ if m>=ltx_base then ltx_font_int(m)
 else if m=0 then scanned_result(hyphen_char[cur_val])(int_val)
 @z
 
+--- A pixel is as large as \pdfpxdimen says.
+
+@x
+else if scan_keyword("ex") then v:=(@<The x-height for |cur_font|@>)
+@.ex@>
+else goto not_found;
+@y
+else if scan_keyword("ex") then v:=(@<The x-height for |cur_font|@>)
+@.ex@>
+else if not ltx_on then goto not_found
+else if scan_keyword("px") then v:=ltx_pixel
+else goto not_found;
+@z
+
 --- 
 
 @x
