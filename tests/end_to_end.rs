@@ -193,6 +193,11 @@ fn hyphenates_other_languages() {
     build(other.path());
     assert!(!lock(&other).contains("french"), "{}", lock(&other));
 
+    // Babel uses French here before it asks whether there is any.
+    let old = paper("francais,english", "Hi. ");
+    let report = build(old.path());
+    assert!(report["ok"] == true && lock(&old).contains("\"french\""), "{report}");
+
     // An edit that brings a language is still made when LaTeX starts again to learn it.
     let edits = json!([{ "name": "german", "edits": [
         { "old": "\\begin{document}\nHi", "new": "\\usepackage[ngerman]{babel}\\begin{document}\nHi\\newpage Hallo" }
@@ -391,6 +396,36 @@ fn biber_starts_wherever_temporary_files_go() {
     let report: Value = serde_json::from_slice(&output.stdout).expect("a report");
     assert_eq!(report["ok"], true, "{report}");
     assert!(report["lines"].to_string().contains("Ann Author"), "{report}");
+}
+
+#[test]
+fn a_name_may_have_dots() {
+    for package in ["times", "fontspec"] {
+        let text = format!(
+            "\\documentclass{{article}}\\usepackage{{{package}}}\\begin{{document}}
+See \\cite{{one}}.\\bibliographystyle{{plain}}\\bibliography{{refs}}\\end{{document}}"
+        );
+        let entry = "@article{one, author={Ann Author}, title={A Title}, journal={J}, year=2020}";
+        let dir = project(&[("draft.v2.tex", &text), ("refs.bib", entry)]);
+        let report = build(dir.path());
+        assert_eq!(report["ok"], true, "{report}");
+        assert!(report["lines"].to_string().contains("Ann Author"), "{report}");
+        assert!(dir.path().join("draft.v2.pdf").exists() && !dir.path().join("draft.pdf").exists());
+    }
+}
+
+#[test]
+fn letters_may_stand_out_where_none_can_stretch() {
+    let dir = project(&[(
+        "main.tex",
+        r"\documentclass{article}\pdfprotrudechars=2 \pdfadjustspacing=2
+\font\wide=cmr12 \pdffontexpand\wide 20 20 5
+\font\plain=cmr10 \lpcode\plain`\^^L=-900 \rpcode\plain`\^^L=-900
+\begin{document}{\wide Wide.}\par
+\plain\hsize=60pt \tolerance=9999 The fi of fi and fi, so fi ofi fi bafi wafi fi of rafi tafi hi fi fi dafi fi fi.
+\end{document}",
+    )]);
+    assert_eq!(build(dir.path())["pages"], 1);
 }
 
 #[test]

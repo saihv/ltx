@@ -84,9 +84,14 @@ impl Project {
         self.main.file_stem().unwrap_or_default().to_string_lossy().into_owned()
     }
 
+    /// What TeX calls a file it writes. The name of the document may have dots in it.
+    pub fn product(&self, extension: &str) -> String {
+        format!("{}.{extension}", self.jobname())
+    }
+
     /// Where the finished PDF goes.
     pub fn pdf(&self) -> PathBuf {
-        self.root.join(self.jobname()).with_extension("pdf")
+        self.root.join(self.product("pdf"))
     }
 
     /// Judged from the preamble, including `.tex` files beside it that it names.

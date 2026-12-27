@@ -290,7 +290,7 @@ impl Studio {
         packages: &mut BTreeSet<String>,
     ) -> Result<Option<(PathBuf, Vec<u8>)>> {
         let job = self.project.jobname();
-        let named = |extension: &str| Path::new(&job).with_extension(extension);
+        let named = |extension: &str| PathBuf::from(self.project.product(extension));
         let has =
             |path: &Path, extensions: &[&str]| extensions.iter().any(|e| path.extension().is_some_and(|x| x == *e));
         let asks = |line: &&str| ["\\citation", "\\bibdata", "\\bibstyle"].iter().any(|p| line.starts_with(p));

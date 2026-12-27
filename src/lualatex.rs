@@ -333,14 +333,14 @@ impl Engine {
         let dir = self.dir.path();
         Ok(Run {
             events,
-            files: synctex_inputs(dir, &project.jobname()),
+            files: synctex_inputs(dir, &project.product("synctex")),
             memory: recall(dir, is_memory)?,
             databases: recall(dir, |p| is_database(p) && !now.contains_key(p) && !overlay.contains_key(p))?,
             packages: std::mem::take(&mut *self.used.lock().unwrap()),
             languages: BTreeSet::new(), // LuaTeX can hyphenate them all
             timed_out,
             farewell: std::mem::take(&mut self.farewell),
-            pdf: fs::read(dir.join(project.jobname()).with_extension("pdf")).ok().map(Arc::from),
+            pdf: fs::read(dir.join(project.product("pdf"))).ok().map(Arc::from),
         })
     }
 }
@@ -353,8 +353,8 @@ impl Drop for Engine {
 }
 
 /// SyncTeX numbers its inputs. Keep the ones that belong to the project.
-fn synctex_inputs(dir: &Path, jobname: &str) -> HashMap<usize, String> {
-    let bytes = fs::read(dir.join(jobname).with_extension("synctex")).unwrap_or_default();
+fn synctex_inputs(dir: &Path, name: &str) -> HashMap<usize, String> {
+    let bytes = fs::read(dir.join(name)).unwrap_or_default();
     let root = canonical(dir).unwrap_or_else(|_| dir.to_path_buf());
     String::from_utf8_lossy(&bytes)
         .lines()
