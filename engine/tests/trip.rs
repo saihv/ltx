@@ -58,7 +58,13 @@ fn agree(ours: &str, his: &str) -> bool {
     };
     // What e-TeX changes even in compatibility mode: its name, and how many strings
     // and control sequences there is room for.
-    let counts = ["TeX, Version", " strings of total length", " strings out of", " string characters out of", " control sequences out of"];
+    let counts = [
+        "TeX, Version",
+        " strings of total length",
+        " strings out of",
+        " string characters out of",
+        " control sequences out of",
+    ];
     ours == his
         || counts.iter().any(|c| ours.contains(c) && his.contains(c))
         || !cfg!(feature = "single")

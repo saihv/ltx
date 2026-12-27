@@ -213,10 +213,13 @@ pub enum Node {
 impl Node {
     pub fn from(subtype: i32) -> Node {
         use Node::*;
-        [RefXform, RefXimage, Literal, ColorStack, SetMatrix, Save, Restore, RefObj, Annot, StartLink, EndLink, Dest, SavePos, Line, Nothing]
-            .into_iter()
-            .find(|n| *n as i32 == subtype)
-            .unwrap_or(Nothing)
+        [
+            RefXform, RefXimage, Literal, ColorStack, SetMatrix, Save, Restore, RefObj, Annot, StartLink, EndLink,
+            Dest, SavePos, Line, Nothing,
+        ]
+        .into_iter()
+        .find(|n| *n as i32 == subtype)
+        .unwrap_or(Nothing)
     }
 }
 
@@ -599,7 +602,12 @@ impl Tex {
             P::XformName => self.int().to_string().into(),
             P::EscapeString => {
                 let text = self.scan_text();
-                escape(&text, |b| !(33..=126).contains(&b), |b| matches!(b, b'(' | b')' | b'\\').then(|| vec![b'\\', b]), |b| format!("\\{b:03o}"))
+                escape(
+                    &text,
+                    |b| !(33..=126).contains(&b),
+                    |b| matches!(b, b'(' | b')' | b'\\').then(|| vec![b'\\', b]),
+                    |b| format!("\\{b:03o}"),
+                )
             }
             P::EscapeName => {
                 let text = self.scan_text();
@@ -608,7 +616,8 @@ impl Tex {
             }
             P::EscapeHex => self.scan_text().iter().flat_map(|b| format!("{b:02X}").into_bytes()).collect(),
             P::UnescapeHex => {
-                let digits: Vec<u8> = self.scan_text().iter().filter_map(|&b| (b as char).to_digit(16)).map(|d| d as u8).collect();
+                let digits: Vec<u8> =
+                    self.scan_text().iter().filter_map(|&b| (b as char).to_digit(16)).map(|d| d as u8).collect();
                 digits.chunks(2).map(|d| d[0] << 4 | d.get(1).unwrap_or(&0)).collect()
             }
             P::CreationDate => self.host.date(None).into(),
@@ -731,7 +740,9 @@ impl Tex {
         let widen = |b: Vec<u8>| b.into_iter().map(char::from).collect::<String>();
         let (pattern, text) = (widen(self.scan_text()), widen(self.scan_text()));
         let narrow = |s: &str| s.chars().map(|c| c as u8).collect::<Vec<_>>();
-        let Ok(pattern) = regex_lite::RegexBuilder::new(&pattern).case_insensitive(fold).build() else { return "-1".into() };
+        let Ok(pattern) = regex_lite::RegexBuilder::new(&pattern).case_insensitive(fold).build() else {
+            return "-1".into();
+        };
         let Some(found) = pattern.captures(&text) else {
             self.extra.matched.clear();
             return "0".into();
@@ -831,7 +842,7 @@ impl Tex {
                 known.is_some_and(|m| (m.command, m.modifier) == (self.cur_cmd, self.cur_chr))
             }
             _ => {
-                let mut scan = |t: &mut Self| {
+                let scan = |t: &mut Self| {
                     if code == 22 {
                         t.scan_int();
                     } else {
@@ -1154,7 +1165,10 @@ impl Tex {
         let name = self.scan_name();
         let resolution = self.pdf_int("pdfimageresolution");
         let found = self.host.bytes_of(&name);
-        match found.ok_or("it cannot be found".to_string()).and_then(|b| self.pdf.new_image(b, size, attr, page, resolution)) {
+        match found
+            .ok_or("it cannot be found".to_string())
+            .and_then(|b| self.pdf.new_image(b, size, attr, page, resolution))
+        {
             Ok(n) => self.extra.last_ximage = n,
             Err(why) => {
                 self.extra.last_ximage = 0;
@@ -1235,7 +1249,8 @@ impl Tex {
         let cs = self.cur_cs;
         let old = self.font();
         let by = if spaced { self.int() } else { 0 };
-        let (name, area, size) = (self.font_name[old as usize], self.font_area[old as usize], self.font_size[old as usize]);
+        let (name, area, size) =
+            (self.font_name[old as usize], self.font_area[old as usize], self.font_size[old as usize]);
         self.eq_define(cs, SET_FONT, 0);
         let new = self.read_font_info(cs, name, area, size);
         if spaced && new != 0 {
@@ -1303,7 +1318,8 @@ impl Tex {
         }
         let size = |i: usize| self.mem[p + i].int();
         let parent = self.temp_ptr as usize;
-        let values = [word.lh(), word.rh(), size(1), size(2), size(3), self.mem[parent + 3].int(), self.mem[parent + 2].int()];
+        let values =
+            [word.lh(), word.rh(), size(1), size(2), size(3), self.mem[parent + 3].int(), self.mem[parent + 2].int()];
         self.emit_node(kind, values);
     }
 
@@ -1401,11 +1417,17 @@ impl Tex {
 
     pub(crate) fn ltx_date(&mut self) {
         let now = self.host.now();
-        (self.sys_time, self.sys_day, self.sys_month, self.sys_year) = (now.hour * 60 + now.minute, now.day, now.month, now.year);
+        (self.sys_time, self.sys_day, self.sys_month, self.sys_year) =
+            (now.hour * 60 + now.minute, now.day, now.month, now.year);
     }
 }
 
-fn escape(text: &[u8], odd: impl Fn(u8) -> bool, special: impl Fn(u8) -> Option<Vec<u8>>, code: impl Fn(u8) -> String) -> Vec<u8> {
+fn escape(
+    text: &[u8],
+    odd: impl Fn(u8) -> bool,
+    special: impl Fn(u8) -> Option<Vec<u8>>,
+    code: impl Fn(u8) -> String,
+) -> Vec<u8> {
     let mut out = Vec::with_capacity(text.len());
     for &b in text {
         if odd(b) {

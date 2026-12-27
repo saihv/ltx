@@ -21,7 +21,10 @@ pub enum Shapes {
     /// Drawn by the program of this number.
     Real(usize),
     /// Each character is a piece of DVI, with fonts of its own: (number, face).
-    Virtual { packets: HashMap<u8, Vec<u8>>, faces: Vec<(i32, usize)> },
+    Virtual {
+        packets: HashMap<u8, Vec<u8>>,
+        faces: Vec<(i32, usize)>,
+    },
     Missing,
 }
 
@@ -104,7 +107,8 @@ impl Fonts {
             while let Some(i) = find(&map[from..], tfm.as_bytes()) {
                 let start = from + i;
                 let end = start + tfm.len();
-                let whole = (start == 0 || map[start - 1] == b'\n') && map.get(end).is_some_and(|b| b.is_ascii_whitespace());
+                let whole =
+                    (start == 0 || map[start - 1] == b'\n') && map.get(end).is_some_and(|b| b.is_ascii_whitespace());
                 if whole {
                     let line = map[start..].split(|&b| b == b'\n').next()?;
                     return Entry::parse(&String::from_utf8_lossy(line)).map(|x| x.1);
@@ -118,7 +122,10 @@ impl Fonts {
     fn encoding(&mut self, host: &Host, name: &str) -> Option<Arc<Vec<String>>> {
         if !self.encodings.contains_key(name) {
             let names = host.font_file(name).map(|file| {
-                let text: String = String::from_utf8_lossy(&file).lines().map(|l| l.split('%').next().unwrap().to_string() + " ").collect();
+                let text: String = String::from_utf8_lossy(&file)
+                    .lines()
+                    .map(|l| l.split('%').next().unwrap().to_string() + " ")
+                    .collect();
                 let list = text.split_once('[').map_or("", |x| x.1).split(']').next().unwrap_or("");
                 Arc::new(list.split('/').skip(1).map(|n| n.trim().to_string()).collect::<Vec<_>>())
             });
@@ -169,7 +176,8 @@ impl Fonts {
     }
 
     fn read_virtual(&mut self, host: &Host, vf: &[u8], size: i32, by: i32) -> Option<Shapes> {
-        let number = |at: usize, n: usize| vf.get(at..at + n).map(|b| b.iter().fold(0i64, |a, &b| a << 8 | i64::from(b)) as i32);
+        let number =
+            |at: usize, n: usize| vf.get(at..at + n).map(|b| b.iter().fold(0i64, |a, &b| a << 8 | i64::from(b)) as i32);
         if vf.first() != Some(&247) {
             return None;
         }
@@ -306,8 +314,10 @@ impl Program {
         let font = Type1::read(&self.file).ok_or_else(|| format!("{} is damaged", self.entry.file))?;
         let own = font.encoding();
         let names = self.encoding.as_deref().unwrap_or(&own);
-        let glyphs: Vec<(u8, String)> =
-            chars.filter_map(|c| names.get(usize::from(c)).map(|n| (c, n.clone()))).filter(|g| g.1 != ".notdef").collect();
+        let glyphs: Vec<(u8, String)> = chars
+            .filter_map(|c| names.get(usize::from(c)).map(|n| (c, n.clone())))
+            .filter(|g| g.1 != ".notdef")
+            .collect();
         let wanted: BTreeSet<&str> = glyphs.iter().map(|g| g.1.as_str()).collect();
         let tag = tag(&self.tfm, &wanted);
         let name = format!("{tag}+{}", font.word("/FontName").unwrap_or(&self.entry.name).trim_start_matches('/'));
@@ -329,7 +339,16 @@ impl Program {
             bounds[3].min(700.0),
             stem
         );
-        Ok(Embedded { name, descriptor, key: "/FontFile", subtype: "/Type1", file, lengths, glyphs, differences: self.encoding.is_some() })
+        Ok(Embedded {
+            name,
+            descriptor,
+            key: "/FontFile",
+            subtype: "/Type1",
+            file,
+            lengths,
+            glyphs,
+            differences: self.encoding.is_some(),
+        })
     }
 
     /// TrueType: rare in TeX, so it goes in as it is.
@@ -338,7 +357,8 @@ impl Program {
             return Err(format!("{} is a kind of font that cannot be embedded yet", self.entry.file));
         }
         let names = self.encoding.clone().unwrap_or_default();
-        let glyphs = chars.iter().map(|&c| (c, names.get(usize::from(c)).cloned().unwrap_or(".notdef".into()))).collect();
+        let glyphs =
+            chars.iter().map(|&c| (c, names.get(usize::from(c)).cloned().unwrap_or(".notdef".into()))).collect();
         Ok(Embedded {
             name: self.entry.name.clone(),
             descriptor: "/Flags 32 /FontBBox [-200 -250 1200 950] /ItalicAngle 0 /Ascent 950 /Descent -250 /CapHeight 700 /StemV 80".into(),
@@ -467,14 +487,16 @@ impl Type1 {
             clear.extend(&file[..at]);
             let hex = file[at..].iter().take(8).all(|b| b.is_ascii_hexdigit() || b.is_ascii_whitespace());
             if hex {
-                let digits: Vec<u8> = file[at..].iter().filter_map(|&b| (b as char).to_digit(16)).map(|d| d as u8).collect();
-                secret = digits.chunks_exact(2).map(|d| d[0] << 4 | d[1]).collect();
+                let digits: Vec<u8> =
+                    file[at..].iter().filter_map(|&b| (b as char).to_digit(16)).map(|d| d as u8).collect();
+                secret = digits.as_chunks::<2>().0.iter().map(|d| d[0] << 4 | d[1]).collect();
             } else {
                 secret = file[at..].to_vec();
             }
         }
         let private = decrypt(&secret, 55665, 4);
-        let hidden = find(&private, b"/lenIV").and_then(|i| Words::new(&private, i + 6).next()?.parse().ok()).unwrap_or(4);
+        let hidden =
+            find(&private, b"/lenIV").and_then(|i| Words::new(&private, i + 6).next()?.parse().ok()).unwrap_or(4);
 
         let glyphs_start = find(&private, b"/CharStrings")?;
         let mut calls = ["RD", "noaccess put", "ND"].map(String::from);
@@ -547,7 +569,9 @@ impl Type1 {
         while let Some(word) = words.next() {
             match word {
                 "dup" => {
-                    let code = words.next().and_then(|w| w.strip_prefix("8#").map_or(w.parse().ok(), |o| usize::from_str_radix(o, 8).ok()));
+                    let code = words.next().and_then(|w| {
+                        w.strip_prefix("8#").map_or(w.parse().ok(), |o| usize::from_str_radix(o, 8).ok())
+                    });
                     if let (Some(code), Some(name)) = (code, words.next()) {
                         if let (Some(slot), Some(name)) = (names.get_mut(code), name.strip_prefix('/')) {
                             *slot = name.into();
@@ -562,7 +586,13 @@ impl Type1 {
     }
 
     /// Which subroutines a charstring calls, and which glyphs it is made of.
-    fn follow(&self, (from, to): (usize, usize), subrs: &mut BTreeSet<usize>, parts: &mut Vec<String>, stack: &mut Vec<f64>) {
+    fn follow(
+        &self,
+        (from, to): (usize, usize),
+        subrs: &mut BTreeSet<usize>,
+        parts: &mut Vec<String>,
+        stack: &mut Vec<f64>,
+    ) {
         let code = decrypt(&self.private[from..to], 4330, self.hidden);
         let (mut at, mut passed) = (0, Vec::new());
         while let Some(&op) = code.get(at) {
@@ -579,7 +609,8 @@ impl Type1 {
                     at += 1;
                 }
                 255 => {
-                    stack.push(f64::from(code.get(at..at + 4).map_or(0, |b| i32::from_be_bytes(b.try_into().unwrap()))));
+                    stack
+                        .push(f64::from(code.get(at..at + 4).map_or(0, |b| i32::from_be_bytes(b.try_into().unwrap()))));
                     at += 4;
                 }
                 10 => {
@@ -620,7 +651,14 @@ impl Type1 {
         }
     }
 
-    fn subset(&self, name: &str, wanted: &BTreeSet<&str>, encoding: &[(u8, String)], slant: f64, extend: f64) -> (Vec<u8>, Vec<usize>) {
+    fn subset(
+        &self,
+        name: &str,
+        wanted: &BTreeSet<&str>,
+        encoding: &[(u8, String)],
+        slant: f64,
+        extend: f64,
+    ) -> (Vec<u8>, Vec<usize>) {
         let mut subrs: BTreeSet<usize> = (0..4.min(self.subrs.len())).collect();
         let mut keep: BTreeSet<String> = wanted.iter().map(|w| w.to_string()).chain([".notdef".into()]).collect();
         let mut queue: Vec<String> = keep.iter().cloned().collect();
@@ -731,5 +769,8 @@ fn standard(code: u8) -> &'static str {
 
 #[test]
 fn standard_names() {
-    assert_eq!([standard(65), standard(126), standard(174), standard(193), standard(208), standard(251)], ["A", "asciitilde", "fi", "grave", "emdash", "germandbls"]);
+    assert_eq!(
+        [standard(65), standard(126), standard(174), standard(193), standard(208), standard(251)],
+        ["A", "asciitilde", "fi", "grave", "emdash", "germandbls"]
+    );
 }

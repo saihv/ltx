@@ -88,7 +88,9 @@ fn main() {
     let world = Arc::new(Trees::new(&value("--trees").unwrap_or_default()));
     let line = match value("--ini") {
         Some(file) => format!("*\\input {file}"),
-        None => format!("&{} \\nonstopmode\\input {}", value("--format").unwrap_or("latex".into()), args.last().unwrap()),
+        None => {
+            format!("&{} \\nonstopmode\\input {}", value("--format").unwrap_or("latex".into()), args.last().unwrap())
+        }
     };
     if args.iter().any(|a| a == "--ini") {
         let mut tex = Tex::latex(world);

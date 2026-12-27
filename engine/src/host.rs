@@ -250,7 +250,10 @@ impl Now {
             0 => "Z".to_string(),
             z => format!("{}{:02}'{:02}'", if z < 0 { '-' } else { '+' }, z.abs() / 60, z.abs() % 60),
         };
-        format!("D:{:04}{:02}{:02}{:02}{:02}{:02}{zone}", self.year, self.month, self.day, self.hour, self.minute, self.second)
+        format!(
+            "D:{:04}{:02}{:02}{:02}{:02}{:02}{zone}",
+            self.year, self.month, self.day, self.hour, self.minute, self.second
+        )
     }
 }
 
@@ -445,7 +448,9 @@ impl Host {
             let open = || self.readers.values().find(|r| r.seen == i);
             self.world.stamp(&seen.name, seen.kind) == seen.stamp
                 || open().is_some_and(|old| {
-                    self.world.read(&seen.name, seen.kind).is_some_and(|new| new.bytes.get(..old.at) == Some(&old.bytes[..old.at]))
+                    self.world
+                        .read(&seen.name, seen.kind)
+                        .is_some_and(|new| new.bytes.get(..old.at) == Some(&old.bytes[..old.at]))
                 })
         })
     }
@@ -561,7 +566,8 @@ impl Tex {
     fn open_in(&mut self, kind: Kind) -> Option<Reader> {
         // TeX names its system areas like this. Where they are is the world's business.
         let name = self.name();
-        let name = ["TeXinputs:", "TeXfonts:", "TeXformats:"].iter().find_map(|area| name.strip_prefix(area)).unwrap_or(&name);
+        let name =
+            ["TeXinputs:", "TeXfonts:", "TeXformats:"].iter().find_map(|area| name.strip_prefix(area)).unwrap_or(&name);
         let mut read = |name: &str| self.host.read(name, kind);
         let (file, seen) = if self.ltx_on && kind == Kind::Tex {
             // `\input name` means name.tex if there is one, and else the name itself.

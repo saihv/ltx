@@ -20,7 +20,8 @@ pub fn hex(message: &[u8]) -> String {
                 _ => (c ^ (b | !d), 7 * i % 16),
             };
             let constant = (((i + 1) as f64).sin().abs() * 4294967296.0) as u32;
-            let turned = a.wrapping_add(f).wrapping_add(constant).wrapping_add(words[g]).rotate_left(shifts[i / 16][i % 4]);
+            let turned =
+                a.wrapping_add(f).wrapping_add(constant).wrapping_add(words[g]).rotate_left(shifts[i / 16][i % 4]);
             (a, d, c, b) = (d, c, b, b.wrapping_add(turned));
         }
         for (s, x) in state.iter_mut().zip([a, b, c, d]) {

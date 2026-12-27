@@ -476,8 +476,11 @@ impl Painter<'_> {
             Node::StartLink => {
                 // `b` is set on a link that was open when the last page ended: then its
                 // level comes with it, and it goes on with the next line there.
-                let (level, from) =
-                    if b == 0 { (self.level, Some((self.h, self.v, line_high, line_deep))) } else { (line_high as usize, None) };
+                let (level, from) = if b == 0 {
+                    (self.level, Some((self.h, self.v, line_high, line_deep)))
+                } else {
+                    (line_high as usize, None)
+                };
                 self.links.push(OpenLink { link: a, level, size: [wide, deep, high], from, first: b == 0 });
             }
             Node::EndLink => {

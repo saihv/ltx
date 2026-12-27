@@ -406,7 +406,9 @@ impl Tex {
                 let word = self.mem[p as usize + 1];
                 match self.kind(p) {
                     HLIST_NODE | VLIST_NODE | RULE_NODE | UNSET_NODE | KERN_NODE | MATH_NODE => natural += word.int(),
-                    WHATSIT_NODE if (LTX_BASE..LTX_BASE + 2).contains(&self.mem[p as usize].b1()) => natural += word.int(),
+                    WHATSIT_NODE if (LTX_BASE..LTX_BASE + 2).contains(&self.mem[p as usize].b1()) => {
+                        natural += word.int()
+                    }
                     GLUE_NODE => {
                         let g = word.lh() as usize;
                         natural += self.mem[g + 1].int();

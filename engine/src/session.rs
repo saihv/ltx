@@ -98,7 +98,8 @@ impl Tex {
         if self.keeper.is_none() || self.scanner_status != NORMAL || !matches!(stream, Stream::InputFile(_)) {
             return None;
         }
-        let begins = self.host.next_line(stream).is_some_and(|l| l.trim_ascii_start().starts_with(b"\\begin{document}"));
+        let begins =
+            self.host.next_line(stream).is_some_and(|l| l.trim_ascii_start().starts_with(b"\\begin{document}"));
         if !self.at_rest {
             if begins && !self.keeper.as_ref().unwrap().points.iter().any(|p| p.begins) {
                 self.line -= 1;

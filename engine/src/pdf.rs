@@ -182,7 +182,12 @@ impl Pdf {
     /// Stack 0 is always there: the colour of the text.
     fn main_stack(&mut self) {
         if self.stacks.is_empty() {
-            self.stacks.push(Stack { place: Where::Direct, page: true, first: b"0 g 0 G".to_vec(), values: Vec::new() });
+            self.stacks.push(Stack {
+                place: Where::Direct,
+                page: true,
+                first: b"0 g 0 G".to_vec(),
+                values: Vec::new(),
+            });
         }
     }
 
@@ -273,7 +278,14 @@ impl Pdf {
         self.images.get(&n).map_or(0, |i| i.pages)
     }
 
-    pub fn new_image(&mut self, file: Arc<[u8]>, asked: [i32; 3], attr: Vec<u8>, page: i32, resolution: i32) -> Result<i32, String> {
+    pub fn new_image(
+        &mut self,
+        file: Arc<[u8]>,
+        asked: [i32; 3],
+        attr: Vec<u8>,
+        page: i32,
+        resolution: i32,
+    ) -> Result<i32, String> {
         let found = crate::image::measure(&file, page, resolution)?;
         let (wide, high) = (found.bounds[2] - found.bounds[0], found.bounds[3] - found.bounds[1]);
         let scale = |a: i32, b: i32, c: i32| (i64::from(a) * i64::from(b) / i64::from(c.max(1))) as i32;
@@ -385,4 +397,3 @@ impl Tex {
         object
     }
 }
-

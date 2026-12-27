@@ -178,7 +178,8 @@ pub struct PageFound {
 
 impl<'a> Reader<'a> {
     pub fn new(file: &'a [u8]) -> Result<Self, String> {
-        let mut reader = Reader { file, places: HashMap::new(), trailer: Value::Dict(Vec::new()), opened: RefCell::default() };
+        let mut reader =
+            Reader { file, places: HashMap::new(), trailer: Value::Dict(Vec::new()), opened: RefCell::default() };
         let tail = &file[file.len().saturating_sub(2048)..];
         let start = tail.windows(9).rposition(|w| w == b"startxref").and_then(|i| {
             let mut lexer = Lexer { text: tail, at: i + 9 };
@@ -235,7 +236,7 @@ impl<'a> Reader<'a> {
                 _ => vec![0, dict.get("Size")?.int()?],
             };
             let mut rows = data.chunks_exact(widths.iter().sum::<usize>().max(1));
-            for part in index.chunks_exact(2) {
+            for part in index.as_chunks::<2>().0 {
                 for n in part[0]..part[0] + part[1] {
                     let Some(row) = rows.next() else { break };
                     let mut from = 0;
@@ -344,7 +345,8 @@ impl<'a> Reader<'a> {
         };
         let length = value.get("Length").and_then(|l| self.follow(l).int()).map(|l| start + l as usize);
         let right = |end: usize| self.file.get(end..end + 20).is_some_and(|t| find(t, b"endstream").is_some());
-        let end = length.filter(|&end| right(end)).or_else(|| find(&self.file[start..], b"endstream").map(|i| start + i))?;
+        let end =
+            length.filter(|&end| right(end)).or_else(|| find(&self.file[start..], b"endstream").map(|i| start + i))?;
         Some((value, Some((start, end))))
     }
 
@@ -406,7 +408,9 @@ impl<'a> Reader<'a> {
             // Files that end too early are common, and what came out so far is good.
             let _ = flate2::read::ZlibDecoder::new(&data[..]).read_to_end(&mut out);
             data = out;
-            let setting = |key: &str, default: i64| settings.get(i).and_then(|s| s.get(key)).and_then(Value::int).unwrap_or(default).max(0) as usize;
+            let setting = |key: &str, default: i64| {
+                settings.get(i).and_then(|s| s.get(key)).and_then(Value::int).unwrap_or(default).max(0) as usize
+            };
             if setting("Predictor", 1) >= 10 {
                 let part = (setting("Colors", 1) * setting("BitsPerComponent", 8)).div_ceil(8);
                 let row = (setting("Colors", 1) * setting("BitsPerComponent", 8) * setting("Columns", 1)).div_ceil(8);
@@ -439,7 +443,14 @@ impl<'a> Reader<'a> {
         Some(PageFound { bounds, rotate, pages, page, resources })
     }
 
-    fn walk(&self, node: &Value, wanted: i32, passed: &mut i32, inherited: &mut HashMap<&'static str, Value>, depth: usize) -> Option<Value> {
+    fn walk(
+        &self,
+        node: &Value,
+        wanted: i32,
+        passed: &mut i32,
+        inherited: &mut HashMap<&'static str, Value>,
+        depth: usize,
+    ) -> Option<Value> {
         let Some(Value::Array(kids)) = node.get("Kids").map(|k| self.follow(k)) else {
             *passed += 1;
             return (*passed == wanted).then(|| node.clone());

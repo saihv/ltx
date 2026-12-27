@@ -19,7 +19,8 @@ pub enum Body {
 }
 
 pub fn squeeze(data: &[u8], level: u32) -> Vec<u8> {
-    let mut out = flate2::write::ZlibEncoder::new(Vec::with_capacity(data.len() / 2 + 64), flate2::Compression::new(level));
+    let mut out =
+        flate2::write::ZlibEncoder::new(Vec::with_capacity(data.len() / 2 + 64), flate2::Compression::new(level));
     out.write_all(data).and_then(|()| out.finish()).expect("memory is always there")
 }
 
@@ -34,7 +35,9 @@ fn each<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync) -> Vec<R> 
         for _ in 0..threads {
             scope.spawn(|| {
                 let mut mine = Vec::new();
-                while let Some((i, item)) = Some(next.fetch_add(1, Ordering::Relaxed)).and_then(|i| Some((i, items.get(i)?))) {
+                while let Some((i, item)) =
+                    Some(next.fetch_add(1, Ordering::Relaxed)).and_then(|i| Some((i, items.get(i)?)))
+                {
                     mine.push((i, work(item)));
                 }
                 done.lock().unwrap().extend(mine);
@@ -101,7 +104,9 @@ pub fn pdf(tex: &mut Tex) -> (Vec<u8>, Vec<String>) {
         let spaced = tex.pdf.aliases.get(&f).map_or(0, |a| a.1);
         faces.insert(f, fonts.face(&tex.host, &name, tex.font_size[f as usize], widths, by, spaced));
     }
-    troubles.extend(fonts.missing.iter().map(|f| format!("there are no outlines for the font {f}, so its letters are missing")));
+    troubles.extend(
+        fonts.missing.iter().map(|f| format!("there are no outlines for the font {f}, so its letters are missing")),
+    );
 
     // Paint pages and forms, and squeeze them while at it.
     let state = &tex.pdf;
@@ -117,7 +122,8 @@ pub fn pdf(tex: &mut Tex) -> (Vec<u8>, Vec<String>) {
         let mut done = paint(&paints, page);
         let data = std::mem::take(&mut done.out);
         let key = digest(&data) ^ u64::from(level);
-        let data = cache.squeezed(key).unwrap_or_else(|| Arc::new(if level > 0 { squeeze(&data, level) } else { data }));
+        let data =
+            cache.squeezed(key).unwrap_or_else(|| Arc::new(if level > 0 { squeeze(&data, level) } else { data }));
         (done, key, data)
     });
     cache.keep(painted.iter().map(|p| (p.1, p.2.clone())));
@@ -153,10 +159,13 @@ pub fn pdf(tex: &mut Tex) -> (Vec<u8>, Vec<String>) {
         let object = match made {
             Ok(made) => {
                 let (font, file) = &*made;
-                let lengths: String = font.lengths.iter().enumerate().map(|(i, l)| format!("/Length{} {l} ", i + 1)).collect();
+                let lengths: String =
+                    font.lengths.iter().enumerate().map(|(i, l)| format!("/Length{} {l} ", i + 1)).collect();
                 let file = book.add(Body::Stream(format!("{filter}{lengths}").into(), file.clone()));
-                let descriptor =
-                    book.plain(format!("<< /Type /FontDescriptor /FontName /{} {} {} {file} 0 R >>", font.name, font.descriptor, font.key));
+                let descriptor = book.plain(format!(
+                    "<< /Type /FontDescriptor /FontName /{} {} {} {file} 0 R >>",
+                    font.name, font.descriptor, font.key
+                ));
                 let first = used.iter().position(|&u| u).unwrap_or(0);
                 let last = used.iter().rposition(|&u| u).unwrap_or(0);
                 let mut widths = format!("/FirstChar {first} /LastChar {last} /Widths [");
@@ -180,7 +189,8 @@ pub fn pdf(tex: &mut Tex) -> (Vec<u8>, Vec<String>) {
                 }
                 if map_unicode {
                     let map = to_unicode(&font.name, &font.glyphs, &state.unicode);
-                    let n = book.add(Body::Stream(filter.into(), Arc::new(if level > 0 { squeeze(&map, level) } else { map })));
+                    let n = book
+                        .add(Body::Stream(filter.into(), Arc::new(if level > 0 { squeeze(&map, level) } else { map })));
                     encoding += &format!("/ToUnicode {n} 0 R ");
                 }
                 book.plain(format!(
@@ -329,7 +339,9 @@ pub fn pdf(tex: &mut Tex) -> (Vec<u8>, Vec<String>) {
                 number(&mut out, at[0]);
                 out.push(b' ');
                 number(&mut out, at[1]);
-                out.extend(if *zoom > 0 { format!(" {}]", f64::from(*zoom) / 1000.0) } else { " null]".into() }.bytes());
+                out.extend(
+                    if *zoom > 0 { format!(" {}]", f64::from(*zoom) / 1000.0) } else { " null]".into() }.bytes(),
+                );
                 return out;
             }
             Fit::R(_) => ("/FitR", vec![at[0], at[2], at[0], at[3]]),
@@ -349,7 +361,8 @@ pub fn pdf(tex: &mut Tex) -> (Vec<u8>, Vec<String>) {
         out
     };
     let mut names = state.names.clone();
-    let named: Vec<(&Vec<u8>, Vec<u8>)> = dests.iter().filter_map(|(d, at)| if let Dest::Name(n) = d { Some((n, place(at))) } else { None }).collect();
+    let named: Vec<(&Vec<u8>, Vec<u8>)> =
+        dests.iter().filter_map(|(d, at)| if let Dest::Name(n) = d { Some((n, place(at))) } else { None }).collect();
     if !named.is_empty() {
         let mut leaves = Vec::new();
         for part in named.chunks(64) {
@@ -367,7 +380,8 @@ pub fn pdf(tex: &mut Tex) -> (Vec<u8>, Vec<String>) {
         names.extend(format!(" /Dests {n} 0 R").bytes());
     }
     // Numbered places are given in full wherever they are wanted.
-    let numbered: HashMap<i32, Vec<u8>> = dests.iter().filter_map(|(d, at)| if let Dest::Number(n) = d { Some((*n, place(at))) } else { None }).collect();
+    let numbered: HashMap<i32, Vec<u8>> =
+        dests.iter().filter_map(|(d, at)| if let Dest::Number(n) = d { Some((*n, place(at))) } else { None }).collect();
     if !numbered.is_empty() {
         for body in book.bodies.values_mut() {
             if let Body::Plain(text) = body {
@@ -555,22 +569,31 @@ fn outlines(book: &mut Book, state: &crate::pdf::Pdf, pages: &[i32], places: &Ha
     let top = children(usize::MAX);
     let count: i32 = top.iter().map(|&k| 1 + if items[k].count > 0 { shown[k] } else { 0 }).sum();
     let (first, last) = (items[top[0]].object, items[top[top.len() - 1]].object);
-    book.bodies.insert(root, Body::Plain(format!("<< /Type /Outlines /First {first} 0 R /Last {last} 0 R /Count {count} >>").into()));
+    book.bodies.insert(
+        root,
+        Body::Plain(format!("<< /Type /Outlines /First {first} 0 R /Last {last} 0 R /Count {count} >>").into()),
+    );
     Some(root)
 }
 
 /// What each character means, so that text can be found and copied.
 fn to_unicode(name: &str, glyphs: &[(u8, String)], known: &HashMap<Vec<u8>, Vec<u8>>) -> Vec<u8> {
-    let hex = |code: u32| char::from_u32(code).map(|c| c.encode_utf16(&mut [0; 2]).iter().map(|u| format!("{u:04X}")).collect::<String>());
+    let hex = |code: u32| {
+        char::from_u32(code).map(|c| c.encode_utf16(&mut [0; 2]).iter().map(|u| format!("{u:04X}")).collect::<String>())
+    };
     let meaning = |glyph: &str| -> Option<String> {
         if let Some(code) = known.get(glyph.as_bytes()) {
-            let codes = String::from_utf8_lossy(code).split_whitespace().map(|c| u32::from_str_radix(c, 16).ok().and_then(hex)).collect::<Option<Vec<_>>>()?;
+            let codes = String::from_utf8_lossy(code)
+                .split_whitespace()
+                .map(|c| u32::from_str_radix(c, 16).ok().and_then(hex))
+                .collect::<Option<Vec<_>>>()?;
             return Some(codes.concat());
         }
         let digits = glyph.strip_prefix("uni").or(glyph.strip_prefix('u'))?;
         u32::from_str_radix(digits, 16).ok().and_then(hex)
     };
-    let pairs: Vec<String> = glyphs.iter().filter_map(|(c, g)| meaning(g).map(|m| format!("<{c:02X}> <{m}>"))).collect();
+    let pairs: Vec<String> =
+        glyphs.iter().filter_map(|(c, g)| meaning(g).map(|m| format!("<{c:02X}> <{m}>"))).collect();
     let mut out = format!(
         "%!PS-Adobe-3.0 Resource-CMap\n/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n\
          /CIDSystemInfo << /Registry (TeX) /Ordering ({name}) /Supplement 0 >> def\n/CMapName /TeX-{name} def\n/CMapType 2 def\n\
@@ -646,7 +669,8 @@ fn serialize(mut book: Book, version: &str, packed: bool, level: u32, trailer: &
     } else {
         out.extend(format!("xref\n0 {}\n0000000000 65535 f \n", book.last + 1).bytes());
         for i in 1..=book.last {
-            let line = places.get(&i).map_or("0000000000 65535 f \n".to_string(), |p| format!("{:010} 00000 n \n", p.1));
+            let line =
+                places.get(&i).map_or("0000000000 65535 f \n".to_string(), |p| format!("{:010} 00000 n \n", p.1));
             out.extend(line.bytes());
         }
         out.extend(format!("trailer\n<< /Size {} /ID [<{id}> <{id}>] ", book.last + 1).bytes());

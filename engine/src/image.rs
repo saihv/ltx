@@ -66,7 +66,8 @@ impl Png {
         for (kind, data) in Png::chunks(file) {
             if kind == b"pHYs" && data.len() >= 9 && data[8] == 1 {
                 let per_inch = |n: u32| f64::from(n) * 0.0254;
-                png.density = Some((per_inch(big(data, 0)?).round(), per_inch(big(data, 4)?).round())).filter(|d| d.0 > 0.0 && d.1 > 0.0);
+                png.density = Some((per_inch(big(data, 0)?).round(), per_inch(big(data, 4)?).round()))
+                    .filter(|d| d.0 > 0.0 && d.1 > 0.0);
             }
         }
         Some(png)
