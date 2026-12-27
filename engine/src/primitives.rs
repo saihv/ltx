@@ -169,6 +169,7 @@ pub const INTS: &[(&str, i32)] = &[
     ("tracingstacklevels", 0),
     ("showstream", -1),
     ("partokencontext", 0),
+    ("ignoreprimitiveerror", 0),
     (LOOK_INTS[0], 0),
     (LOOK_INTS[1], 0),
 ];
@@ -1491,6 +1492,17 @@ impl Tex {
             self.history = FATAL_ERROR_STOP;
             self.leave();
         }
+    }
+
+    /// Whether to go on quietly after infinite shrinkage in a `\vsplit`.
+    pub(crate) fn ltx_forgives(&mut self) -> bool {
+        if self.pdf_int("ignoreprimitiveerror") & 1 == 0 {
+            return false;
+        }
+        self.begin_diagnostic();
+        self.print_nl_text("ignored error: Infinite glue shrinkage found in box being split");
+        self.end_diagnostic(false);
+        true
     }
 
     pub(crate) fn element_place(&self) -> i32 {

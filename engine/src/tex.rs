@@ -22901,6 +22901,7 @@ let t15 = 5;
 let t16 = self.active_width[5] + self.mem[(q + 3) as usize].int();
 self.active_width[t15] = t16;
 if (self.mem[q as usize].b1() != NORMAL) && (self.mem[(q + 3) as usize].int() != 0) {
+if !self.ltx_forgives() {
 if self.interaction == ERROR_STOP_MODE {
 }
 self.print_nl(263);
@@ -22911,6 +22912,7 @@ self.help_line[2] = 976;
 self.help_line[1] = 977;
 self.help_line[0] = 935;
 self.error();
+}
 r = self.new_spec(q);
 self.mem[r as usize].set_b1(NORMAL);
 self.delete_glue_ref(q);

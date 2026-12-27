@@ -21,7 +21,7 @@ HOST = {
     "w_close", "input_ln", "write_dvi",
 }
 HOST_CALLS = {"load_strings": "unit", "ltx_if": "bool", "ltx_found_name": "int", "ltx_shortfall": "int",
-              "ltx_right_margin": "int", "ltx_left_margin": "int", "ltx_spacing": "bool", "ltx_kerning": "bool",
+              "ltx_right_margin": "int", "ltx_left_margin": "int", "ltx_spacing": "bool", "ltx_forgives": "bool", "ltx_kerning": "bool",
               "ltx_kern_ligature": "int", "ltx_kern_between": "int"} | {
     # The pdfTeX primitives, in primitives.rs.
     "ltx_" + name: "unit"

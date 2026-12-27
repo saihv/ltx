@@ -879,6 +879,30 @@ if looking then ltx_tag_line(just_box)
     if (u=max_quarterword)and not ltx_on then
 @z
 
+--- LaTeX splits pages that have such glue in them, and asks for no error.
+
+@x
+    begin@t@>@;@/
+    print_err("Infinite glue shrinkage found in box being split");@/
+@.Infinite glue shrinkage...@>
+    help4("The box you are \vsplitting contains some infinitely")@/
+      ("shrinkable glue, e.g., `\vss' or `\vskip 0pt minus 1fil'.")@/
+      ("Such glue doesn't belong there; but you can safely proceed,")@/
+      ("since the offensive shrinkability has been made finite.");
+    error; r:=new_spec(q); shrink_order(r):=normal; delete_glue_ref(q);
+@y
+    begin if not ltx_forgives then
+      begin print_err("Infinite glue shrinkage found in box being split");@/
+@.Infinite glue shrinkage...@>
+      help4("The box you are \vsplitting contains some infinitely")@/
+        ("shrinkable glue, e.g., `\vss' or `\vskip 0pt minus 1fil'.")@/
+        ("Such glue doesn't belong there; but you can safely proceed,")@/
+        ("since the offensive shrinkability has been made finite.");
+      error;
+      end;
+    r:=new_spec(q); shrink_order(r):=normal; delete_glue_ref(q);
+@z
+
 --- Between commands, when nothing is half done, is when a run can be kept and resumed.
 
 @x

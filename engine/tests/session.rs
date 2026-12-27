@@ -113,3 +113,16 @@ fn a_document_may_have_many_fonts() {
     world.write("paper.tex", document(1..3).replacen('\n', &fonts, 1).as_bytes());
     assert_eq!(Session::new(world, "&small paper").typeset().pages, 2);
 }
+
+/// LaTeX sets this parameter where it splits a page to see its marks.
+#[test]
+fn infinite_shrinkage_can_be_forgiven() {
+    for (parameter, history) in [(0, 2), (1, 0)] {
+        let world = world();
+        let split = format!(
+            r"\ignoreprimitiveerror={parameter} \setbox1=\vbox{{\hrule\vskip 0pt minus 1fil\hrule}}\setbox2=\vsplit1 to 9pt "
+        );
+        world.write("paper.tex", document(1..3).replacen('\n', &split, 1).as_bytes());
+        assert_eq!(Session::new(world, "&small paper").typeset().history, history);
+    }
+}
