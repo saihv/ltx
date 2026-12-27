@@ -33,7 +33,7 @@ pub fn measure(file: &[u8], page: i32, resolution: i32) -> Result<Measured, Stri
     Err("it is not a PDF, PNG or JPEG image".into())
 }
 
-fn is_pdf(file: &[u8]) -> bool {
+pub fn is_pdf(file: &[u8]) -> bool {
     file[..file.len().min(1024)].windows(5).any(|w| w == b"%PDF-")
 }
 

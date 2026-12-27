@@ -5,6 +5,7 @@
 
 use crate::fonts::{fix, Face, Fonts, Shapes};
 use crate::host::NULL_FLAG;
+use crate::image::is_pdf;
 use crate::pdf::{Page, Pdf, Where};
 use crate::primitives::{Node, DVI_NODE};
 use std::collections::{BTreeSet, HashMap};
@@ -464,13 +465,23 @@ impl Painter<'_> {
                 self.done.objects.insert(a);
                 let (x, y) = (self.x(self.h) - self.origin.0, self.y(self.v + i64::from(deep)) - self.origin.1);
                 self.out("q ");
-                if kind == Node::RefXform {
-                    self.out("1 0 0 1 ");
-                } else {
-                    number(&mut self.done.out, milli(i64::from(wide)));
-                    self.out(" 0 0 ");
-                    number(&mut self.done.out, milli(i64::from(high) + i64::from(deep)));
-                    self.out(" ");
+                match self.with.pdf.images.get(&a) {
+                    None => self.out("1 0 0 1 "),
+                    // A page is as large as it was. Shrunk to a square of one by one, as
+                    // pictures are, it would lose its soft masks in Apple's PDF reader.
+                    Some(image) if is_pdf(&image.file) => {
+                        let [x0, y0, x1, y1] = image.bounds.map(f64::from);
+                        let across = f64::from(wide) / (x1 - x0).max(1.0);
+                        let up = (f64::from(high) + f64::from(deep)) / (y1 - y0).max(1.0);
+                        let [across, up] = [across, up].map(|x| (x * 1e6).round() / 1e6);
+                        self.out(&format!("{across} 0 0 {up} "));
+                    }
+                    Some(_) => {
+                        number(&mut self.done.out, milli(i64::from(wide)));
+                        self.out(" 0 0 ");
+                        number(&mut self.done.out, milli(i64::from(high) + i64::from(deep)));
+                        self.out(" ");
+                    }
                 }
                 self.numbers(&[x, y], "cm");
                 self.out(&format!("/X{a} Do Q\n"));

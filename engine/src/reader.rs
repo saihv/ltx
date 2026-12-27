@@ -473,7 +473,7 @@ impl<'a> Reader<'a> {
         None
     }
 
-    /// A page as a form that fills a square of one by one, and all it needs. The form is
+    /// A page as a form with its corner at the origin, and all it needs. The form is
     /// first; others are referred to by their place in the list, between two bytes of 2.
     pub fn form(&self, found: &PageFound, attr: &str) -> Result<Vec<Body>, String> {
         let streams = match found.page.get("Contents").map(|c| (c, self.follow(c))) {
@@ -507,16 +507,16 @@ impl<'a> Reader<'a> {
         }
 
         let [x0, y0, x1, y1] = found.bounds;
-        let (w, h) = ((x1 - x0).max(1e-6), (y1 - y0).max(1e-6));
-        let m = match found.rotate {
-            90 => [0.0, -1.0 / w, 1.0 / h, 0.0, -y0 / h, x1 / w],
-            180 => [-1.0 / w, 0.0, 0.0, -1.0 / h, x1 / w, y1 / h],
-            270 => [0.0, 1.0 / w, -1.0 / h, 0.0, y1 / h, -x0 / w],
-            _ => [1.0 / w, 0.0, 0.0, 1.0 / h, -x0 / w, -y0 / h],
+        let (turn, x, y) = match found.rotate {
+            90 => ("0 -1 1 0", 0.0 - y0, x1),
+            180 => ("-1 0 0 -1", x1, y1),
+            270 => ("0 1 -1 0", y1, 0.0 - x0),
+            _ => ("1 0 0 1", 0.0 - x0, 0.0 - y0),
         };
+        let group = found.page.get("Group");
+        let attr = if group.is_some() { without_group(attr) } else { attr.into() };
         let mut dict = format!(
-            "/Type /XObject /Subtype /Form /FormType 1 /BBox [{x0} {y0} {x1} {y1}] /Matrix [{:.9} {:.9} {:.9} {:.9} {:.9} {:.9}] {attr} ",
-            m[0], m[1], m[2], m[3], m[4], m[5]
+            "/Type /XObject /Subtype /Form /FormType 1 /BBox [{x0} {y0} {x1} {y1}] /Matrix [{turn} {x} {y}] {attr} "
         )
         .into_bytes();
         dict.extend(filter);
@@ -535,7 +535,7 @@ impl<'a> Reader<'a> {
             };
             dict.extend(b"/Resources ");
             write_value(&found.resources, &mut dict, &mut give);
-            if let Some(group) = found.page.get("Group") {
+            if let Some(group) = group {
                 dict.extend(b" /Group ");
                 write_value(group, &mut dict, &mut give);
             }
@@ -580,8 +580,30 @@ impl<'a> Reader<'a> {
     }
 }
 
+/// What the document says of an image, but for the group: LaTeX always asks for one, and
+/// the page has its own.
+fn without_group(attr: &str) -> String {
+    let Some((before, group)) = attr.split_once("/Group") else { return attr.into() };
+    let mut rest = Lexer { text: group.as_bytes(), at: 0 };
+    let end = rest.value(0).map_or(0, |_| rest.at);
+    format!("{before}{}", String::from_utf8_lossy(&group.as_bytes()[end..]))
+}
+
 fn write_value(value: &Value, out: &mut Vec<u8>, give: &mut dyn FnMut(i32) -> usize) {
     match value {
+        // A string may hold a byte of 2, which here marks where a number goes.
+        Value::Raw(text) if text.contains(&2) => {
+            let mut quoted = false;
+            for &b in text {
+                if b == 2 {
+                    out.truncate(out.len() - usize::from(quoted));
+                    out.extend(b"\\002");
+                } else {
+                    out.push(b);
+                }
+                quoted = b == b'\\' && !quoted;
+            }
+        }
         Value::Raw(text) => out.extend(text),
         Value::Name(name) => {
             out.push(b'/');
@@ -648,11 +670,17 @@ fn unpredict(data: &[u8], row: usize, part: usize) -> Vec<u8> {
 }
 
 #[test]
+fn a_page_keeps_its_own_group() {
+    assert_eq!(without_group("/A 1 /Group<</S/Transparency/K false>> /B 2"), "/A 1  /B 2");
+    assert_eq!(without_group("/A 1"), "/A 1");
+}
+
+#[test]
 fn values_come_back_as_they_were() {
-    let text = b"<</A [1 0 R -2.5 (a\\)b(c)) <0F>]/B/C#20d/D <</E true>>>>";
+    let text = b"<</A [1 0 R -2.5 (a\\)b(c)) <0F>]/B/C#20d/D <</E true>>/F (\x02\\\x02\\\\\x02)>>";
     let value = Lexer { text, at: 0 }.value(0).unwrap();
     assert_eq!(value.get("D").and_then(|d| d.get("E")), Some(&Value::Raw(b"true".to_vec())));
     let mut out = Vec::new();
     write_value(&value, &mut out, &mut |n| n as usize + 6);
-    assert_eq!(out, b"<</A [\x027\x02 0 R -2.5 (a\\)b(c)) <0F>]/B /C#20d/D <</E true>>>>");
+    assert_eq!(out, b"<</A [\x027\x02 0 R -2.5 (a\\)b(c)) <0F>]/B /C#20d/D <</E true>>/F (\\002\\002\\\\\\002)>>");
 }

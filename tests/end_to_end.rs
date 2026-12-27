@@ -181,6 +181,37 @@ fn coloured_pages_stay_on_the_paper() {
     assert!(tops[1..].iter().all(|top| *top == tops[1]), "{tops:?}");
 }
 
+/// Figures are pages of other PDFs, and stay as they were.
+#[test]
+fn a_figure_loses_nothing() {
+    let figure = "%PDF-1.5
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R /Group << /S /Transparency /I true >>
+/Resources << /ColorSpace << /C [/Indexed /DeviceRGB 1 (\x02ab\x02cd)] >> >> >> endobj
+4 0 obj << /Length 28 >> stream
+/C cs 1 sc 0 0 200 100 re f
+endstream endobj
+trailer << /Root 1 0 R >>
+";
+    let main = "\\documentclass{article}
+\\usepackage{graphicx}
+\\pdfcompresslevel=0
+\\begin{document}
+\\includegraphics[width=50bp]{figure}
+\\end{document}
+";
+    let dir = project(&[("main.tex", main), ("figure.pdf", figure)]);
+    let report = build(dir.path());
+    assert_eq!(codes(&report), [""; 0], "{report}");
+    let pdf = fs::read(dir.path().join("main.pdf")).unwrap();
+    let pdf = String::from_utf8_lossy(&pdf);
+    let form = pdf.split("/Subtype /Form").nth(1).unwrap().split("stream").next().unwrap();
+    assert!(form.contains("/Matrix [1 0 0 1 0 0]") && form.contains("(\\002ab\\002cd)"), "{form}");
+    assert_eq!(form.matches("/Group").count(), 1, "{form}");
+    assert!(pdf.contains("q 1 0 0 1 0 0 cm\n/X"), "Apple's reader loses soft masks in a form of one by one");
+}
+
 /// LaTeX believes it may run some programs. It may not.
 #[test]
 fn documents_cannot_run_programs() {
