@@ -8,7 +8,7 @@ program as Knuth published it, applies `knuth/ltx.ch`, and writes `src/tex.rs`.
 `src/host.rs` adds what his source leaves to each machine: memory words, files, the
 terminal. All state is in one struct, so a running TeX can be copied and resumed.
 
-    python3 knuth/translate.py src/tex.rs knuth/tex.web knuth/ltx.ch
+    python3 knuth/translate.py src/tex.rs knuth/tex.web knuth/etex.ch knuth/ltx.ch
     cargo test                      # his torture test
     cargo test --features single    # the same, to the last digit
 

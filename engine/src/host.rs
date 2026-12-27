@@ -1,12 +1,18 @@
 //! What Knuth's source leaves to the machine: words of memory, files, the terminal.
 
 use crate::tex::*;
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::io::{BufRead, Write};
 use std::path::PathBuf;
 use std::sync::Arc;
 
 // --- Memory
+
+// Macros of tex.web that the translator spells out where they are used.
+pub(crate) const NULL_FLAG: i32 = -0o10000000000;
+pub(crate) const CS_TOKEN_FLAG: i32 = 0o7777;
+pub(crate) const INFINITY: i32 = 0o17777777777;
+pub(crate) const BOX_VAL: i32 = 4;
 
 /// One word of TeX's memory: a number, a ratio, two halves or four quarters.
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
@@ -81,6 +87,14 @@ pub fn round(x: f64) -> i32 {
     x.round() as i32
 }
 
+/// `x * n / d`, rounded to the nearest, halves away from zero.
+#[inline]
+pub(crate) fn scale(x: i32, n: i32, d: i32) -> i32 {
+    let product = i64::from(x) * i64::from(n);
+    let half = i64::from(d) / 2;
+    ((product + if product < 0 { -half } else { half }) / i64::from(d)) as i32
+}
+
 /// How big everything is. Fixed when TeX was compiled, once; chosen at the start now.
 #[derive(Clone, Debug)]
 pub struct Sizes {
@@ -105,9 +119,31 @@ pub struct Sizes {
     pub trie_size: i32,
     pub trie_op_size: i32,
     pub dvi_buf_size: i32,
+    pub expand_depth: i32,
 }
 
 impl Sizes {
+    /// Room for anything on arXiv.
+    pub fn latex() -> Self {
+        Sizes {
+            mem_top: 12_000_000,
+            mem_max: 12_000_000,
+            stack_size: 10_000,
+            max_in_open: 127,
+            font_max: 9000,
+            font_mem_size: 8_000_000,
+            param_size: 20_000,
+            nest_size: 1000,
+            max_strings: 500_000,
+            pool_size: 12_000_000,
+            save_size: 200_000,
+            trie_size: 1_100_000,
+            trie_op_size: 35111,
+            dvi_buf_size: 65536,
+            ..Self::standard()
+        }
+    }
+
     /// Knuth's defaults, with room for a long document.
     pub fn standard() -> Self {
         Sizes {
@@ -149,15 +185,83 @@ impl Sizes {
             trie_size: 8000,
             trie_op_size: 500,
             dvi_buf_size: 800,
+            expand_depth: 10000,
         }
     }
 }
 
 // --- Files
 
+/// What a file is wanted for, as places to look differ.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum Kind {
+    /// Anything that LaTeX reads or includes.
+    Tex,
+    /// Font metrics, `.tfm`.
+    Metrics,
+    /// A format, `.fmt`.
+    Format,
+    /// What the PDF needs: maps, encodings, outlines, virtual fonts.
+    Font,
+}
+
+/// A file found, under the name it turned out to have.
+#[derive(Clone)]
+pub struct File {
+    pub name: String,
+    pub bytes: Arc<[u8]>,
+}
+
+/// A moment, as a clock on the wall shows it.
+#[derive(Clone, Copy, Debug)]
+pub struct Now {
+    pub year: i32,
+    pub month: i32,
+    pub day: i32,
+    pub hour: i32,
+    pub minute: i32,
+    pub second: i32,
+    /// Minutes ahead of UTC.
+    pub zone: i32,
+}
+
+impl Now {
+    /// From seconds since 1970, in UTC.
+    pub fn from_unix(seconds: i64) -> Now {
+        let (days, rest) = (seconds.div_euclid(86400), seconds.rem_euclid(86400) as i32);
+        // Days to a date, with years that begin in March (Howard Hinnant's method).
+        let z = days + 719468;
+        let era = z.div_euclid(146097);
+        let doe = z.rem_euclid(146097);
+        let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+        let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+        let mp = (5 * doy + 2) / 153;
+        let month = if mp < 10 { mp + 3 } else { mp - 9 } as i32;
+        let year = (yoe + era * 400) as i32 + i32::from(month <= 2);
+        let day = (doy - (153 * mp + 2) / 5 + 1) as i32;
+        Now { year, month, day, hour: rest / 3600, minute: rest / 60 % 60, second: rest % 60, zone: 0 }
+    }
+
+    /// As a PDF writes it.
+    pub fn pdf(&self) -> String {
+        let zone = match self.zone {
+            0 => "Z".to_string(),
+            z => format!("{}{:02}'{:02}'", if z < 0 { '-' } else { '+' }, z.abs() / 60, z.abs() % 60),
+        };
+        format!("D:{:04}{:02}{:02}{:02}{:02}{:02}{zone}", self.year, self.month, self.day, self.hour, self.minute, self.second)
+    }
+}
+
 /// Where files come from and go to.
 pub trait World: Send + Sync {
-    fn read(&self, name: &str) -> Option<Arc<[u8]>>;
+    fn read(&self, name: &str, kind: Kind) -> Option<File>;
+    fn modified(&self, _name: &str) -> Option<Now> {
+        None
+    }
+    fn now(&self) -> Now {
+        let seconds = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+        Now::from_unix(seconds as i64)
+    }
     fn write(&self, name: &str, bytes: &[u8]) -> bool;
     /// A line from the person at the terminal, without its end.
     fn ask(&self) -> Option<Vec<u8>>;
@@ -168,8 +272,8 @@ pub trait World: Send + Sync {
 pub struct Folder(pub PathBuf);
 
 impl World for Folder {
-    fn read(&self, name: &str) -> Option<Arc<[u8]>> {
-        std::fs::read(self.0.join(name)).ok().map(Arc::from)
+    fn read(&self, name: &str, _: Kind) -> Option<File> {
+        std::fs::read(self.0.join(name)).ok().map(|bytes| File { name: name.into(), bytes: bytes.into() })
     }
 
     fn write(&self, name: &str, bytes: &[u8]) -> bool {
@@ -278,6 +382,13 @@ pub struct Host {
     readers: HashMap<Stream, Reader>,
     writers: HashMap<Stream, (String, Vec<u8>)>,
     said: Vec<u8>,
+    /// Lines to be read as if typed, before anyone is asked.
+    pub typed: VecDeque<Vec<u8>>,
+    /// With a PDF to make, pages stay here instead of going to a file.
+    pub paged: bool,
+    page: Vec<u8>,
+    /// The name of the last file found.
+    pub(crate) found: String,
     pub tfm_file: Reader,
     pub fmt_file: Words,
 }
@@ -289,9 +400,42 @@ impl Host {
             readers: HashMap::new(),
             writers: HashMap::new(),
             said: Vec::new(),
+            typed: VecDeque::new(),
+            paged: false,
+            page: Vec::new(),
+            found: String::new(),
             tfm_file: Reader::default(),
             fmt_file: Words::default(),
         }
+    }
+
+    /// The bytes of a file that a document names, tried as it is and then as TeX.
+    pub(crate) fn bytes_of(&self, name: &str) -> Option<Arc<[u8]>> {
+        self.world.read(name, Kind::Tex).or_else(|| self.world.read(&format!("{name}.tex"), Kind::Tex)).map(|f| f.bytes)
+    }
+
+    pub(crate) fn font_file(&self, name: &str) -> Option<Arc<[u8]>> {
+        self.world.read(name, Kind::Font).map(|f| f.bytes)
+    }
+
+    pub(crate) fn save(&self, name: &str, bytes: &[u8]) -> bool {
+        self.world.write(name, bytes)
+    }
+
+    pub(crate) fn now(&self) -> Now {
+        self.world.now()
+    }
+
+    pub(crate) fn date(&self, name: Option<&str>) -> String {
+        name.map_or_else(|| Some(self.now()), |n| self.world.modified(n)).map_or(String::new(), |t| t.pdf())
+    }
+
+    pub(crate) fn modified(&self, name: &str) -> String {
+        self.date(Some(name))
+    }
+
+    pub(crate) fn take_page(&mut self) -> Vec<u8> {
+        std::mem::take(&mut self.page)
     }
 
     fn flush(&mut self) {
@@ -305,6 +449,14 @@ impl Host {
 struct Left;
 
 impl Tex {
+    /// A TeX with the primitives that LaTeX needs, and pages that become a PDF.
+    pub fn latex(world: Arc<dyn World>) -> Self {
+        let mut tex = Tex::new(Host::new(world), Sizes::latex());
+        tex.ltx_on = true;
+        tex.host.paged = true;
+        tex
+    }
+
     /// Run to the end, however it ends, and say how it went: 0 is spotless, 3 is fatal.
     pub fn go(&mut self) -> i32 {
         let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.run()));
@@ -331,26 +483,35 @@ impl Tex {
         String::from_utf8_lossy(&bytes).trim_end_matches([' ', '\0']).to_string()
     }
 
-    fn open_in(&mut self) -> Option<Reader> {
+    fn open_in(&mut self, kind: Kind) -> Option<Reader> {
         // TeX names its system areas like this. Where they are is the world's business.
         let name = self.name();
-        let name =
-            ["TeXinputs:", "TeXfonts:", "TeXformats:"].iter().find_map(|area| name.strip_prefix(area)).unwrap_or(&name);
-        self.host.world.read(name).map(|bytes| Reader { bytes, at: 0 })
+        let name = ["TeXinputs:", "TeXfonts:", "TeXformats:"].iter().find_map(|area| name.strip_prefix(area)).unwrap_or(&name);
+        let read = |name: &str| self.host.world.read(name, kind);
+        let file = if self.ltx_on && kind == Kind::Tex {
+            // `\input name` means name.tex if there is one, and else the name itself.
+            let plain = name.strip_suffix(".tex");
+            let full = if plain.is_some() { name.to_string() } else { format!("{name}.tex") };
+            read(&full).or_else(|| read(plain.unwrap_or(name)))
+        } else {
+            read(name)
+        }?;
+        self.host.found = file.name;
+        Some(Reader { bytes: file.bytes, at: 0 })
     }
 
     pub(crate) fn a_open_in(&mut self, stream: Stream) -> bool {
-        let file = self.open_in();
+        let file = self.open_in(Kind::Tex);
         file.map(|f| self.host.readers.insert(stream, f)).is_some()
     }
 
     pub(crate) fn b_open_in(&mut self, _: Stream) -> bool {
-        let file = self.open_in();
+        let file = self.open_in(Kind::Metrics);
         file.map(|f| self.host.tfm_file = f).is_some()
     }
 
     pub(crate) fn w_open_in(&mut self, _: Stream) -> bool {
-        let Some(file) = self.open_in() else { return false };
+        let Some(file) = self.open_in(Kind::Format) else { return false };
         self.host.fmt_file = Words { file, ..Words::default() };
         self.host.fmt_file.get(); // Pascal's reset fills the window
         true
@@ -366,6 +527,9 @@ impl Tex {
     }
 
     pub(crate) fn b_open_out(&mut self, stream: Stream) -> bool {
+        if self.host.paged {
+            return true;
+        }
         self.a_open_out(stream)
     }
 
@@ -401,7 +565,7 @@ impl Tex {
         let asked;
         let line = if stream == Stream::TermIn {
             self.host.flush();
-            asked = self.host.world.ask();
+            asked = self.host.typed.pop_front().or_else(|| self.host.world.ask());
             asked.as_deref()
         } else {
             self.host.readers.get_mut(&stream).and_then(Reader::line)
@@ -442,7 +606,9 @@ impl Tex {
     }
 
     pub(crate) fn write_dvi(&mut self, a: i32, b: i32) {
-        if let Some((_, bytes)) = self.host.writers.get_mut(&Stream::DviFile) {
+        if self.host.paged {
+            self.host.page.extend(self.dvi_buf[a as usize..=b as usize].iter().map(|&b| b as u8));
+        } else if let Some((_, bytes)) = self.host.writers.get_mut(&Stream::DviFile) {
             bytes.extend(self.dvi_buf[a as usize..=b as usize].iter().map(|&b| b as u8));
         }
     }

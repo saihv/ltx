@@ -21,7 +21,7 @@ jobs:
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
       # The engine: it is what the translator makes of Knuth's source, and it passes his test.
-      - run: python3 knuth/translate.py src/tex.rs knuth/tex.web knuth/ltx.ch && git diff --exit-code src/tex.rs
+      - run: python3 knuth/translate.py src/tex.rs knuth/tex.web knuth/etex.ch knuth/ltx.ch && git diff --exit-code src/tex.rs
         if: runner.os == 'Linux'
         working-directory: engine
       - run: cargo test && cargo test --features single

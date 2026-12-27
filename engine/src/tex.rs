@@ -4,12 +4,15 @@
 #![allow(unreachable_code, dead_code, clippy::all)]
 use crate::host::*;
 
+pub const ETEX_VERSION: i32 = 2;
+pub const TEXXET_CODE: i32 = 0;
+pub const ETEX_STATES: i32 = 1;
 pub const START_OF_TEX: i32 = 1;
 pub const END_OF_TEX: i32 = 9998;
 pub const FINAL_END: i32 = 9999;
 pub const FONT_BASE: i32 = 0;
-pub const HASH_SIZE: i32 = 2100;
-pub const HASH_PRIME: i32 = 1777;
+pub const HASH_SIZE: i32 = 262144;
+pub const HASH_PRIME: i32 = 222823;
 pub const HYPH_SIZE: i32 = 307;
 pub const EXIT: i32 = 10;
 pub const RESTART: i32 = 20;
@@ -26,6 +29,10 @@ pub const FOUND: i32 = 40;
 pub const FOUND1: i32 = 41;
 pub const FOUND2: i32 = 42;
 pub const NOT_FOUND: i32 = 45;
+pub const NOT_FOUND1: i32 = 46;
+pub const NOT_FOUND2: i32 = 47;
+pub const NOT_FOUND3: i32 = 48;
+pub const NOT_FOUND4: i32 = 49;
 pub const COMMON_ENDING: i32 = 50;
 pub const EMPTY: i32 = 0;
 pub const FIRST_TEXT_CHAR: i32 = 0;
@@ -75,6 +82,15 @@ pub const WHATSIT_NODE: i32 = 8;
 pub const MATH_NODE: i32 = 9;
 pub const BEFORE: i32 = 0;
 pub const AFTER: i32 = 1;
+pub const M_CODE: i32 = 2;
+pub const BEGIN_M_CODE: i32 = M_CODE + BEFORE;
+pub const END_M_CODE: i32 = M_CODE + AFTER;
+pub const L_CODE: i32 = 4;
+pub const BEGIN_L_CODE: i32 = L_CODE + BEGIN_M_CODE;
+pub const END_L_CODE: i32 = L_CODE + END_M_CODE;
+pub const R_CODE: i32 = L_CODE + L_CODE;
+pub const BEGIN_R_CODE: i32 = R_CODE + BEGIN_M_CODE;
+pub const END_R_CODE: i32 = R_CODE + END_M_CODE;
 pub const GLUE_NODE: i32 = 10;
 pub const COND_MATH_GLUE: i32 = 98;
 pub const MU_GLUE: i32 = 99;
@@ -88,6 +104,8 @@ pub const FILLL: i32 = 3;
 pub const KERN_NODE: i32 = 11;
 pub const EXPLICIT: i32 = 1;
 pub const ACC_KERN: i32 = 2;
+pub const LEFT_MARGIN: i32 = 3;
+pub const RIGHT_MARGIN: i32 = 4;
 pub const PENALTY_NODE: i32 = 12;
 pub const INF_PENALTY: i32 = INF_BAD;
 pub const EJECT_PENALTY: i32 = -INF_PENALTY;
@@ -283,8 +301,20 @@ pub const EVERY_VBOX_LOC: i32 = LOCAL_BASE + 6;
 pub const EVERY_JOB_LOC: i32 = LOCAL_BASE + 7;
 pub const EVERY_CR_LOC: i32 = LOCAL_BASE + 8;
 pub const ERR_HELP_LOC: i32 = LOCAL_BASE + 9;
-pub const TOKS_BASE: i32 = LOCAL_BASE + 10;
-pub const BOX_BASE: i32 = TOKS_BASE + 256;
+pub const TEX_TOKS: i32 = LOCAL_BASE + 10;
+pub const ETEX_TOKS_BASE: i32 = TEX_TOKS;
+pub const EVERY_EOF_LOC: i32 = ETEX_TOKS_BASE;
+pub const LTX_BASE: i32 = 100;
+pub const LTX_TOKS_BASE: i32 = ETEX_TOKS_BASE + 1;
+pub const ETEX_TOKS: i32 = LTX_TOKS_BASE + 4;
+pub const TOKS_BASE: i32 = ETEX_TOKS;
+pub const ETEX_PEN_BASE: i32 = TOKS_BASE + 256;
+pub const INTER_LINE_PENALTIES_LOC: i32 = ETEX_PEN_BASE;
+pub const CLUB_PENALTIES_LOC: i32 = ETEX_PEN_BASE + 1;
+pub const WIDOW_PENALTIES_LOC: i32 = ETEX_PEN_BASE + 2;
+pub const DISPLAY_WIDOW_PENALTIES_LOC: i32 = ETEX_PEN_BASE + 3;
+pub const ETEX_PENS: i32 = ETEX_PEN_BASE + 4;
+pub const BOX_BASE: i32 = ETEX_PENS;
 pub const CUR_FONT_LOC: i32 = BOX_BASE + 256;
 pub const MATH_FONT_BASE: i32 = CUR_FONT_LOC + 1;
 pub const CAT_CODE_BASE: i32 = MATH_FONT_BASE + 48;
@@ -348,7 +378,21 @@ pub const LEFT_HYPHEN_MIN_CODE: i32 = 51;
 pub const RIGHT_HYPHEN_MIN_CODE: i32 = 52;
 pub const HOLDING_INSERTS_CODE: i32 = 53;
 pub const ERROR_CONTEXT_LINES_CODE: i32 = 54;
-pub const INT_PARS: i32 = 55;
+pub const TEX_INT_PARS: i32 = 55;
+pub const ETEX_INT_BASE: i32 = TEX_INT_PARS;
+pub const TRACING_ASSIGNS_CODE: i32 = ETEX_INT_BASE;
+pub const TRACING_GROUPS_CODE: i32 = ETEX_INT_BASE + 1;
+pub const TRACING_IFS_CODE: i32 = ETEX_INT_BASE + 2;
+pub const TRACING_SCAN_TOKENS_CODE: i32 = ETEX_INT_BASE + 3;
+pub const TRACING_NESTING_CODE: i32 = ETEX_INT_BASE + 4;
+pub const PRE_DISPLAY_DIRECTION_CODE: i32 = ETEX_INT_BASE + 5;
+pub const LAST_LINE_FIT_CODE: i32 = ETEX_INT_BASE + 6;
+pub const SAVING_VDISCARDS_CODE: i32 = ETEX_INT_BASE + 7;
+pub const SAVING_HYPH_CODES_CODE: i32 = ETEX_INT_BASE + 8;
+pub const ETEX_STATE_CODE: i32 = ETEX_INT_BASE + 9;
+pub const ETEX_INT_PARS: i32 = ETEX_STATE_CODE + ETEX_STATES;
+pub const LTX_INT_PARS: i32 = ETEX_INT_PARS;
+pub const INT_PARS: i32 = LTX_INT_PARS + 48;
 pub const COUNT_BASE: i32 = INT_BASE + INT_PARS;
 pub const DEL_CODE_BASE: i32 = COUNT_BASE + 256;
 pub const DIMEN_BASE: i32 = DEL_CODE_BASE + 256;
@@ -373,13 +417,15 @@ pub const HANG_INDENT_CODE: i32 = 17;
 pub const H_OFFSET_CODE: i32 = 18;
 pub const V_OFFSET_CODE: i32 = 19;
 pub const EMERGENCY_STRETCH_CODE: i32 = 20;
-pub const DIMEN_PARS: i32 = 21;
+pub const LTX_DIMEN_PARS: i32 = 21;
+pub const DIMEN_PARS: i32 = LTX_DIMEN_PARS + 16;
 pub const SCALED_BASE: i32 = DIMEN_BASE + DIMEN_PARS;
 pub const EQTB_SIZE: i32 = SCALED_BASE + 255;
 pub const RESTORE_OLD_VALUE: i32 = 0;
 pub const RESTORE_ZERO: i32 = 1;
 pub const INSERT_TOKEN: i32 = 2;
 pub const LEVEL_BOUNDARY: i32 = 3;
+pub const RESTORE_SA: i32 = 4;
 pub const BOTTOM_LEVEL: i32 = 0;
 pub const SIMPLE_GROUP: i32 = 1;
 pub const HBOX_GROUP: i32 = 2;
@@ -410,6 +456,7 @@ pub const LETTER_TOKEN: i32 = 2816;
 pub const OTHER_TOKEN: i32 = 3072;
 pub const MATCH_TOKEN: i32 = 3328;
 pub const END_MATCH_TOKEN: i32 = 3584;
+pub const PROTECTED_TOKEN: i32 = 3585;
 pub const MID_LINE: i32 = 1;
 pub const SKIP_BLANKS: i32 = 2 + MAX_CHAR_CODE;
 pub const NEW_LINE: i32 = (3 + MAX_CHAR_CODE) + MAX_CHAR_CODE;
@@ -434,7 +481,9 @@ pub const EVERY_VBOX_TEXT: i32 = 11;
 pub const EVERY_JOB_TEXT: i32 = 12;
 pub const EVERY_CR_TEXT: i32 = 13;
 pub const MARK_TEXT: i32 = 14;
-pub const WRITE_TEXT: i32 = 15;
+pub const ETEX_TEXT_OFFSET: i32 = OUTPUT_ROUTINE_LOC - OUTPUT_TEXT;
+pub const EVERY_EOF_TEXT: i32 = EVERY_EOF_LOC - ETEX_TEXT_OFFSET;
+pub const WRITE_TEXT: i32 = TOKS_BASE - ETEX_TEXT_OFFSET;
 pub const SWITCH: i32 = 25;
 pub const START_CS: i32 = 26;
 pub const NO_EXPAND_FLAG: i32 = 257;
@@ -449,8 +498,14 @@ pub const GLUE_VAL: i32 = 2;
 pub const MU_VAL: i32 = 3;
 pub const IDENT_VAL: i32 = 4;
 pub const TOK_VAL: i32 = 5;
-pub const INPUT_LINE_NO_CODE: i32 = GLUE_VAL + 1;
-pub const BADNESS_CODE: i32 = GLUE_VAL + 2;
+pub const LAST_NODE_TYPE_CODE: i32 = GLUE_VAL + 1;
+pub const INPUT_LINE_NO_CODE: i32 = GLUE_VAL + 2;
+pub const BADNESS_CODE: i32 = INPUT_LINE_NO_CODE + 1;
+pub const ETEX_INT: i32 = BADNESS_CODE + 1;
+pub const ETEX_DIM: i32 = ETEX_INT + 8;
+pub const ETEX_GLUE: i32 = ETEX_DIM + 9;
+pub const ETEX_MU: i32 = ETEX_GLUE + 1;
+pub const ETEX_EXPR: i32 = ETEX_MU + 1;
 pub const OCTAL_TOKEN: i32 = OTHER_TOKEN + 39;
 pub const HEX_TOKEN: i32 = OTHER_TOKEN + 34;
 pub const ALPHA_TOKEN: i32 = OTHER_TOKEN + 96;
@@ -467,9 +522,13 @@ pub const ROMAN_NUMERAL_CODE: i32 = 1;
 pub const STRING_CODE: i32 = 2;
 pub const MEANING_CODE: i32 = 3;
 pub const FONT_NAME_CODE: i32 = 4;
-pub const JOB_NAME_CODE: i32 = 5;
+pub const ETEX_CONVERT_BASE: i32 = 5;
+pub const ETEX_REVISION_CODE: i32 = ETEX_CONVERT_BASE;
+pub const ETEX_CONVERT_CODES: i32 = ETEX_CONVERT_BASE + 1;
+pub const JOB_NAME_CODE: i32 = ETEX_CONVERT_CODES;
 pub const CLOSED: i32 = 2;
 pub const JUST_OPEN: i32 = 1;
+pub const UNLESS_CODE: i32 = 32;
 pub const IF_CHAR_CODE: i32 = 0;
 pub const IF_CAT_CODE: i32 = 1;
 pub const IF_INT_CODE: i32 = 2;
@@ -495,7 +554,7 @@ pub const OR_CODE: i32 = 4;
 pub const FORMAT_DEFAULT_LENGTH: i32 = 20;
 pub const FORMAT_AREA_LENGTH: i32 = 11;
 pub const FORMAT_EXT_LENGTH: i32 = 4;
-pub const FORMAT_EXTENSION: i32 = 786;
+pub const FORMAT_EXTENSION: i32 = 797;
 pub const NO_TAG: i32 = 0;
 pub const LIG_TAG: i32 = 1;
 pub const LIST_TAG: i32 = 2;
@@ -547,6 +606,10 @@ pub const D_FIXED: i32 = 6;
 pub const NONE_SEEN: i32 = 0;
 pub const Y_SEEN: i32 = 6;
 pub const Z_SEEN: i32 = 12;
+pub const REVERSED: i32 = 1;
+pub const DLIST: i32 = 2;
+pub const LEFT_TO_RIGHT: i32 = 0;
+pub const RIGHT_TO_LEFT: i32 = 1;
 pub const MOVE_PAST: i32 = 13;
 pub const FIN_RULE: i32 = 14;
 pub const NEXT_P: i32 = 15;
@@ -595,7 +658,7 @@ pub const DONE_WITH_NOAD: i32 = 80;
 pub const DONE_WITH_NODE: i32 = 81;
 pub const CHECK_DIMENSIONS: i32 = 82;
 pub const DELETE_Q: i32 = 83;
-pub const MATH_SPACING: i32 = 892;
+pub const MATH_SPACING: i32 = 904;
 pub const ALIGN_STACK_NODE_SIZE: i32 = 5;
 pub const SPAN_CODE: i32 = 256;
 pub const CR_CODE: i32 = 257;
@@ -605,11 +668,11 @@ pub const TIGHT_FIT: i32 = 3;
 pub const LOOSE_FIT: i32 = 1;
 pub const VERY_LOOSE_FIT: i32 = 0;
 pub const DECENT_FIT: i32 = 2;
-pub const ACTIVE_NODE_SIZE: i32 = 3;
+pub const ACTIVE_NODE_SIZE_NORMAL: i32 = 3;
 pub const UNHYPHENATED: i32 = 0;
 pub const HYPHENATED: i32 = 1;
 pub const PASSIVE_NODE_SIZE: i32 = 2;
-pub const DELTA_NODE_SIZE: i32 = 7;
+pub const DELTA_NODE_SIZE: i32 = 9;
 pub const DELTA_NODE: i32 = 2;
 pub const DEACTIVATE: i32 = 60;
 pub const UPDATE_HEIGHTS: i32 = 90;
@@ -657,6 +720,7 @@ pub const BAD_FMT: i32 = 6666;
 pub const BREAKPOINT: i32 = 888;
 pub const WRITE_NODE_SIZE: i32 = 2;
 pub const OPEN_NODE_SIZE: i32 = 3;
+pub const LTX_NODE_SIZE: i32 = 5;
 pub const OPEN_NODE: i32 = 0;
 pub const WRITE_NODE: i32 = 1;
 pub const CLOSE_NODE: i32 = 2;
@@ -664,13 +728,62 @@ pub const SPECIAL_NODE: i32 = 3;
 pub const LANGUAGE_NODE: i32 = 4;
 pub const IMMEDIATE_CODE: i32 = 4;
 pub const SET_LANGUAGE_CODE: i32 = 5;
-pub const FILE_NAME_SIZE: i32 = 40;
+pub const ETEX_STATE_BASE: i32 = INT_BASE + ETEX_STATE_CODE;
+pub const ETEX_VERSION_CODE: i32 = ETEX_INT;
+pub const CURRENT_GROUP_LEVEL_CODE: i32 = ETEX_INT + 1;
+pub const CURRENT_GROUP_TYPE_CODE: i32 = ETEX_INT + 2;
+pub const CURRENT_IF_LEVEL_CODE: i32 = ETEX_INT + 3;
+pub const CURRENT_IF_TYPE_CODE: i32 = ETEX_INT + 4;
+pub const CURRENT_IF_BRANCH_CODE: i32 = ETEX_INT + 5;
+pub const FONT_CHAR_WD_CODE: i32 = ETEX_DIM;
+pub const FONT_CHAR_HT_CODE: i32 = ETEX_DIM + 1;
+pub const FONT_CHAR_DP_CODE: i32 = ETEX_DIM + 2;
+pub const FONT_CHAR_IC_CODE: i32 = ETEX_DIM + 3;
+pub const PAR_SHAPE_LENGTH_CODE: i32 = ETEX_DIM + 4;
+pub const PAR_SHAPE_INDENT_CODE: i32 = ETEX_DIM + 5;
+pub const PAR_SHAPE_DIMEN_CODE: i32 = ETEX_DIM + 6;
+pub const SHOW_GROUPS: i32 = 4;
+pub const SHOW_TOKENS: i32 = 5;
+pub const SHOW_IFS: i32 = 6;
+pub const EDGE_NODE: i32 = STYLE_NODE;
+pub const EDGE_NODE_SIZE: i32 = STYLE_NODE_SIZE;
+pub const SEGMENT_NODE: i32 = STYLE_NODE;
+pub const SEGMENT_NODE_SIZE: i32 = STYLE_NODE_SIZE;
+pub const IF_DEF_CODE: i32 = 17;
+pub const IF_CS_CODE: i32 = 18;
+pub const IF_FONT_CHAR_CODE: i32 = 19;
+pub const EXPR_NONE: i32 = 0;
+pub const EXPR_ADD: i32 = 1;
+pub const EXPR_SUB: i32 = 2;
+pub const EXPR_MULT: i32 = 3;
+pub const EXPR_DIV: i32 = 4;
+pub const EXPR_SCALE: i32 = 5;
+pub const EXPR_NODE_SIZE: i32 = 4;
+pub const TOO_BIG: i32 = 88;
+pub const GLUE_STRETCH_ORDER_CODE: i32 = ETEX_INT + 6;
+pub const GLUE_SHRINK_ORDER_CODE: i32 = ETEX_INT + 7;
+pub const GLUE_STRETCH_CODE: i32 = ETEX_DIM + 7;
+pub const GLUE_SHRINK_CODE: i32 = ETEX_DIM + 8;
+pub const MU_TO_GLUE_CODE: i32 = ETEX_GLUE;
+pub const GLUE_TO_MU_CODE: i32 = ETEX_MU;
+pub const MARK_VAL: i32 = 6;
+pub const DIMEN_VAL_LIMIT: i32 = 32;
+pub const MU_VAL_LIMIT: i32 = 64;
+pub const BOX_VAL_LIMIT: i32 = 80;
+pub const TOK_VAL_LIMIT: i32 = 96;
+pub const INDEX_NODE_SIZE: i32 = 9;
+pub const POINTER_NODE_SIZE: i32 = 2;
+pub const WORD_NODE_SIZE: i32 = 3;
+pub const MARK_CLASS_NODE_SIZE: i32 = 4;
+pub const ACTIVE_NODE_SIZE_EXTENDED: i32 = 5;
+pub const FILE_NAME_SIZE: i32 = 1000;
 
 #[derive(Clone, Copy, Default)]
 pub struct ListStateRecord {
 pub mode_field: i32,
 pub head_field: i32,
 pub tail_field: i32,
+pub etex_aux_field: i32,
 pub pg_field: i32,
 pub ml_field: i32,
 pub aux_field: Word,
@@ -690,6 +803,8 @@ pub name_field: i32,
 #[derive(Clone)]
 pub struct Tex {
 pub host: Host,
+pub extra: crate::primitives::Extra,
+pub pdf: crate::pdf::Pdf,
 pub size: Sizes,
 pub bad: i32,
 pub xord: Vec<i32>,
@@ -788,6 +903,10 @@ pub cur_mark: Vec<i32>,
 pub long_state: i32,
 pub pstack: Vec<i32>,
 pub cur_val: i32,
+pub expand_depth_count: i32,
+pub ltx_on: bool,
+pub open_links: i32,
+pub in_csname: i32,
 pub cur_val_level: i32,
 pub radix: i32,
 pub cur_order: i32,
@@ -891,6 +1010,11 @@ pub just_box: i32,
 pub passive: i32,
 pub printed_node: i32,
 pub pass_number: i32,
+pub prev_p: i32,
+pub spreading: bool,
+pub protruding: bool,
+pub disc_stretch: i32,
+pub disc_shrink: i32,
 pub active_width: Vec<i32>,
 pub cur_active_width: Vec<i32>,
 pub background: Vec<i32>,
@@ -976,6 +1100,7 @@ pub page_so_far: Vec<i32>,
 pub last_glue: i32,
 pub last_penalty: i32,
 pub last_kern: i32,
+pub last_node_type: i32,
 pub insert_penalties: i32,
 pub output_active: bool,
 pub main_f: i32,
@@ -995,12 +1120,38 @@ pub format_ident: i32,
 pub ready_already: i32,
 pub write_open: Vec<bool>,
 pub write_loc: i32,
+pub etex_mode: i32,
+pub eof_seen: Vec<bool>,
+pub lr_ptr: i32,
+pub lr_problems: i32,
+pub cur_dir: i32,
+pub pseudo_files: i32,
+pub grp_stack: Vec<i32>,
+pub if_stack: Vec<i32>,
+pub max_reg_num: i32,
+pub max_reg_help_line: i32,
+pub sa_root: Vec<i32>,
+pub cur_ptr: i32,
+pub sa_null: Word,
+pub sa_chain: i32,
+pub sa_level: i32,
+pub last_line_fill: i32,
+pub do_last_line_fit: bool,
+pub active_node_size: i32,
+pub fill_width: Vec<i32>,
+pub best_pl_short: Vec<i32>,
+pub best_pl_glue: Vec<i32>,
+pub hyph_start: i32,
+pub hyph_index: i32,
+pub disc_ptr: Vec<i32>,
 }
 
 impl Tex {
 pub fn new(host: Host, size: Sizes) -> Self {
 Self {
 host,
+extra: Default::default(),
+pdf: Default::default(),
 bad: Default::default(),
 xord: zeros::<i32>((255) - (0) + 1),
 xchr: zeros::<u8>((255) - (0) + 1),
@@ -1037,7 +1188,7 @@ ok_to_interrupt: Default::default(),
 arith_error: Default::default(),
 remainder: Default::default(),
 temp_ptr: Default::default(),
-mem: zeros::<Word>((size.mem_max) - (size.mem_min) + 1),
+mem: zeros::<Word>((size.mem_max) - (0) + 1),
 lo_mem_max: Default::default(),
 hi_mem_min: Default::default(),
 var_used: Default::default(),
@@ -1098,6 +1249,10 @@ cur_mark: zeros::<i32>((SPLIT_BOT_MARK_CODE) - (TOP_MARK_CODE) + 1),
 long_state: Default::default(),
 pstack: zeros::<i32>((8) - (0) + 1),
 cur_val: Default::default(),
+expand_depth_count: Default::default(),
+ltx_on: Default::default(),
+open_links: Default::default(),
+in_csname: Default::default(),
 cur_val_level: Default::default(),
 radix: Default::default(),
 cur_order: Default::default(),
@@ -1201,10 +1356,15 @@ just_box: Default::default(),
 passive: Default::default(),
 printed_node: Default::default(),
 pass_number: Default::default(),
-active_width: zeros::<i32>((6) - (1) + 1),
-cur_active_width: zeros::<i32>((6) - (1) + 1),
-background: zeros::<i32>((6) - (1) + 1),
-break_width: zeros::<i32>((6) - (1) + 1),
+prev_p: Default::default(),
+spreading: Default::default(),
+protruding: Default::default(),
+disc_stretch: Default::default(),
+disc_shrink: Default::default(),
+active_width: zeros::<i32>((8) - (1) + 1),
+cur_active_width: zeros::<i32>((8) - (1) + 1),
+background: zeros::<i32>((8) - (1) + 1),
+break_width: zeros::<i32>((8) - (1) + 1),
 no_shrink_error_yet: Default::default(),
 cur_p: Default::default(),
 second_pass: Default::default(),
@@ -1286,6 +1446,7 @@ page_so_far: zeros::<i32>((7) - (0) + 1),
 last_glue: Default::default(),
 last_penalty: Default::default(),
 last_kern: Default::default(),
+last_node_type: Default::default(),
 insert_penalties: Default::default(),
 output_active: Default::default(),
 main_f: Default::default(),
@@ -1305,6 +1466,30 @@ format_ident: Default::default(),
 ready_already: Default::default(),
 write_open: zeros::<bool>((17) - (0) + 1),
 write_loc: Default::default(),
+etex_mode: Default::default(),
+eof_seen: zeros::<bool>((size.max_in_open) - (1) + 1),
+lr_ptr: Default::default(),
+lr_problems: Default::default(),
+cur_dir: Default::default(),
+pseudo_files: Default::default(),
+grp_stack: zeros::<i32>((size.max_in_open) - (0) + 1),
+if_stack: zeros::<i32>((size.max_in_open) - (0) + 1),
+max_reg_num: Default::default(),
+max_reg_help_line: Default::default(),
+sa_root: zeros::<i32>((MARK_VAL) - (INT_VAL) + 1),
+cur_ptr: Default::default(),
+sa_null: Default::default(),
+sa_chain: Default::default(),
+sa_level: Default::default(),
+last_line_fill: Default::default(),
+do_last_line_fit: Default::default(),
+active_node_size: Default::default(),
+fill_width: zeros::<i32>((2) - (0) + 1),
+best_pl_short: zeros::<i32>((TIGHT_FIT) - (VERY_LOOSE_FIT) + 1),
+best_pl_glue: zeros::<i32>((TIGHT_FIT) - (VERY_LOOSE_FIT) + 1),
+hyph_start: Default::default(),
+hyph_index: Default::default(),
+disc_ptr: zeros::<i32>((VSPLIT_CODE) - (COPY_CODE) + 1),
 size,
 }
 }
@@ -1409,10 +1594,10 @@ self.xchr[124] = 124;
 self.xchr[125] = 125;
 self.xchr[126] = 126;
 for t96 in 0..=31 { i = t96;
-self.xchr[i as usize] = 32;
+self.xchr[i as usize] = (i) as u8;
 }
 for t98 in 127..=255 { i = t98;
-self.xchr[i as usize] = 32;
+self.xchr[i as usize] = (i) as u8;
 }
 for t100 in FIRST_TEXT_CHAR..=LAST_TEXT_CHAR { i = t100;
 self.xord[usize::from((i) as u8)] = INVALID_CODE;
@@ -1438,16 +1623,18 @@ self.max_nest_stack = 0;
 self.cur_list.mode_field = VMODE;
 self.cur_list.head_field = self.size.mem_top - 1;
 self.cur_list.tail_field = self.size.mem_top - 1;
+self.cur_list.etex_aux_field = 0;
 self.cur_list.aux_field.set_int(-65536000);
 self.cur_list.ml_field = 0;
 self.cur_list.pg_field = 0;
 self.shown_mode = 0;
 self.page_contents = EMPTY;
 self.page_tail = self.size.mem_top - 2;
-self.mem[(self.size.mem_top - 2 - self.size.mem_min) as usize].set_rh(0);
+self.mem[(self.size.mem_top - 2) as usize].set_rh(0);
 self.last_glue = 268435455;
 self.last_penalty = 0;
 self.last_kern = 0;
+self.last_node_type = -1;
 self.page_so_far[7] = 0;
 self.page_max_depth = 0;
 for t108 in INT_BASE..=EQTB_SIZE { k = t108;
@@ -1539,58 +1726,69 @@ self.format_ident = 0;
 for t127 in 0..=17 { k = t127;
 self.write_open[k as usize] = false;
 }
-for t129 in self.size.mem_bot + 1..=(((((self.size.mem_bot + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) - 1 { k = t129;
-self.mem[(k - self.size.mem_min) as usize].set_int(0);
+self.lr_ptr = 0;
+self.lr_problems = 0;
+self.cur_dir = LEFT_TO_RIGHT;
+self.pseudo_files = 0;
+self.sa_root[(MARK_VAL - INT_VAL) as usize] = 0;
+self.sa_null.set_lh(0);
+self.sa_null.set_rh(0);
+self.sa_chain = 0;
+self.sa_level = LEVEL_ZERO;
+self.disc_ptr[(LAST_BOX_CODE - COPY_CODE) as usize] = 0;
+self.disc_ptr[(VSPLIT_CODE - COPY_CODE) as usize] = 0;
+for t132 in self.size.mem_bot + 1..=(((((self.size.mem_bot + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) - 1 { k = t132;
+self.mem[k as usize].set_int(0);
 }
 k = self.size.mem_bot;
 while k <= ((((((self.size.mem_bot + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) - 1) {
-self.mem[(k - self.size.mem_min) as usize].set_rh(0 + 1);
-self.mem[(k - self.size.mem_min) as usize].set_b0(NORMAL);
-self.mem[(k - self.size.mem_min) as usize].set_b1(NORMAL);
+self.mem[k as usize].set_rh(0 + 1);
+self.mem[k as usize].set_b0(NORMAL);
+self.mem[k as usize].set_b1(NORMAL);
 k = k + GLUE_SPEC_SIZE;
 }
-self.mem[((self.size.mem_bot + GLUE_SPEC_SIZE) + 2 - self.size.mem_min) as usize].set_int(65536);
-self.mem[(self.size.mem_bot + GLUE_SPEC_SIZE - self.size.mem_min) as usize].set_b0(FIL);
-self.mem[(((self.size.mem_bot + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + 2 - self.size.mem_min) as usize].set_int(65536);
-self.mem[((self.size.mem_bot + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE - self.size.mem_min) as usize].set_b0(FILL);
-self.mem[((((self.size.mem_bot + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + 2 - self.size.mem_min) as usize].set_int(65536);
-self.mem[(((self.size.mem_bot + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE - self.size.mem_min) as usize].set_b0(FIL);
-self.mem[((((self.size.mem_bot + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + 3 - self.size.mem_min) as usize].set_int(65536);
-self.mem[(((self.size.mem_bot + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE - self.size.mem_min) as usize].set_b1(FIL);
-self.mem[(((((self.size.mem_bot + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + 2 - self.size.mem_min) as usize].set_int(-65536);
-self.mem[((((self.size.mem_bot + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE - self.size.mem_min) as usize].set_b0(FIL);
+self.mem[((self.size.mem_bot + GLUE_SPEC_SIZE) + 2) as usize].set_int(65536);
+self.mem[(self.size.mem_bot + GLUE_SPEC_SIZE) as usize].set_b0(FIL);
+self.mem[(((self.size.mem_bot + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + 2) as usize].set_int(65536);
+self.mem[((self.size.mem_bot + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) as usize].set_b0(FILL);
+self.mem[((((self.size.mem_bot + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + 2) as usize].set_int(65536);
+self.mem[(((self.size.mem_bot + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) as usize].set_b0(FIL);
+self.mem[((((self.size.mem_bot + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + 3) as usize].set_int(65536);
+self.mem[(((self.size.mem_bot + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) as usize].set_b1(FIL);
+self.mem[(((((self.size.mem_bot + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + 2) as usize].set_int(-65536);
+self.mem[((((self.size.mem_bot + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) as usize].set_b0(FIL);
 self.rover = ((((((self.size.mem_bot + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) - 1) + 1;
-let t144 = (self.rover - self.size.mem_min) as usize;
-self.mem[t144].set_rh(268435455);
-let t145 = (self.rover - self.size.mem_min) as usize;
-self.mem[t145].set_lh(1000);
-let t146 = (self.rover + 1 - self.size.mem_min) as usize;
-let t147 = self.rover;
-self.mem[t146].set_lh(t147);
-let t148 = (self.rover + 1 - self.size.mem_min) as usize;
-let t149 = self.rover;
-self.mem[t148].set_rh(t149);
+let t147 = self.rover as usize;
+self.mem[t147].set_rh(268435455);
+let t148 = self.rover as usize;
+self.mem[t148].set_lh(1000);
+let t149 = (self.rover + 1) as usize;
+let t150 = self.rover;
+self.mem[t149].set_lh(t150);
+let t151 = (self.rover + 1) as usize;
+let t152 = self.rover;
+self.mem[t151].set_rh(t152);
 self.lo_mem_max = self.rover + 1000;
-let t150 = (self.lo_mem_max - self.size.mem_min) as usize;
-self.mem[t150].set_rh(0);
-let t151 = (self.lo_mem_max - self.size.mem_min) as usize;
-self.mem[t151].set_lh(0);
-for t152 in self.size.mem_top - 13..=self.size.mem_top { k = t152;
-let t153 = (k - self.size.mem_min) as usize;
-let t154 = self.mem[(self.lo_mem_max - self.size.mem_min) as usize];
-self.mem[t153] = t154;
+let t153 = self.lo_mem_max as usize;
+self.mem[t153].set_rh(0);
+let t154 = self.lo_mem_max as usize;
+self.mem[t154].set_lh(0);
+for t155 in self.size.mem_top - 13..=self.size.mem_top { k = t155;
+let t156 = k as usize;
+let t157 = self.mem[self.lo_mem_max as usize];
+self.mem[t156] = t157;
 }
-self.mem[(self.size.mem_top - 10 - self.size.mem_min) as usize].set_lh(4095 + FROZEN_END_TEMPLATE);
-self.mem[(self.size.mem_top - 9 - self.size.mem_min) as usize].set_rh(MAX_QUARTERWORD + 1);
-self.mem[(self.size.mem_top - 9 - self.size.mem_min) as usize].set_lh(0);
-self.mem[(self.size.mem_top - 7 - self.size.mem_min) as usize].set_b0(HYPHENATED);
-self.mem[((self.size.mem_top - 7) + 1 - self.size.mem_min) as usize].set_lh(268435455);
-self.mem[(self.size.mem_top - 7 - self.size.mem_min) as usize].set_b1(0);
-self.mem[(self.size.mem_top - self.size.mem_min) as usize].set_b1(255 + MIN_QUARTERWORD);
-self.mem[(self.size.mem_top - self.size.mem_min) as usize].set_b0(SPLIT_UP);
-self.mem[(self.size.mem_top - self.size.mem_min) as usize].set_rh(self.size.mem_top);
-self.mem[(self.size.mem_top - 2 - self.size.mem_min) as usize].set_b0(GLUE_NODE);
-self.mem[(self.size.mem_top - 2 - self.size.mem_min) as usize].set_b1(NORMAL);
+self.mem[(self.size.mem_top - 10) as usize].set_lh(4095 + FROZEN_END_TEMPLATE);
+self.mem[(self.size.mem_top - 9) as usize].set_rh(MAX_QUARTERWORD + 1);
+self.mem[(self.size.mem_top - 9) as usize].set_lh(0);
+self.mem[(self.size.mem_top - 7) as usize].set_b0(HYPHENATED);
+self.mem[((self.size.mem_top - 7) + 1) as usize].set_lh(268435455);
+self.mem[(self.size.mem_top - 7) as usize].set_b1(0);
+self.mem[self.size.mem_top as usize].set_b1(255 + MIN_QUARTERWORD);
+self.mem[self.size.mem_top as usize].set_b0(SPLIT_UP);
+self.mem[self.size.mem_top as usize].set_rh(self.size.mem_top);
+self.mem[(self.size.mem_top - 2) as usize].set_b0(GLUE_NODE);
+self.mem[(self.size.mem_top - 2) as usize].set_b1(NORMAL);
 self.avail = 0;
 self.mem_end = self.size.mem_top;
 self.hi_mem_min = self.size.mem_top - 13;
@@ -1599,55 +1797,60 @@ self.dyn_used = HI_MEM_STAT_USAGE;
 self.eqtb[(UNDEFINED_CONTROL_SEQUENCE - ACTIVE_BASE) as usize].set_b0(UNDEFINED_CS);
 self.eqtb[(UNDEFINED_CONTROL_SEQUENCE - ACTIVE_BASE) as usize].set_rh(0);
 self.eqtb[(UNDEFINED_CONTROL_SEQUENCE - ACTIVE_BASE) as usize].set_b1(LEVEL_ZERO);
-for t169 in ACTIVE_BASE..=UNDEFINED_CONTROL_SEQUENCE - 1 { k = t169;
-let t170 = (k - ACTIVE_BASE) as usize;
-let t171 = self.eqtb[(UNDEFINED_CONTROL_SEQUENCE - ACTIVE_BASE) as usize];
-self.eqtb[t170] = t171;
+for t172 in ACTIVE_BASE..=UNDEFINED_CONTROL_SEQUENCE - 1 { k = t172;
+let t173 = (k - ACTIVE_BASE) as usize;
+let t174 = self.eqtb[(UNDEFINED_CONTROL_SEQUENCE - ACTIVE_BASE) as usize];
+self.eqtb[t173] = t174;
 }
 self.eqtb[(GLUE_BASE - ACTIVE_BASE) as usize].set_rh(self.size.mem_bot);
 self.eqtb[(GLUE_BASE - ACTIVE_BASE) as usize].set_b1(LEVEL_ONE);
 self.eqtb[(GLUE_BASE - ACTIVE_BASE) as usize].set_b0(GLUE_REF);
-for t175 in GLUE_BASE + 1..=LOCAL_BASE - 1 { k = t175;
-let t176 = (k - ACTIVE_BASE) as usize;
-let t177 = self.eqtb[(GLUE_BASE - ACTIVE_BASE) as usize];
-self.eqtb[t176] = t177;
+for t178 in GLUE_BASE + 1..=LOCAL_BASE - 1 { k = t178;
+let t179 = (k - ACTIVE_BASE) as usize;
+let t180 = self.eqtb[(GLUE_BASE - ACTIVE_BASE) as usize];
+self.eqtb[t179] = t180;
 }
-let t178 = (self.size.mem_bot - self.size.mem_min) as usize;
-let t179 = (self.mem[(self.size.mem_bot - self.size.mem_min) as usize].rh() + LOCAL_BASE) - GLUE_BASE;
-self.mem[t178].set_rh(t179);
+let t181 = self.size.mem_bot as usize;
+let t182 = (self.mem[self.size.mem_bot as usize].rh() + LOCAL_BASE) - GLUE_BASE;
+self.mem[t181].set_rh(t182);
 self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].set_rh(0);
 self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].set_b0(SHAPE_REF);
 self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].set_b1(LEVEL_ONE);
-for t183 in OUTPUT_ROUTINE_LOC..=TOKS_BASE + 255 { k = t183;
-let t184 = (k - ACTIVE_BASE) as usize;
-let t185 = self.eqtb[(UNDEFINED_CONTROL_SEQUENCE - ACTIVE_BASE) as usize];
-self.eqtb[t184] = t185;
+for t186 in ETEX_PEN_BASE..=ETEX_PENS - 1 { k = t186;
+let t187 = (k - ACTIVE_BASE) as usize;
+let t188 = self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize];
+self.eqtb[t187] = t188;
+}
+for t189 in OUTPUT_ROUTINE_LOC..=TOKS_BASE + 255 { k = t189;
+let t190 = (k - ACTIVE_BASE) as usize;
+let t191 = self.eqtb[(UNDEFINED_CONTROL_SEQUENCE - ACTIVE_BASE) as usize];
+self.eqtb[t190] = t191;
 }
 self.eqtb[(BOX_BASE + 0 - ACTIVE_BASE) as usize].set_rh(0);
 self.eqtb[(BOX_BASE - ACTIVE_BASE) as usize].set_b0(BOX_REF);
 self.eqtb[(BOX_BASE - ACTIVE_BASE) as usize].set_b1(LEVEL_ONE);
-for t189 in BOX_BASE + 1..=BOX_BASE + 255 { k = t189;
-let t190 = (k - ACTIVE_BASE) as usize;
-let t191 = self.eqtb[(BOX_BASE - ACTIVE_BASE) as usize];
-self.eqtb[t190] = t191;
+for t195 in BOX_BASE + 1..=BOX_BASE + 255 { k = t195;
+let t196 = (k - ACTIVE_BASE) as usize;
+let t197 = self.eqtb[(BOX_BASE - ACTIVE_BASE) as usize];
+self.eqtb[t196] = t197;
 }
 self.eqtb[(CUR_FONT_LOC - ACTIVE_BASE) as usize].set_rh(FONT_BASE);
 self.eqtb[(CUR_FONT_LOC - ACTIVE_BASE) as usize].set_b0(DATA);
 self.eqtb[(CUR_FONT_LOC - ACTIVE_BASE) as usize].set_b1(LEVEL_ONE);
-for t195 in MATH_FONT_BASE..=MATH_FONT_BASE + 47 { k = t195;
-let t196 = (k - ACTIVE_BASE) as usize;
-let t197 = self.eqtb[(CUR_FONT_LOC - ACTIVE_BASE) as usize];
-self.eqtb[t196] = t197;
+for t201 in MATH_FONT_BASE..=MATH_FONT_BASE + 47 { k = t201;
+let t202 = (k - ACTIVE_BASE) as usize;
+let t203 = self.eqtb[(CUR_FONT_LOC - ACTIVE_BASE) as usize];
+self.eqtb[t202] = t203;
 }
 self.eqtb[(CAT_CODE_BASE - ACTIVE_BASE) as usize].set_rh(0);
 self.eqtb[(CAT_CODE_BASE - ACTIVE_BASE) as usize].set_b0(DATA);
 self.eqtb[(CAT_CODE_BASE - ACTIVE_BASE) as usize].set_b1(LEVEL_ONE);
-for t201 in CAT_CODE_BASE + 1..=INT_BASE - 1 { k = t201;
-let t202 = (k - ACTIVE_BASE) as usize;
-let t203 = self.eqtb[(CAT_CODE_BASE - ACTIVE_BASE) as usize];
-self.eqtb[t202] = t203;
+for t207 in CAT_CODE_BASE + 1..=INT_BASE - 1 { k = t207;
+let t208 = (k - ACTIVE_BASE) as usize;
+let t209 = self.eqtb[(CAT_CODE_BASE - ACTIVE_BASE) as usize];
+self.eqtb[t208] = t209;
 }
-for t204 in 0..=255 { k = t204;
+for t210 in 0..=255 { k = t210;
 self.eqtb[(CAT_CODE_BASE + k - ACTIVE_BASE) as usize].set_rh(OTHER_CHAR);
 self.eqtb[(MATH_CODE_BASE + k - ACTIVE_BASE) as usize].set_rh(k + 0);
 self.eqtb[(SF_CODE_BASE + k - ACTIVE_BASE) as usize].set_rh(1000);
@@ -1658,10 +1861,10 @@ self.eqtb[(CAT_CODE_BASE + 92 - ACTIVE_BASE) as usize].set_rh(ESCAPE);
 self.eqtb[(CAT_CODE_BASE + 37 - ACTIVE_BASE) as usize].set_rh(COMMENT);
 self.eqtb[(CAT_CODE_BASE + INVALID_CODE - ACTIVE_BASE) as usize].set_rh(INVALID_CHAR);
 self.eqtb[(CAT_CODE_BASE + NULL_CODE - ACTIVE_BASE) as usize].set_rh(IGNORE);
-for t214 in 48..=57 { k = t214;
+for t220 in 48..=57 { k = t220;
 self.eqtb[(MATH_CODE_BASE + k - ACTIVE_BASE) as usize].set_rh((k + 28672) + 0);
 }
-for t216 in 65..=90 { k = t216;
+for t222 in 65..=90 { k = t222;
 self.eqtb[(CAT_CODE_BASE + k - ACTIVE_BASE) as usize].set_rh(LETTER);
 self.eqtb[(((CAT_CODE_BASE + k) + 97) - 65 - ACTIVE_BASE) as usize].set_rh(LETTER);
 self.eqtb[(MATH_CODE_BASE + k - ACTIVE_BASE) as usize].set_rh(((k + 28672) + 256) + 0);
@@ -1672,7 +1875,7 @@ self.eqtb[(UC_CODE_BASE + k - ACTIVE_BASE) as usize].set_rh(k);
 self.eqtb[(((UC_CODE_BASE + k) + 97) - 65 - ACTIVE_BASE) as usize].set_rh(k);
 self.eqtb[(SF_CODE_BASE + k - ACTIVE_BASE) as usize].set_rh(999);
 }
-for t226 in INT_BASE..=DEL_CODE_BASE - 1 { k = t226;
+for t232 in INT_BASE..=DEL_CODE_BASE - 1 { k = t232;
 self.eqtb[(k - ACTIVE_BASE) as usize].set_int(0);
 }
 self.eqtb[(INT_BASE + MAG_CODE - ACTIVE_BASE) as usize].set_int(1000);
@@ -1681,21 +1884,21 @@ self.eqtb[(INT_BASE + HANG_AFTER_CODE - ACTIVE_BASE) as usize].set_int(1);
 self.eqtb[(INT_BASE + MAX_DEAD_CYCLES_CODE - ACTIVE_BASE) as usize].set_int(25);
 self.eqtb[(INT_BASE + ESCAPE_CHAR_CODE - ACTIVE_BASE) as usize].set_int(92);
 self.eqtb[(INT_BASE + END_LINE_CHAR_CODE - ACTIVE_BASE) as usize].set_int(CARRIAGE_RETURN);
-for t234 in 0..=255 { k = t234;
+for t240 in 0..=255 { k = t240;
 self.eqtb[(DEL_CODE_BASE + k - ACTIVE_BASE) as usize].set_int(-1);
 }
 self.eqtb[(DEL_CODE_BASE + 46 - ACTIVE_BASE) as usize].set_int(0);
-for t237 in DIMEN_BASE..=EQTB_SIZE { k = t237;
+for t243 in DIMEN_BASE..=EQTB_SIZE { k = t243;
 self.eqtb[(k - ACTIVE_BASE) as usize].set_int(0);
 }
 self.hash_used = FROZEN_CONTROL_SEQUENCE;
 self.cs_count = 0;
 self.eqtb[(FROZEN_DONT_EXPAND - ACTIVE_BASE) as usize].set_b0(DONT_EXPAND);
-self.hash[(FROZEN_DONT_EXPAND - HASH_BASE) as usize].set_rh(502);
+self.hash[(FROZEN_DONT_EXPAND - HASH_BASE) as usize].set_rh(505);
 self.font_ptr = FONT_BASE;
 self.fmem_ptr = 7;
-self.font_name[(FONT_BASE - FONT_BASE) as usize] = 801;
-self.font_area[(FONT_BASE - FONT_BASE) as usize] = 338;
+self.font_name[(FONT_BASE - FONT_BASE) as usize] = 812;
+self.font_area[(FONT_BASE - FONT_BASE) as usize] = 339;
 self.hyphen_char[(FONT_BASE - FONT_BASE) as usize] = 45;
 self.skew_char[(FONT_BASE - FONT_BASE) as usize] = -1;
 self.bchar_label[(FONT_BASE - FONT_BASE) as usize] = NON_ADDRESS;
@@ -1716,13 +1919,13 @@ self.exten_base[(FONT_BASE - FONT_BASE) as usize] = 0;
 self.font_glue[(FONT_BASE - FONT_BASE) as usize] = 0;
 self.font_params[(FONT_BASE - FONT_BASE) as usize] = 7;
 self.param_base[(FONT_BASE - FONT_BASE) as usize] = -1;
-for t263 in 0..=6 { k = t263;
+for t269 in 0..=6 { k = t269;
 self.font_info[k as usize].set_int(0);
 }
-for t265 in -self.size.trie_op_size..=self.size.trie_op_size { k = t265;
+for t271 in -self.size.trie_op_size..=self.size.trie_op_size { k = t271;
 self.trie_op_hash[(k - (-self.size.trie_op_size)) as usize] = 0;
 }
-for t267 in 0..=255 { k = t267;
+for t273 in 0..=255 { k = t273;
 self.trie_used[k as usize] = MIN_QUARTERWORD;
 }
 self.trie_op_ptr = 0;
@@ -1730,12 +1933,20 @@ self.trie_not_ready = true;
 self.trie_l[0] = 0;
 self.trie_c[0] = 0;
 self.trie_ptr = 0;
-self.hash[(FROZEN_PROTECTION - HASH_BASE) as usize].set_rh(1190);
-self.format_ident = 1257;
-self.hash[(END_WRITE - HASH_BASE) as usize].set_rh(1296);
+self.hash[(FROZEN_PROTECTION - HASH_BASE) as usize].set_rh(1206);
+self.format_ident = 1271;
+self.hash[(END_WRITE - HASH_BASE) as usize].set_rh(1305);
 self.eqtb[(END_WRITE - ACTIVE_BASE) as usize].set_b1(LEVEL_ONE);
 self.eqtb[(END_WRITE - ACTIVE_BASE) as usize].set_b0(OUTER_CALL);
 self.eqtb[(END_WRITE - ACTIVE_BASE) as usize].set_rh(0);
+self.etex_mode = 0;
+self.max_reg_num = 255;
+self.max_reg_help_line = 697;
+for t282 in INT_VAL..=TOK_VAL { i = t282;
+self.sa_root[(i - INT_VAL) as usize] = 0;
+}
+self.trie_r[0] = 0;
+self.hyph_start = 0;
 }
 
 pub fn print_ln(&mut self) {
@@ -1827,11 +2038,11 @@ let mut j: i32 = Default::default();
 let mut nl: i32 = Default::default();
 'exit_on1: {
 if s >= self.str_ptr {
-s = 259;
+s = 260;
 } else {
 if s < 256 {
 if s < 0 {
-s = 259;
+s = 260;
 } else {
 if self.selector > PSEUDO {
 self.print_char(s);
@@ -1938,8 +2149,8 @@ pub fn print_cs(&mut self, mut p: i32) {
 if p < HASH_BASE {
 if p >= SINGLE_BASE {
 if p == NULL_CS {
-self.print_esc(504);
-self.print_esc(505);
+self.print_esc(507);
+self.print_esc(508);
 self.print_char(32);
 } else {
 self.print_esc(p - SINGLE_BASE);
@@ -1949,17 +2160,17 @@ self.print_char(32);
 }
 } else {
 if p < ACTIVE_BASE {
-self.print_esc(506);
+self.print_esc(509);
 } else {
 self.print(p - ACTIVE_BASE);
 }
 }
 } else {
 if p >= UNDEFINED_CONTROL_SEQUENCE {
-self.print_esc(506);
+self.print_esc(509);
 } else {
 if (self.hash[(p - HASH_BASE) as usize].rh() < 0) || (self.hash[(p - HASH_BASE) as usize].rh() >= self.str_ptr) {
-self.print_esc(507);
+self.print_esc(510);
 } else {
 self.print_esc(self.hash[(p - HASH_BASE) as usize].rh());
 self.print_char(32);
@@ -1976,8 +2187,8 @@ self.print(p - ACTIVE_BASE);
 if p < NULL_CS {
 self.print_esc(p - SINGLE_BASE);
 } else {
-self.print_esc(504);
-self.print_esc(505);
+self.print_esc(507);
+self.print_esc(508);
 }
 }
 } else {
@@ -1993,27 +2204,41 @@ self.slow_print(e);
 
 pub fn print_size(&mut self, mut s: i32) {
 if s == TEXT_SIZE {
-self.print_esc(412);
+self.print_esc(417);
 } else {
 if s == SCRIPT_SIZE {
-self.print_esc(413);
+self.print_esc(418);
 } else {
-self.print_esc(414);
+self.print_esc(419);
 }
 }
 }
 
 pub fn print_write_whatsit(&mut self, mut s: i32, mut p: i32) {
 self.print_esc(s);
-if self.mem[(p + 1 - self.size.mem_min) as usize].lh() < 16 {
-self.print_int(self.mem[(p + 1 - self.size.mem_min) as usize].lh());
+if self.mem[(p + 1) as usize].lh() < 16 {
+self.print_int(self.mem[(p + 1) as usize].lh());
 } else {
-if self.mem[(p + 1 - self.size.mem_min) as usize].lh() == 16 {
+if self.mem[(p + 1) as usize].lh() == 16 {
 self.print_char(42);
 } else {
 self.print_char(45);
 }
 }
+}
+
+pub fn print_sa_num(&mut self, mut q: i32) {
+let mut n: i32 = Default::default();
+if self.mem[q as usize].b0() < DIMEN_VAL_LIMIT {
+n = self.mem[(q + 1) as usize].rh();
+} else {
+n = self.mem[q as usize].b0() % 16;
+q = self.mem[q as usize].rh();
+n = n + (16 * self.mem[q as usize].b0());
+q = self.mem[q as usize].rh();
+n = n + (256 * (self.mem[q as usize].b0() + (16 * self.mem[self.mem[q as usize].rh() as usize].b0())));
+}
+self.print_int(n);
 }
 
 pub fn normalize_selector(&mut self) {
@@ -2045,7 +2270,7 @@ pub fn term_input(&mut self) {
 let mut k: i32 = Default::default();
 self.flush_terminal();
 if !self.input_ln(Stream::TermIn, true) {
-self.fatal_error(261);
+self.fatal_error(262);
 }
 self.term_offset = 0;
 self.selector = self.selector - 1;
@@ -2079,7 +2304,7 @@ bottom_line = false;
 loop {
 self.cur_input = self.input_stack[self.base_ptr as usize];
 if self.cur_input.state_field != TOKEN_LIST {
-if (self.cur_input.name_field > 17) || (self.base_ptr == 0) {
+if (self.cur_input.name_field > 19) || (self.base_ptr == 0) {
 bottom_line = true;
 }
 }
@@ -2091,12 +2316,12 @@ if self.cur_input.state_field != TOKEN_LIST {
 if self.cur_input.name_field <= 17 {
 if self.cur_input.name_field == 0 {
 if self.base_ptr == 0 {
-self.print_nl(574);
+self.print_nl(582);
 } else {
-self.print_nl(575);
+self.print_nl(583);
 }
 } else {
-self.print_nl(576);
+self.print_nl(584);
 if self.cur_input.name_field == 17 {
 self.print_char(42);
 } else {
@@ -2105,8 +2330,12 @@ self.print_int(self.cur_input.name_field - 1);
 self.print_char(62);
 }
 } else {
-self.print_nl(577);
+self.print_nl(585);
+if self.cur_input.index_field == self.in_open {
 self.print_int(self.line);
+} else {
+self.print_int(self.line_stack[(self.cur_input.index_field + 1 - 1) as usize]);
+}
 }
 self.print_char(32);
 l = self.tally;
@@ -2133,54 +2362,57 @@ self.print(self.buffer[i as usize]);
 } else {
 match self.cur_input.index_field {
 0 => { // parameter
-self.print_nl(578);
+self.print_nl(586);
 }
 1 | 2 => { // u_template, v_template
-self.print_nl(579);
+self.print_nl(587);
 }
 3 => { // backed_up
 if self.cur_input.loc_field == 0 {
-self.print_nl(580);
+self.print_nl(588);
 } else {
-self.print_nl(581);
+self.print_nl(589);
 }
 }
 4 => { // inserted
-self.print_nl(582);
+self.print_nl(590);
 }
 5 => { // macro
 self.print_ln();
 self.print_cs(self.cur_input.name_field);
 }
 6 => { // output_text
-self.print_nl(583);
-}
-7 => { // every_par_text
-self.print_nl(584);
-}
-8 => { // every_math_text
-self.print_nl(585);
-}
-9 => { // every_display_text
-self.print_nl(586);
-}
-10 => { // every_hbox_text
-self.print_nl(587);
-}
-11 => { // every_vbox_text
-self.print_nl(588);
-}
-12 => { // every_job_text
-self.print_nl(589);
-}
-13 => { // every_cr_text
-self.print_nl(590);
-}
-14 => { // mark_text
 self.print_nl(591);
 }
-15 => { // write_text
+7 => { // every_par_text
 self.print_nl(592);
+}
+8 => { // every_math_text
+self.print_nl(593);
+}
+9 => { // every_display_text
+self.print_nl(594);
+}
+10 => { // every_hbox_text
+self.print_nl(595);
+}
+11 => { // every_vbox_text
+self.print_nl(596);
+}
+12 => { // every_job_text
+self.print_nl(597);
+}
+13 => { // every_cr_text
+self.print_nl(598);
+}
+14 => { // mark_text
+self.print_nl(599);
+}
+15 => { // every_eof_text
+self.print_nl(600);
+}
+20 => { // write_text
+self.print_nl(601);
 }
 _ => {
 self.print_nl(63);
@@ -2193,7 +2425,7 @@ self.trick_count = 1000000;
 if self.cur_input.index_field < MACRO {
 self.show_token_list(self.cur_input.start_field, self.cur_input.loc_field, 100000);
 } else {
-self.show_token_list(self.mem[(self.cur_input.start_field - self.size.mem_min) as usize].rh(), self.cur_input.loc_field, 100000);
+self.show_token_list(self.mem[self.cur_input.start_field as usize].rh(), self.cur_input.loc_field, 100000);
 }
 }
 self.selector = old_setting;
@@ -2213,7 +2445,7 @@ if (l + self.first_count) <= self.size.half_error_line {
 p = 0;
 n = l + self.first_count;
 } else {
-self.print(277);
+self.print(278);
 p = ((l + self.first_count) - self.size.half_error_line) + 3;
 n = self.size.half_error_line;
 }
@@ -2233,13 +2465,13 @@ for t7 in self.first_count..=p - 1 { q = t7;
 self.print_char(self.trick_buf[(q % self.size.error_line) as usize]);
 }
 if (m + n) > self.size.error_line {
-self.print(277);
+self.print(278);
 }
 nn = nn + 1;
 }
 } else {
 if nn == self.eqtb[(INT_BASE + ERROR_CONTEXT_LINES_CODE - ACTIVE_BASE) as usize].int() {
-self.print_nl(277);
+self.print_nl(278);
 nn = nn + 1;
 }
 }
@@ -2254,16 +2486,16 @@ self.cur_input = self.input_stack[self.input_ptr as usize];
 
 pub fn begin_file_reading(&mut self) {
 if self.in_open == self.size.max_in_open {
-self.overflow(596, self.size.max_in_open);
+self.overflow(605, self.size.max_in_open);
 }
 if self.first == self.size.buf_size {
-self.overflow(256, self.size.buf_size);
+self.overflow(257, self.size.buf_size);
 }
 self.in_open = self.in_open + 1;
 if self.input_ptr > self.max_in_stack {
 self.max_in_stack = self.input_ptr;
 if self.input_ptr == self.size.stack_size {
-self.overflow(593, self.size.stack_size);
+self.overflow(602, self.size.stack_size);
 }
 }
 let t1 = self.input_ptr as usize;
@@ -2272,8 +2504,16 @@ self.input_stack[t1] = t2;
 self.input_ptr = self.input_ptr + 1;
 self.cur_input.index_field = self.in_open;
 let t3 = (self.cur_input.index_field - 1) as usize;
-let t4 = self.line;
-self.line_stack[t3] = t4;
+self.eof_seen[t3] = false;
+let t4 = self.cur_input.index_field as usize;
+let t5 = self.cur_boundary;
+self.grp_stack[t4] = t5;
+let t6 = self.cur_input.index_field as usize;
+let t7 = self.cond_ptr;
+self.if_stack[t6] = t7;
+let t8 = (self.cur_input.index_field - 1) as usize;
+let t9 = self.line;
+self.line_stack[t8] = t9;
 self.cur_input.start_field = self.first;
 self.cur_input.state_field = MID_LINE;
 self.cur_input.name_field = 0;
@@ -2286,19 +2526,20 @@ let mut l: i32 = Default::default();
 let mut months: Vec<u8> = zeros::<u8>((36) - (1) + 1);
 old_setting = self.selector;
 if self.job_name == 0 {
-self.job_name = 796;
+self.job_name = 807;
 }
-self.pack_job_name(797);
+self.pack_job_name(808);
 while !self.a_open_out(Stream::LogFile) {
 self.selector = TERM_ONLY;
-self.prompt_file_name(799, 797);
+self.prompt_file_name(810, 808);
 }
 self.log_name = self.a_make_name_string(Stream::LogFile);
 self.selector = LOG_ONLY;
 self.log_opened = true;
-self.write_text(Stream::LogFile, "This is TeX, Version 3.141592653");
+self.write_text(Stream::LogFile, "This is e-TeX, Version 3.141592653");
+self.write_text(Stream::LogFile, "-2.6");
 self.slow_print(self.format_ident);
-self.print(800);
+self.print(811);
 self.print_int(self.sys_day);
 self.print_char(32);
 months = b"JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC".to_vec();
@@ -2311,10 +2552,14 @@ self.print_char(32);
 self.print_two(self.sys_time / 60);
 self.print_char(58);
 self.print_two(self.sys_time % 60);
+if self.etex_mode == 1 {
+self.write_byte(Stream::LogFile, b'\n');
+self.write_text(Stream::LogFile, "entering extended mode");
+}
 let t2 = self.input_ptr as usize;
 let t3 = self.cur_input;
 self.input_stack[t2] = t3;
-self.print_nl(798);
+self.print_nl(809);
 l = self.input_stack[0].limit_field;
 if self.buffer[l as usize] == self.eqtb[(INT_BASE + END_LINE_CHAR_CODE - ACTIVE_BASE) as usize].int() {
 l = l - 1;
@@ -2411,6 +2656,9 @@ self.write_byte(Stream::LogFile, 115);
 self.write_byte(Stream::LogFile, b'\n');
 }
 }
+if self.ltx_on {
+self.ltx_finish();
+} else {
 while self.cur_s > (-1) {
 if self.cur_s > 0 {
 let t3 = self.dvi_ptr as usize;
@@ -2431,7 +2679,7 @@ self.total_pages = self.total_pages + 1;
 self.cur_s = self.cur_s - 1;
 }
 if self.total_pages == 0 {
-self.print_nl(837);
+self.print_nl(848);
 } else {
 let t5 = self.dvi_ptr as usize;
 self.dvi_buf[t5] = POST;
@@ -2510,25 +2758,26 @@ self.write_dvi(self.half_buf, self.size.dvi_buf_size - 1);
 if self.dvi_ptr > 0 {
 self.write_dvi(0, self.dvi_ptr - 1);
 }
-self.print_nl(838);
+self.print_nl(849);
 self.slow_print(self.output_file_name);
-self.print(286);
+self.print(287);
 self.print_int(self.total_pages);
-self.print(839);
+self.print(850);
 if self.total_pages != 1 {
 self.print_char(115);
 }
-self.print(840);
+self.print(851);
 self.print_int(self.dvi_offset + self.dvi_ptr);
-self.print(841);
+self.print(852);
 self.b_close(Stream::DviFile);
+}
 }
 if self.log_opened {
 self.write_byte(Stream::LogFile, b'\n');
 self.a_close(Stream::LogFile);
 self.selector = self.selector - 2;
 if self.selector == TERM_ONLY {
-self.print_nl(1275);
+self.print_nl(1289);
 self.slow_print(self.log_name);
 self.print_char(46);
 }
@@ -2569,7 +2818,7 @@ if self.interaction != ERROR_STOP_MODE {
 break 'exit_on1;
 }
 self.clear_for_error_prompt();
-self.print(264);
+self.print(265);
 self.term_input();
 if self.last == self.first {
 break 'exit_on1;
@@ -2602,8 +2851,8 @@ self.cur_chr = s3;
 self.align_state = s4;
 self.ok_to_interrupt = true;
 self.help_ptr = 2;
-self.help_line[1] = 279;
-self.help_line[0] = 280;
+self.help_line[1] = 280;
+self.help_line[0] = 281;
 self.show_context();
 continue 'continue_again2;
 }
@@ -2611,9 +2860,9 @@ continue 'continue_again2;
 69 => { // 69
 if self.base_ptr > 0 {
 if self.input_stack[self.base_ptr as usize].name_field >= 256 {
-self.print_nl(265);
+self.print_nl(266);
 self.slow_print(self.input_stack[self.base_ptr as usize].name_field);
-self.print(266);
+self.print(267);
 self.print_int(self.line);
 self.interaction = SCROLL_MODE;
 self.jump_out();
@@ -2627,8 +2876,8 @@ self.use_err_help = false;
 } else {
 if self.help_ptr == 0 {
 self.help_ptr = 2;
-self.help_line[1] = 281;
-self.help_line[0] = 282;
+self.help_line[1] = 282;
+self.help_line[0] = 283;
 }
 loop {
 self.help_ptr = self.help_ptr - 1;
@@ -2637,10 +2886,10 @@ self.print_ln();
 if self.help_ptr == 0 { break; } }
 }
 self.help_ptr = 4;
-self.help_line[3] = 283;
-self.help_line[2] = 282;
-self.help_line[1] = 284;
-self.help_line[0] = 285;
+self.help_line[3] = 284;
+self.help_line[2] = 283;
+self.help_line[1] = 285;
+self.help_line[0] = 286;
 continue 'continue_again2;
 }
 73 => { // 73
@@ -2650,7 +2899,7 @@ self.cur_input.loc_field = self.first + 1;
 let t11 = self.first as usize;
 self.buffer[t11] = 32;
 } else {
-self.print(278);
+self.print(279);
 self.term_input();
 self.cur_input.loc_field = self.first;
 }
@@ -2661,22 +2910,22 @@ break 'exit_on1;
 81 | 82 | 83 => { // 81, 82, 83
 self.error_count = 0;
 self.interaction = (BATCH_MODE + c) - 81;
-self.print(273);
+self.print(274);
 match c {
 81 => { // 81
-self.print_esc(274);
+self.print_esc(275);
 self.selector = self.selector - 1;
 }
 82 => { // 82
-self.print_esc(275);
+self.print_esc(276);
 }
 83 => { // 83
-self.print_esc(276);
+self.print_esc(277);
 }
 _ => {
 }
 }
-self.print(277);
+self.print(278);
 self.print_ln();
 self.flush_terminal();
 break 'exit_on1;
@@ -2689,23 +2938,23 @@ _ => {
 }
 }
 break; }
-self.print(267);
-self.print_nl(268);
+self.print(268);
 self.print_nl(269);
+self.print_nl(270);
 if self.base_ptr > 0 {
 if self.input_stack[self.base_ptr as usize].name_field >= 256 {
-self.print(270);
+self.print(271);
 }
 }
 if self.deletions_allowed {
-self.print_nl(271);
-}
 self.print_nl(272);
+}
+self.print_nl(273);
 }
 }
 self.error_count = self.error_count + 1;
 if self.error_count == 100 {
-self.print_nl(263);
+self.print_nl(264);
 self.history = FATAL_ERROR_STOP;
 self.jump_out();
 }
@@ -2733,8 +2982,8 @@ pub fn fatal_error(&mut self, mut s: i32) {
 self.normalize_selector();
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(287);
+self.print_nl(263);
+self.print(288);
 self.help_ptr = 1;
 self.help_line[0] = s;
 if self.interaction == ERROR_STOP_MODE {
@@ -2751,15 +3000,15 @@ pub fn overflow(&mut self, mut s: i32, mut n: i32) {
 self.normalize_selector();
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(288);
+self.print_nl(263);
+self.print(289);
 self.print(s);
 self.print_char(61);
 self.print_int(n);
 self.print_char(93);
 self.help_ptr = 2;
-self.help_line[1] = 289;
-self.help_line[0] = 290;
+self.help_line[1] = 290;
+self.help_line[0] = 291;
 if self.interaction == ERROR_STOP_MODE {
 self.interaction = SCROLL_MODE;
 }
@@ -2775,20 +3024,20 @@ self.normalize_selector();
 if self.history < ERROR_MESSAGE_ISSUED {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(291);
+self.print_nl(263);
+self.print(292);
 self.print(s);
 self.print_char(41);
 self.help_ptr = 1;
-self.help_line[0] = 292;
+self.help_line[0] = 293;
 } else {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(293);
+self.print_nl(263);
+self.print(294);
 self.help_ptr = 2;
-self.help_line[1] = 294;
-self.help_line[0] = 295;
+self.help_line[1] = 295;
+self.help_line[0] = 296;
 }
 if self.interaction == ERROR_STOP_MODE {
 self.interaction = SCROLL_MODE;
@@ -2829,7 +3078,7 @@ result }
 pub fn make_string(&mut self) -> i32 {
 let mut result: i32 = Default::default();
 if self.str_ptr == self.size.max_strings {
-self.overflow(258, self.size.max_strings - self.init_str_ptr);
+self.overflow(259, self.size.max_strings - self.init_str_ptr);
 }
 self.str_ptr = self.str_ptr + 1;
 let t1 = self.str_ptr as usize;
@@ -2894,7 +3143,7 @@ self.pool_ptr = 0;
 self.str_ptr = 0;
 self.str_start[0] = 0;
 for t3 in 0..=255 { k = t3;
-if (k < 32) || (k > 126) {
+if ((k < 32) || (k > 126)) && (!(self.ltx_on && (((k >= 128) || (k == 9)) || (k == 11)))) {
 let t4 = self.pool_ptr as usize;
 self.str_pool[t4] = 94;
 self.pool_ptr = self.pool_ptr + 1;
@@ -2973,7 +3222,7 @@ let mut j: i32 = Default::default();
 let mut k: i32 = Default::default();
 let mut u: i32 = Default::default();
 let mut v: i32 = Default::default();
-j = self.str_start[260];
+j = self.str_start[261];
 v = 1000;
 'exit_on1: {
 loop {
@@ -3011,7 +3260,7 @@ j = j + 1;
 }
 
 pub fn int_error(&mut self, mut n: i32) {
-self.print(286);
+self.print(287);
 self.print_int(n);
 self.print_char(41);
 self.error();
@@ -3025,12 +3274,12 @@ self.selector = self.selector + 1;
 }
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(296);
+self.print_nl(263);
+self.print(297);
 self.help_ptr = 3;
-self.help_line[2] = 297;
-self.help_line[1] = 298;
-self.help_line[0] = 299;
+self.help_line[2] = 298;
+self.help_line[1] = 299;
+self.help_line[0] = 300;
 self.deletions_allowed = false;
 self.error();
 self.deletions_allowed = true;
@@ -3197,16 +3446,16 @@ self.trick_count = self.size.error_line;
 }
 }
 if (p < self.hi_mem_min) || (p > self.mem_end) {
-self.print_esc(309);
+self.print_esc(310);
 break 'exit_on1;
 }
-if self.mem[(p - self.size.mem_min) as usize].lh() >= 4095 {
-self.print_cs(self.mem[(p - self.size.mem_min) as usize].lh() - 4095);
+if self.mem[p as usize].lh() >= 4095 {
+self.print_cs(self.mem[p as usize].lh() - 4095);
 } else {
-m = self.mem[(p - self.size.mem_min) as usize].lh() / 256;
-c = self.mem[(p - self.size.mem_min) as usize].lh() % 256;
-if self.mem[(p - self.size.mem_min) as usize].lh() < 0 {
-self.print_esc(555);
+m = self.mem[p as usize].lh() / 256;
+c = self.mem[p as usize].lh() % 256;
+if self.mem[p as usize].lh() < 0 {
+self.print_esc(562);
 } else {
 match m {
 1 | 2 | 3 | 4 | 7 | 8 | 10 | 11 | 12 => { // left_brace, right_brace, math_shift, tab_mark, sup_mark, sub_mark, spacer, letter, other_char
@@ -3235,18 +3484,20 @@ break 'exit_on1;
 }
 }
 14 => { // end_match
-self.print(556);
+if c == 0 {
+self.print(563);
+}
 }
 _ => {
-self.print_esc(555);
+self.print_esc(562);
 }
 }
 }
 }
-p = self.mem[(p - self.size.mem_min) as usize].rh();
+p = self.mem[p as usize].rh();
 }
 if p != 0 {
-self.print_esc(554);
+self.print_esc(413);
 }
 }
 }
@@ -3254,22 +3505,22 @@ self.print_esc(554);
 pub fn runaway(&mut self) {
 let mut p: i32 = Default::default();
 if self.scanner_status > SKIPPING {
-self.print_nl(569);
+self.print_nl(577);
 match self.scanner_status {
 2 => { // defining
-self.print(570);
+self.print(578);
 p = self.def_ref;
 }
 3 => { // matching
-self.print(571);
+self.print(579);
 p = self.size.mem_top - 3;
 }
 4 => { // aligning
-self.print(572);
+self.print(580);
 p = self.size.mem_top - 4;
 }
 5 => { // absorbing
-self.print(573);
+self.print(581);
 p = self.def_ref;
 }
 _ => {
@@ -3277,7 +3528,7 @@ _ => {
 }
 self.print_char(63);
 self.print_ln();
-self.show_token_list(self.mem[(p - self.size.mem_min) as usize].rh(), 0, self.size.error_line - 10);
+self.show_token_list(self.mem[p as usize].rh(), 0, self.size.error_line - 10);
 }
 }
 
@@ -3286,7 +3537,7 @@ let mut result: i32 = Default::default();
 let mut p: i32 = Default::default();
 p = self.avail;
 if p != 0 {
-self.avail = self.mem[(self.avail - self.size.mem_min) as usize].rh();
+self.avail = self.mem[self.avail as usize].rh();
 } else {
 if self.mem_end < self.size.mem_max {
 self.mem_end = self.mem_end + 1;
@@ -3296,11 +3547,11 @@ self.hi_mem_min = self.hi_mem_min - 1;
 p = self.hi_mem_min;
 if self.hi_mem_min <= self.lo_mem_max {
 self.runaway();
-self.overflow(300, (self.size.mem_max + 1) - self.size.mem_min);
+self.overflow(301, (self.size.mem_max + 1) - self.size.mem_min);
 }
 }
 }
-self.mem[(p - self.size.mem_min) as usize].set_rh(0);
+self.mem[p as usize].set_rh(0);
 self.dyn_used = self.dyn_used + 1;
 result = p;
 result }
@@ -3312,10 +3563,10 @@ if p != 0 {
 r = p;
 loop {
 q = r;
-r = self.mem[(r - self.size.mem_min) as usize].rh();
+r = self.mem[r as usize].rh();
 self.dyn_used = self.dyn_used - 1;
 if r == 0 { break; } }
-let t1 = (q - self.size.mem_min) as usize;
+let t1 = q as usize;
 let t2 = self.avail;
 self.mem[t1].set_rh(t2);
 self.avail = p;
@@ -3333,39 +3584,39 @@ let mut t: i32 = Default::default();
 'restart_again1: loop {
 p = self.rover;
 loop {
-q = p + self.mem[(p - self.size.mem_min) as usize].lh();
-while self.mem[(q - self.size.mem_min) as usize].rh() == 268435455 {
-t = self.mem[(q + 1 - self.size.mem_min) as usize].rh();
+q = p + self.mem[p as usize].lh();
+while self.mem[q as usize].rh() == 268435455 {
+t = self.mem[(q + 1) as usize].rh();
 if q == self.rover {
 self.rover = t;
 }
-let t2 = (t + 1 - self.size.mem_min) as usize;
-let t3 = self.mem[(q + 1 - self.size.mem_min) as usize].lh();
+let t2 = (t + 1) as usize;
+let t3 = self.mem[(q + 1) as usize].lh();
 self.mem[t2].set_lh(t3);
-let t4 = (self.mem[(q + 1 - self.size.mem_min) as usize].lh() + 1 - self.size.mem_min) as usize;
+let t4 = (self.mem[(q + 1) as usize].lh() + 1) as usize;
 self.mem[t4].set_rh(t);
-q = q + self.mem[(q - self.size.mem_min) as usize].lh();
+q = q + self.mem[q as usize].lh();
 }
 r = q - s;
 if r > (p + 1) {
-self.mem[(p - self.size.mem_min) as usize].set_lh(r - p);
+self.mem[p as usize].set_lh(r - p);
 self.rover = p;
 break 'found_on1;
 }
 if r == p {
-if self.mem[(p + 1 - self.size.mem_min) as usize].rh() != p {
-self.rover = self.mem[(p + 1 - self.size.mem_min) as usize].rh();
-t = self.mem[(p + 1 - self.size.mem_min) as usize].lh();
-let t6 = (self.rover + 1 - self.size.mem_min) as usize;
+if self.mem[(p + 1) as usize].rh() != p {
+self.rover = self.mem[(p + 1) as usize].rh();
+t = self.mem[(p + 1) as usize].lh();
+let t6 = (self.rover + 1) as usize;
 self.mem[t6].set_lh(t);
-let t7 = (t + 1 - self.size.mem_min) as usize;
+let t7 = (t + 1) as usize;
 let t8 = self.rover;
 self.mem[t7].set_rh(t8);
 break 'found_on1;
 }
 }
-self.mem[(p - self.size.mem_min) as usize].set_lh(q - p);
-p = self.mem[(p + 1 - self.size.mem_min) as usize].rh();
+self.mem[p as usize].set_lh(q - p);
+p = self.mem[(p + 1) as usize].rh();
 if p == self.rover { break; } }
 if s == 1073741824 {
 result = 268435455;
@@ -3378,35 +3629,35 @@ t = self.lo_mem_max + 1000;
 } else {
 t = (self.lo_mem_max + 1) + ((self.hi_mem_min - self.lo_mem_max) / 2);
 }
-p = self.mem[(self.rover + 1 - self.size.mem_min) as usize].lh();
+p = self.mem[(self.rover + 1) as usize].lh();
 q = self.lo_mem_max;
-self.mem[(p + 1 - self.size.mem_min) as usize].set_rh(q);
-let t11 = (self.rover + 1 - self.size.mem_min) as usize;
+self.mem[(p + 1) as usize].set_rh(q);
+let t11 = (self.rover + 1) as usize;
 self.mem[t11].set_lh(q);
 if t > (self.size.mem_bot + 268435455) {
 t = self.size.mem_bot + 268435455;
 }
-let t12 = (q + 1 - self.size.mem_min) as usize;
+let t12 = (q + 1) as usize;
 let t13 = self.rover;
 self.mem[t12].set_rh(t13);
-self.mem[(q + 1 - self.size.mem_min) as usize].set_lh(p);
-self.mem[(q - self.size.mem_min) as usize].set_rh(268435455);
-let t16 = (q - self.size.mem_min) as usize;
+self.mem[(q + 1) as usize].set_lh(p);
+self.mem[q as usize].set_rh(268435455);
+let t16 = q as usize;
 let t17 = t - self.lo_mem_max;
 self.mem[t16].set_lh(t17);
 self.lo_mem_max = t;
-let t18 = (self.lo_mem_max - self.size.mem_min) as usize;
+let t18 = self.lo_mem_max as usize;
 self.mem[t18].set_rh(0);
-let t19 = (self.lo_mem_max - self.size.mem_min) as usize;
+let t19 = self.lo_mem_max as usize;
 self.mem[t19].set_lh(0);
 self.rover = q;
 continue 'restart_again1;
 }
 }
 break; }
-self.overflow(300, (self.size.mem_max + 1) - self.size.mem_min);
+self.overflow(301, (self.size.mem_max + 1) - self.size.mem_min);
 }
-self.mem[(r - self.size.mem_min) as usize].set_rh(0);
+self.mem[r as usize].set_rh(0);
 self.var_used = self.var_used + s;
 result = r;
 }
@@ -3414,16 +3665,16 @@ result }
 
 pub fn free_node(&mut self, mut p: i32, mut s: i32) {
 let mut q: i32 = Default::default();
-self.mem[(p - self.size.mem_min) as usize].set_lh(s);
-self.mem[(p - self.size.mem_min) as usize].set_rh(268435455);
-q = self.mem[(self.rover + 1 - self.size.mem_min) as usize].lh();
-self.mem[(p + 1 - self.size.mem_min) as usize].set_lh(q);
-let t4 = (p + 1 - self.size.mem_min) as usize;
+self.mem[p as usize].set_lh(s);
+self.mem[p as usize].set_rh(268435455);
+q = self.mem[(self.rover + 1) as usize].lh();
+self.mem[(p + 1) as usize].set_lh(q);
+let t4 = (p + 1) as usize;
 let t5 = self.rover;
 self.mem[t4].set_rh(t5);
-let t6 = (self.rover + 1 - self.size.mem_min) as usize;
+let t6 = (self.rover + 1) as usize;
 self.mem[t6].set_lh(p);
-self.mem[(q + 1 - self.size.mem_min) as usize].set_rh(p);
+self.mem[(q + 1) as usize].set_rh(p);
 self.var_used = self.var_used - s;
 }
 
@@ -3433,41 +3684,41 @@ let mut q: i32 = Default::default();
 let mut r: i32 = Default::default();
 let mut old_rover: i32 = Default::default();
 p = self.get_node(1073741824);
-p = self.mem[(self.rover + 1 - self.size.mem_min) as usize].rh();
-let t1 = (self.rover + 1 - self.size.mem_min) as usize;
+p = self.mem[(self.rover + 1) as usize].rh();
+let t1 = (self.rover + 1) as usize;
 self.mem[t1].set_rh(268435455);
 old_rover = self.rover;
 while p != old_rover {
 if p < self.rover {
 q = p;
-p = self.mem[(q + 1 - self.size.mem_min) as usize].rh();
-let t2 = (q + 1 - self.size.mem_min) as usize;
+p = self.mem[(q + 1) as usize].rh();
+let t2 = (q + 1) as usize;
 let t3 = self.rover;
 self.mem[t2].set_rh(t3);
 self.rover = q;
 } else {
 q = self.rover;
-while self.mem[(q + 1 - self.size.mem_min) as usize].rh() < p {
-q = self.mem[(q + 1 - self.size.mem_min) as usize].rh();
+while self.mem[(q + 1) as usize].rh() < p {
+q = self.mem[(q + 1) as usize].rh();
 }
-r = self.mem[(p + 1 - self.size.mem_min) as usize].rh();
-let t4 = (p + 1 - self.size.mem_min) as usize;
-let t5 = self.mem[(q + 1 - self.size.mem_min) as usize].rh();
+r = self.mem[(p + 1) as usize].rh();
+let t4 = (p + 1) as usize;
+let t5 = self.mem[(q + 1) as usize].rh();
 self.mem[t4].set_rh(t5);
-self.mem[(q + 1 - self.size.mem_min) as usize].set_rh(p);
+self.mem[(q + 1) as usize].set_rh(p);
 p = r;
 }
 }
 p = self.rover;
-while self.mem[(p + 1 - self.size.mem_min) as usize].rh() != 268435455 {
-let t7 = (self.mem[(p + 1 - self.size.mem_min) as usize].rh() + 1 - self.size.mem_min) as usize;
+while self.mem[(p + 1) as usize].rh() != 268435455 {
+let t7 = (self.mem[(p + 1) as usize].rh() + 1) as usize;
 self.mem[t7].set_lh(p);
-p = self.mem[(p + 1 - self.size.mem_min) as usize].rh();
+p = self.mem[(p + 1) as usize].rh();
 }
-let t8 = (p + 1 - self.size.mem_min) as usize;
+let t8 = (p + 1) as usize;
 let t9 = self.rover;
 self.mem[t8].set_rh(t9);
-let t10 = (self.rover + 1 - self.size.mem_min) as usize;
+let t10 = (self.rover + 1) as usize;
 self.mem[t10].set_lh(p);
 }
 
@@ -3475,16 +3726,16 @@ pub fn new_null_box(&mut self) -> i32 {
 let mut result: i32 = Default::default();
 let mut p: i32 = Default::default();
 p = self.get_node(BOX_NODE_SIZE);
-self.mem[(p - self.size.mem_min) as usize].set_b0(HLIST_NODE);
-self.mem[(p - self.size.mem_min) as usize].set_b1(MIN_QUARTERWORD);
-self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].set_int(0);
-self.mem[(p + DEPTH_OFFSET - self.size.mem_min) as usize].set_int(0);
-self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].set_int(0);
-self.mem[(p + 4 - self.size.mem_min) as usize].set_int(0);
-self.mem[(p + LIST_OFFSET - self.size.mem_min) as usize].set_rh(0);
-self.mem[(p + LIST_OFFSET - self.size.mem_min) as usize].set_b0(NORMAL);
-self.mem[(p + LIST_OFFSET - self.size.mem_min) as usize].set_b1(NORMAL);
-self.mem[(p + GLUE_OFFSET - self.size.mem_min) as usize].set_gr(0.0);
+self.mem[p as usize].set_b0(HLIST_NODE);
+self.mem[p as usize].set_b1(MIN_QUARTERWORD);
+self.mem[(p + WIDTH_OFFSET) as usize].set_int(0);
+self.mem[(p + DEPTH_OFFSET) as usize].set_int(0);
+self.mem[(p + HEIGHT_OFFSET) as usize].set_int(0);
+self.mem[(p + 4) as usize].set_int(0);
+self.mem[(p + LIST_OFFSET) as usize].set_rh(0);
+self.mem[(p + LIST_OFFSET) as usize].set_b0(NORMAL);
+self.mem[(p + LIST_OFFSET) as usize].set_b1(NORMAL);
+self.mem[(p + GLUE_OFFSET) as usize].set_gr(0.0);
 result = p;
 result }
 
@@ -3492,11 +3743,11 @@ pub fn new_rule(&mut self) -> i32 {
 let mut result: i32 = Default::default();
 let mut p: i32 = Default::default();
 p = self.get_node(RULE_NODE_SIZE);
-self.mem[(p - self.size.mem_min) as usize].set_b0(RULE_NODE);
-self.mem[(p - self.size.mem_min) as usize].set_b1(0);
-self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].set_int(-1073741824);
-self.mem[(p + DEPTH_OFFSET - self.size.mem_min) as usize].set_int(-1073741824);
-self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].set_int(-1073741824);
+self.mem[p as usize].set_b0(RULE_NODE);
+self.mem[p as usize].set_b1(0);
+self.mem[(p + WIDTH_OFFSET) as usize].set_int(-1073741824);
+self.mem[(p + DEPTH_OFFSET) as usize].set_int(-1073741824);
+self.mem[(p + HEIGHT_OFFSET) as usize].set_int(-1073741824);
 result = p;
 result }
 
@@ -3504,13 +3755,13 @@ pub fn new_ligature(&mut self, mut f: i32, mut c: i32, mut q: i32) -> i32 {
 let mut result: i32 = Default::default();
 let mut p: i32 = Default::default();
 p = self.get_node(SMALL_NODE_SIZE);
-self.mem[(p - self.size.mem_min) as usize].set_b0(LIGATURE_NODE);
-let t2 = (p + 1 - self.size.mem_min) as usize;
+self.mem[p as usize].set_b0(LIGATURE_NODE);
+let t2 = (p + 1) as usize;
 self.mem[t2].set_b0(f);
-let t3 = (p + 1 - self.size.mem_min) as usize;
+let t3 = (p + 1) as usize;
 self.mem[t3].set_b1(c);
-self.mem[(p + 1 - self.size.mem_min) as usize].set_rh(q);
-self.mem[(p - self.size.mem_min) as usize].set_b1(0);
+self.mem[(p + 1) as usize].set_rh(q);
+self.mem[p as usize].set_b1(0);
 result = p;
 result }
 
@@ -3518,9 +3769,9 @@ pub fn new_lig_item(&mut self, mut c: i32) -> i32 {
 let mut result: i32 = Default::default();
 let mut p: i32 = Default::default();
 p = self.get_node(SMALL_NODE_SIZE);
-let t1 = (p - self.size.mem_min) as usize;
+let t1 = p as usize;
 self.mem[t1].set_b1(c);
-self.mem[(p + 1 - self.size.mem_min) as usize].set_rh(0);
+self.mem[(p + 1) as usize].set_rh(0);
 result = p;
 result }
 
@@ -3528,10 +3779,10 @@ pub fn new_disc(&mut self) -> i32 {
 let mut result: i32 = Default::default();
 let mut p: i32 = Default::default();
 p = self.get_node(SMALL_NODE_SIZE);
-self.mem[(p - self.size.mem_min) as usize].set_b0(DISC_NODE);
-self.mem[(p - self.size.mem_min) as usize].set_b1(0);
-self.mem[(p + 1 - self.size.mem_min) as usize].set_lh(0);
-self.mem[(p + 1 - self.size.mem_min) as usize].set_rh(0);
+self.mem[p as usize].set_b0(DISC_NODE);
+self.mem[p as usize].set_b1(0);
+self.mem[(p + 1) as usize].set_lh(0);
+self.mem[(p + 1) as usize].set_rh(0);
 result = p;
 result }
 
@@ -3539,9 +3790,9 @@ pub fn new_math(&mut self, mut w: i32, mut s: i32) -> i32 {
 let mut result: i32 = Default::default();
 let mut p: i32 = Default::default();
 p = self.get_node(SMALL_NODE_SIZE);
-self.mem[(p - self.size.mem_min) as usize].set_b0(MATH_NODE);
-self.mem[(p - self.size.mem_min) as usize].set_b1(s);
-self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].set_int(w);
+self.mem[p as usize].set_b0(MATH_NODE);
+self.mem[p as usize].set_b1(s);
+self.mem[(p + WIDTH_OFFSET) as usize].set_int(w);
 result = p;
 result }
 
@@ -3549,18 +3800,18 @@ pub fn new_spec(&mut self, mut p: i32) -> i32 {
 let mut result: i32 = Default::default();
 let mut q: i32 = Default::default();
 q = self.get_node(GLUE_SPEC_SIZE);
-let t1 = (q - self.size.mem_min) as usize;
-let t2 = self.mem[(p - self.size.mem_min) as usize];
+let t1 = q as usize;
+let t2 = self.mem[p as usize];
 self.mem[t1] = t2;
-self.mem[(q - self.size.mem_min) as usize].set_rh(0);
-let t4 = (q + WIDTH_OFFSET - self.size.mem_min) as usize;
-let t5 = self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+self.mem[q as usize].set_rh(0);
+let t4 = (q + WIDTH_OFFSET) as usize;
+let t5 = self.mem[(p + WIDTH_OFFSET) as usize].int();
 self.mem[t4].set_int(t5);
-let t6 = (q + 2 - self.size.mem_min) as usize;
-let t7 = self.mem[(p + 2 - self.size.mem_min) as usize].int();
+let t6 = (q + 2) as usize;
+let t7 = self.mem[(p + 2) as usize].int();
 self.mem[t6].set_int(t7);
-let t8 = (q + 3 - self.size.mem_min) as usize;
-let t9 = self.mem[(p + 3 - self.size.mem_min) as usize].int();
+let t8 = (q + 3) as usize;
+let t9 = self.mem[(p + 3) as usize].int();
 self.mem[t8].set_int(t9);
 result = q;
 result }
@@ -3570,13 +3821,13 @@ let mut result: i32 = Default::default();
 let mut p: i32 = Default::default();
 let mut q: i32 = Default::default();
 p = self.get_node(SMALL_NODE_SIZE);
-self.mem[(p - self.size.mem_min) as usize].set_b0(GLUE_NODE);
-self.mem[(p - self.size.mem_min) as usize].set_b1(n + 1);
-self.mem[(p + 1 - self.size.mem_min) as usize].set_rh(0);
+self.mem[p as usize].set_b0(GLUE_NODE);
+self.mem[p as usize].set_b1(n + 1);
+self.mem[(p + 1) as usize].set_rh(0);
 q = self.eqtb[(GLUE_BASE + n - ACTIVE_BASE) as usize].rh();
-self.mem[(p + 1 - self.size.mem_min) as usize].set_lh(q);
-let t5 = (q - self.size.mem_min) as usize;
-let t6 = self.mem[(q - self.size.mem_min) as usize].rh() + 1;
+self.mem[(p + 1) as usize].set_lh(q);
+let t5 = q as usize;
+let t6 = self.mem[q as usize].rh() + 1;
 self.mem[t5].set_rh(t6);
 result = p;
 result }
@@ -3585,12 +3836,12 @@ pub fn new_glue(&mut self, mut q: i32) -> i32 {
 let mut result: i32 = Default::default();
 let mut p: i32 = Default::default();
 p = self.get_node(SMALL_NODE_SIZE);
-self.mem[(p - self.size.mem_min) as usize].set_b0(GLUE_NODE);
-self.mem[(p - self.size.mem_min) as usize].set_b1(NORMAL);
-self.mem[(p + 1 - self.size.mem_min) as usize].set_rh(0);
-self.mem[(p + 1 - self.size.mem_min) as usize].set_lh(q);
-let t5 = (q - self.size.mem_min) as usize;
-let t6 = self.mem[(q - self.size.mem_min) as usize].rh() + 1;
+self.mem[p as usize].set_b0(GLUE_NODE);
+self.mem[p as usize].set_b1(NORMAL);
+self.mem[(p + 1) as usize].set_rh(0);
+self.mem[(p + 1) as usize].set_lh(q);
+let t5 = q as usize;
+let t6 = self.mem[q as usize].rh() + 1;
 self.mem[t5].set_rh(t6);
 result = p;
 result }
@@ -3600,9 +3851,9 @@ let mut result: i32 = Default::default();
 let mut p: i32 = Default::default();
 self.temp_ptr = self.new_spec(self.eqtb[(GLUE_BASE + n - ACTIVE_BASE) as usize].rh());
 p = self.new_glue(self.temp_ptr);
-let t1 = (self.temp_ptr - self.size.mem_min) as usize;
+let t1 = self.temp_ptr as usize;
 self.mem[t1].set_rh(0);
-self.mem[(p - self.size.mem_min) as usize].set_b1(n + 1);
+self.mem[p as usize].set_b1(n + 1);
 result = p;
 result }
 
@@ -3610,9 +3861,9 @@ pub fn new_kern(&mut self, mut w: i32) -> i32 {
 let mut result: i32 = Default::default();
 let mut p: i32 = Default::default();
 p = self.get_node(SMALL_NODE_SIZE);
-self.mem[(p - self.size.mem_min) as usize].set_b0(KERN_NODE);
-self.mem[(p - self.size.mem_min) as usize].set_b1(NORMAL);
-self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].set_int(w);
+self.mem[p as usize].set_b0(KERN_NODE);
+self.mem[p as usize].set_b1(NORMAL);
+self.mem[(p + WIDTH_OFFSET) as usize].set_int(w);
 result = p;
 result }
 
@@ -3620,9 +3871,9 @@ pub fn new_penalty(&mut self, mut m: i32) -> i32 {
 let mut result: i32 = Default::default();
 let mut p: i32 = Default::default();
 p = self.get_node(SMALL_NODE_SIZE);
-self.mem[(p - self.size.mem_min) as usize].set_b0(PENALTY_NODE);
-self.mem[(p - self.size.mem_min) as usize].set_b1(0);
-self.mem[(p + 1 - self.size.mem_min) as usize].set_int(m);
+self.mem[p as usize].set_b0(PENALTY_NODE);
+self.mem[p as usize].set_b1(0);
+self.mem[(p + 1) as usize].set_int(m);
 result = p;
 result }
 
@@ -3631,43 +3882,50 @@ let mut n: i32 = Default::default();
 while p > self.size.mem_min {
 if p >= self.hi_mem_min {
 if p <= self.mem_end {
-if self.mem[(p - self.size.mem_min) as usize].b0() != self.font_in_short_display {
-if (self.mem[(p - self.size.mem_min) as usize].b0() < FONT_BASE) || (self.mem[(p - self.size.mem_min) as usize].b0() > self.size.font_max) {
+if self.mem[p as usize].b0() != self.font_in_short_display {
+if (self.mem[p as usize].b0() < FONT_BASE) || (self.mem[p as usize].b0() > self.size.font_max) {
 self.print_char(42);
 } else {
-self.print_esc(self.hash[(FONT_ID_BASE + self.mem[(p - self.size.mem_min) as usize].b0() - HASH_BASE) as usize].rh());
+self.print_esc(self.hash[(FONT_ID_BASE + self.mem[p as usize].b0() - HASH_BASE) as usize].rh());
+if self.ltx_on {
+self.ltx_print_spread(self.mem[p as usize].b0());
+}
 }
 self.print_char(32);
-self.font_in_short_display = self.mem[(p - self.size.mem_min) as usize].b0();
+self.font_in_short_display = self.mem[p as usize].b0();
 }
-self.print(self.mem[(p - self.size.mem_min) as usize].b1() - MIN_QUARTERWORD);
+self.print(self.mem[p as usize].b1() - MIN_QUARTERWORD);
 }
 } else {
-match self.mem[(p - self.size.mem_min) as usize].b0() {
+match self.mem[p as usize].b0() {
 0 | 1 | 3 | 8 | 4 | 5 | 13 => { // hlist_node, vlist_node, ins_node, whatsit_node, mark_node, adjust_node, unset_node
-self.print(308);
+self.print(309);
 }
 2 => { // rule_node
 self.print_char(124);
 }
 10 => { // glue_node
-if self.mem[(p + 1 - self.size.mem_min) as usize].lh() != self.size.mem_bot {
+if self.mem[(p + 1) as usize].lh() != self.size.mem_bot {
 self.print_char(32);
 }
 }
 9 => { // math_node
+if self.mem[p as usize].b1() >= L_CODE {
+self.print(309);
+} else {
 self.print_char(36);
 }
+}
 6 => { // ligature_node
-self.short_display(self.mem[(p + 1 - self.size.mem_min) as usize].rh());
+self.short_display(self.mem[(p + 1) as usize].rh());
 }
 7 => { // disc_node
-self.short_display(self.mem[(p + 1 - self.size.mem_min) as usize].lh());
-self.short_display(self.mem[(p + 1 - self.size.mem_min) as usize].rh());
-n = self.mem[(p - self.size.mem_min) as usize].b1();
+self.short_display(self.mem[(p + 1) as usize].lh());
+self.short_display(self.mem[(p + 1) as usize].rh());
+n = self.mem[p as usize].b1();
 while n > 0 {
-if self.mem[(p - self.size.mem_min) as usize].rh() != 0 {
-p = self.mem[(p - self.size.mem_min) as usize].rh();
+if self.mem[p as usize].rh() != 0 {
+p = self.mem[p as usize].rh();
 }
 n = n - 1;
 }
@@ -3676,30 +3934,33 @@ _ => {
 }
 }
 }
-p = self.mem[(p - self.size.mem_min) as usize].rh();
+p = self.mem[p as usize].rh();
 }
 }
 
 pub fn print_font_and_char(&mut self, mut p: i32) {
 if p > self.mem_end {
-self.print_esc(309);
+self.print_esc(310);
 } else {
-if (self.mem[(p - self.size.mem_min) as usize].b0() < FONT_BASE) || (self.mem[(p - self.size.mem_min) as usize].b0() > self.size.font_max) {
+if (self.mem[p as usize].b0() < FONT_BASE) || (self.mem[p as usize].b0() > self.size.font_max) {
 self.print_char(42);
 } else {
-self.print_esc(self.hash[(FONT_ID_BASE + self.mem[(p - self.size.mem_min) as usize].b0() - HASH_BASE) as usize].rh());
+self.print_esc(self.hash[(FONT_ID_BASE + self.mem[p as usize].b0() - HASH_BASE) as usize].rh());
+if self.ltx_on {
+self.ltx_print_spread(self.mem[p as usize].b0());
+}
 }
 self.print_char(32);
-self.print(self.mem[(p - self.size.mem_min) as usize].b1() - MIN_QUARTERWORD);
+self.print(self.mem[p as usize].b1() - MIN_QUARTERWORD);
 }
 }
 
 pub fn print_mark(&mut self, mut p: i32) {
 self.print_char(123);
 if (p < self.hi_mem_min) || (p > self.mem_end) {
-self.print_esc(309);
+self.print_esc(310);
 } else {
-self.show_token_list(self.mem[(p - self.size.mem_min) as usize].rh(), 0, self.size.max_print_line - 10);
+self.show_token_list(self.mem[p as usize].rh(), 0, self.size.max_print_line - 10);
 }
 self.print_char(125);
 }
@@ -3715,10 +3976,10 @@ self.print_scaled(d);
 pub fn print_glue(&mut self, mut d: i32, mut order: i32, mut s: i32) {
 self.print_scaled(d);
 if (order < NORMAL) || (order > FILLL) {
-self.print(310);
+self.print(311);
 } else {
 if order > NORMAL {
-self.print(311);
+self.print(312);
 while order > FIL {
 self.print_char(108);
 order = order - 1;
@@ -3735,32 +3996,32 @@ pub fn print_spec(&mut self, mut p: i32, mut s: i32) {
 if (p < self.size.mem_min) || (p >= self.lo_mem_max) {
 self.print_char(42);
 } else {
-self.print_scaled(self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].int());
+self.print_scaled(self.mem[(p + WIDTH_OFFSET) as usize].int());
 if s != 0 {
 self.print(s);
 }
-if self.mem[(p + 2 - self.size.mem_min) as usize].int() != 0 {
-self.print(312);
-self.print_glue(self.mem[(p + 2 - self.size.mem_min) as usize].int(), self.mem[(p - self.size.mem_min) as usize].b0(), s);
-}
-if self.mem[(p + 3 - self.size.mem_min) as usize].int() != 0 {
+if self.mem[(p + 2) as usize].int() != 0 {
 self.print(313);
-self.print_glue(self.mem[(p + 3 - self.size.mem_min) as usize].int(), self.mem[(p - self.size.mem_min) as usize].b1(), s);
+self.print_glue(self.mem[(p + 2) as usize].int(), self.mem[p as usize].b0(), s);
+}
+if self.mem[(p + 3) as usize].int() != 0 {
+self.print(314);
+self.print_glue(self.mem[(p + 3) as usize].int(), self.mem[p as usize].b1(), s);
 }
 }
 }
 
 pub fn print_fam_and_char(&mut self, mut p: i32) {
-self.print_esc(464);
-self.print_int(self.mem[(p - self.size.mem_min) as usize].b0());
+self.print_esc(469);
+self.print_int(self.mem[p as usize].b0());
 self.print_char(32);
-self.print(self.mem[(p - self.size.mem_min) as usize].b1() - MIN_QUARTERWORD);
+self.print(self.mem[p as usize].b1() - MIN_QUARTERWORD);
 }
 
 pub fn print_delimiter(&mut self, mut p: i32) {
 let mut a: i32 = Default::default();
-a = ((self.mem[(p - self.size.mem_min) as usize].b0() * 256) + self.mem[(p - self.size.mem_min) as usize].b1()) - MIN_QUARTERWORD;
-a = (((a * 4096) + (self.mem[(p - self.size.mem_min) as usize].b2() * 256)) + self.mem[(p - self.size.mem_min) as usize].b3()) - MIN_QUARTERWORD;
+a = ((self.mem[p as usize].b0() * 256) + self.mem[p as usize].b1()) - MIN_QUARTERWORD;
+a = (((a * 4096) + (self.mem[p as usize].b2() * 256)) + self.mem[p as usize].b3()) - MIN_QUARTERWORD;
 if a < 0 {
 self.print_int(a);
 } else {
@@ -3769,20 +4030,20 @@ self.print_hex(a);
 }
 
 pub fn show_info(&mut self) {
-self.show_node_list(self.mem[(self.temp_ptr - self.size.mem_min) as usize].lh());
+self.show_node_list(self.mem[self.temp_ptr as usize].lh());
 }
 
 pub fn print_subsidiary_data(&mut self, mut p: i32, mut c: i32) {
 if (self.pool_ptr - self.str_start[self.str_ptr as usize]) >= self.depth_threshold {
-if self.mem[(p - self.size.mem_min) as usize].rh() != EMPTY {
-self.print(314);
+if self.mem[p as usize].rh() != EMPTY {
+self.print(315);
 }
 } else {
 let t1 = self.pool_ptr as usize;
 self.str_pool[t1] = c;
 self.pool_ptr = self.pool_ptr + 1;
 self.temp_ptr = p;
-match self.mem[(p - self.size.mem_min) as usize].rh() {
+match self.mem[p as usize].rh() {
 1 => { // math_char
 self.print_ln();
 self.print_current_string();
@@ -3792,10 +4053,10 @@ self.print_fam_and_char(p);
 self.show_info();
 }
 3 => { // sub_mlist
-if self.mem[(p - self.size.mem_min) as usize].lh() == 0 {
+if self.mem[p as usize].lh() == 0 {
 self.print_ln();
 self.print_current_string();
-self.print(860);
+self.print(871);
 } else {
 self.show_info();
 }
@@ -3810,19 +4071,19 @@ self.pool_ptr = self.pool_ptr - 1;
 pub fn print_style(&mut self, mut c: i32) {
 match c / 2 {
 0 => { // 0
-self.print_esc(861);
+self.print_esc(872);
 }
 1 => { // 1
-self.print_esc(862);
+self.print_esc(873);
 }
 2 => { // 2
-self.print_esc(863);
+self.print_esc(874);
 }
 3 => { // 3
-self.print_esc(864);
+self.print_esc(875);
 }
 _ => {
-self.print(865);
+self.print(876);
 }
 }
 }
@@ -3830,61 +4091,61 @@ self.print(865);
 pub fn print_skip_param(&mut self, mut n: i32) {
 match n {
 0 => { // line_skip_code
-self.print_esc(376);
-}
-1 => { // baseline_skip_code
-self.print_esc(377);
-}
-2 => { // par_skip_code
-self.print_esc(378);
-}
-3 => { // above_display_skip_code
-self.print_esc(379);
-}
-4 => { // below_display_skip_code
-self.print_esc(380);
-}
-5 => { // above_display_short_skip_code
 self.print_esc(381);
 }
-6 => { // below_display_short_skip_code
+1 => { // baseline_skip_code
 self.print_esc(382);
 }
-7 => { // left_skip_code
+2 => { // par_skip_code
 self.print_esc(383);
 }
-8 => { // right_skip_code
+3 => { // above_display_skip_code
 self.print_esc(384);
 }
-9 => { // top_skip_code
+4 => { // below_display_skip_code
 self.print_esc(385);
 }
-10 => { // split_top_skip_code
+5 => { // above_display_short_skip_code
 self.print_esc(386);
 }
-11 => { // tab_skip_code
+6 => { // below_display_short_skip_code
 self.print_esc(387);
 }
-12 => { // space_skip_code
+7 => { // left_skip_code
 self.print_esc(388);
 }
-13 => { // xspace_skip_code
+8 => { // right_skip_code
 self.print_esc(389);
 }
-14 => { // par_fill_skip_code
+9 => { // top_skip_code
 self.print_esc(390);
 }
-15 => { // thin_mu_skip_code
+10 => { // split_top_skip_code
 self.print_esc(391);
 }
-16 => { // med_mu_skip_code
+11 => { // tab_skip_code
 self.print_esc(392);
 }
-17 => { // thick_mu_skip_code
+12 => { // space_skip_code
 self.print_esc(393);
 }
+13 => { // xspace_skip_code
+self.print_esc(394);
+}
+14 => { // par_fill_skip_code
+self.print_esc(395);
+}
+15 => { // thin_mu_skip_code
+self.print_esc(396);
+}
+16 => { // med_mu_skip_code
+self.print_esc(397);
+}
+17 => { // thick_mu_skip_code
+self.print_esc(398);
+}
 _ => {
-self.print(394);
+self.print(399);
 }
 }
 }
@@ -3895,7 +4156,7 @@ let mut g: f64 = Default::default();
 'exit_on1: {
 if (self.pool_ptr - self.str_start[self.str_ptr as usize]) > self.depth_threshold {
 if p > 0 {
-self.print(314);
+self.print(315);
 }
 break 'exit_on1;
 }
@@ -3904,371 +4165,407 @@ while p > self.size.mem_min {
 self.print_ln();
 self.print_current_string();
 if p > self.mem_end {
-self.print(315);
+self.print(316);
 break 'exit_on1;
 }
 n = n + 1;
 if n > self.breadth_max {
-self.print(316);
+self.print(317);
 break 'exit_on1;
 }
 if p >= self.hi_mem_min {
 self.print_font_and_char(p);
 } else {
-match self.mem[(p - self.size.mem_min) as usize].b0() {
+match self.mem[p as usize].b0() {
 0 | 1 | 13 => { // hlist_node, vlist_node, unset_node
-if self.mem[(p - self.size.mem_min) as usize].b0() == HLIST_NODE {
+if self.mem[p as usize].b0() == HLIST_NODE {
 self.print_esc(104);
 } else {
-if self.mem[(p - self.size.mem_min) as usize].b0() == VLIST_NODE {
+if self.mem[p as usize].b0() == VLIST_NODE {
 self.print_esc(118);
 } else {
-self.print_esc(318);
+self.print_esc(319);
 }
 }
-self.print(319);
-self.print_scaled(self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].int());
-self.print_char(43);
-self.print_scaled(self.mem[(p + DEPTH_OFFSET - self.size.mem_min) as usize].int());
 self.print(320);
-self.print_scaled(self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].int());
-if self.mem[(p - self.size.mem_min) as usize].b0() == UNSET_NODE {
-if self.mem[(p - self.size.mem_min) as usize].b1() != MIN_QUARTERWORD {
-self.print(286);
-self.print_int((self.mem[(p - self.size.mem_min) as usize].b1() - MIN_QUARTERWORD) + 1);
-self.print(322);
-}
-if self.mem[(p + GLUE_OFFSET - self.size.mem_min) as usize].int() != 0 {
+self.print_scaled(self.mem[(p + HEIGHT_OFFSET) as usize].int());
+self.print_char(43);
+self.print_scaled(self.mem[(p + DEPTH_OFFSET) as usize].int());
+self.print(321);
+self.print_scaled(self.mem[(p + WIDTH_OFFSET) as usize].int());
+if self.mem[p as usize].b0() == UNSET_NODE {
+if self.mem[p as usize].b1() != MIN_QUARTERWORD {
+self.print(287);
+self.print_int((self.mem[p as usize].b1() - MIN_QUARTERWORD) + 1);
 self.print(323);
-self.print_glue(self.mem[(p + GLUE_OFFSET - self.size.mem_min) as usize].int(), self.mem[(p + LIST_OFFSET - self.size.mem_min) as usize].b1(), 0);
 }
-if self.mem[(p + 4 - self.size.mem_min) as usize].int() != 0 {
+if self.mem[(p + GLUE_OFFSET) as usize].int() != 0 {
 self.print(324);
-self.print_glue(self.mem[(p + 4 - self.size.mem_min) as usize].int(), self.mem[(p + LIST_OFFSET - self.size.mem_min) as usize].b0(), 0);
+self.print_glue(self.mem[(p + GLUE_OFFSET) as usize].int(), self.mem[(p + LIST_OFFSET) as usize].b1(), 0);
+}
+if self.mem[(p + 4) as usize].int() != 0 {
+self.print(325);
+self.print_glue(self.mem[(p + 4) as usize].int(), self.mem[(p + LIST_OFFSET) as usize].b0(), 0);
 }
 } else {
-g = self.mem[(p + GLUE_OFFSET - self.size.mem_min) as usize].gr();
-if (g != 0.0) && (self.mem[(p + LIST_OFFSET - self.size.mem_min) as usize].b0() != NORMAL) {
-self.print(325);
-if self.mem[(p + LIST_OFFSET - self.size.mem_min) as usize].b0() == SHRINKING {
+g = self.mem[(p + GLUE_OFFSET) as usize].gr();
+if (g != 0.0) && (self.mem[(p + LIST_OFFSET) as usize].b0() != NORMAL) {
 self.print(326);
-}
-if self.mem[(p + GLUE_OFFSET - self.size.mem_min) as usize].int().abs() < 1048576 {
+if self.mem[(p + LIST_OFFSET) as usize].b0() == SHRINKING {
 self.print(327);
+}
+if self.mem[(p + GLUE_OFFSET) as usize].int().abs() < 1048576 {
+self.print(328);
 } else {
 if g.abs() > 20000.0 {
 if g > 0.0 {
 self.print_char(62);
 } else {
-self.print(328);
+self.print(329);
 }
-self.print_glue(20000 * 65536, self.mem[(p + LIST_OFFSET - self.size.mem_min) as usize].b1(), 0);
+self.print_glue(20000 * 65536, self.mem[(p + LIST_OFFSET) as usize].b1(), 0);
 } else {
-self.print_glue(round(f64::from(65536) * g), self.mem[(p + LIST_OFFSET - self.size.mem_min) as usize].b1(), 0);
+self.print_glue(round(f64::from(65536) * g), self.mem[(p + LIST_OFFSET) as usize].b1(), 0);
 }
 }
 }
-if self.mem[(p + 4 - self.size.mem_min) as usize].int() != 0 {
-self.print(321);
-self.print_scaled(self.mem[(p + 4 - self.size.mem_min) as usize].int());
+if self.mem[(p + 4) as usize].int() != 0 {
+self.print(322);
+self.print_scaled(self.mem[(p + 4) as usize].int());
+}
+if self.etex_mode == 1 {
+if (self.mem[p as usize].b0() == HLIST_NODE) && ((self.mem[p as usize].b1() - MIN_QUARTERWORD) == DLIST) {
+self.print(1365);
+}
 }
 }
 let t2 = self.pool_ptr as usize;
 self.str_pool[t2] = 46;
 self.pool_ptr = self.pool_ptr + 1;
-self.show_node_list(self.mem[(p + LIST_OFFSET - self.size.mem_min) as usize].rh());
+self.show_node_list(self.mem[(p + LIST_OFFSET) as usize].rh());
 self.pool_ptr = self.pool_ptr - 1;
 }
 2 => { // rule_node
-self.print_esc(329);
-self.print_rule_dimen(self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].int());
+self.print_esc(330);
+self.print_rule_dimen(self.mem[(p + HEIGHT_OFFSET) as usize].int());
 self.print_char(43);
-self.print_rule_dimen(self.mem[(p + DEPTH_OFFSET - self.size.mem_min) as usize].int());
-self.print(320);
-self.print_rule_dimen(self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].int());
+self.print_rule_dimen(self.mem[(p + DEPTH_OFFSET) as usize].int());
+self.print(321);
+self.print_rule_dimen(self.mem[(p + WIDTH_OFFSET) as usize].int());
 }
 3 => { // ins_node
-self.print_esc(330);
-self.print_int(self.mem[(p - self.size.mem_min) as usize].b1() - MIN_QUARTERWORD);
-self.print(331);
-self.print_scaled(self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].int());
+self.print_esc(331);
+self.print_int(self.mem[p as usize].b1() - MIN_QUARTERWORD);
 self.print(332);
-self.print_spec(self.mem[(p + 4 - self.size.mem_min) as usize].rh(), 0);
-self.print_char(44);
-self.print_scaled(self.mem[(p + DEPTH_OFFSET - self.size.mem_min) as usize].int());
+self.print_scaled(self.mem[(p + HEIGHT_OFFSET) as usize].int());
 self.print(333);
-self.print_int(self.mem[(p + 1 - self.size.mem_min) as usize].int());
+self.print_spec(self.mem[(p + 4) as usize].rh(), 0);
+self.print_char(44);
+self.print_scaled(self.mem[(p + DEPTH_OFFSET) as usize].int());
+self.print(334);
+self.print_int(self.mem[(p + 1) as usize].int());
 let t3 = self.pool_ptr as usize;
 self.str_pool[t3] = 46;
 self.pool_ptr = self.pool_ptr + 1;
-self.show_node_list(self.mem[(p + 4 - self.size.mem_min) as usize].lh());
+self.show_node_list(self.mem[(p + 4) as usize].lh());
 self.pool_ptr = self.pool_ptr - 1;
 }
 8 => { // whatsit_node
-match self.mem[(p - self.size.mem_min) as usize].b1() {
+match self.mem[p as usize].b1() {
 0 => { // open_node
-self.print_write_whatsit(1285, p);
+self.print_write_whatsit(1299, p);
 self.print_char(61);
-self.print_file_name(self.mem[(p + 1 - self.size.mem_min) as usize].rh(), self.mem[(p + 2 - self.size.mem_min) as usize].lh(), self.mem[(p + 2 - self.size.mem_min) as usize].rh());
+self.print_file_name(self.mem[(p + 1) as usize].rh(), self.mem[(p + 2) as usize].lh(), self.mem[(p + 2) as usize].rh());
 }
 1 => { // write_node
-self.print_write_whatsit(594, p);
-self.print_mark(self.mem[(p + 1 - self.size.mem_min) as usize].rh());
+self.print_write_whatsit(603, p);
+self.print_mark(self.mem[(p + 1) as usize].rh());
 }
 2 => { // close_node
-self.print_write_whatsit(1286, p);
+self.print_write_whatsit(1300, p);
 }
 3 => { // special_node
-self.print_esc(1287);
-self.print_mark(self.mem[(p + 1 - self.size.mem_min) as usize].rh());
+self.print_esc(1301);
+self.print_mark(self.mem[(p + 1) as usize].rh());
 }
 4 => { // language_node
-self.print_esc(1289);
-self.print_int(self.mem[(p + 1 - self.size.mem_min) as usize].rh());
-self.print(1292);
-self.print_int(self.mem[(p + 1 - self.size.mem_min) as usize].b0());
+self.print_esc(1303);
+self.print_int(self.mem[(p + 1) as usize].rh());
+self.print(1304);
+self.print_int(self.mem[(p + 1) as usize].b0());
 self.print_char(44);
-self.print_int(self.mem[(p + 1 - self.size.mem_min) as usize].b1());
+self.print_int(self.mem[(p + 1) as usize].b1());
 self.print_char(41);
 }
 _ => {
-self.print(1293);
+self.ltx_show_node(p);
 }
 }
 }
 10 => { // glue_node
-if self.mem[(p - self.size.mem_min) as usize].b1() >= A_LEADERS {
-self.print_esc(338);
-if self.mem[(p - self.size.mem_min) as usize].b1() == C_LEADERS {
+if self.mem[p as usize].b1() >= A_LEADERS {
+self.print_esc(339);
+if self.mem[p as usize].b1() == C_LEADERS {
 self.print_char(99);
 } else {
-if self.mem[(p - self.size.mem_min) as usize].b1() == X_LEADERS {
+if self.mem[p as usize].b1() == X_LEADERS {
 self.print_char(120);
 }
 }
-self.print(339);
-self.print_spec(self.mem[(p + 1 - self.size.mem_min) as usize].lh(), 0);
+self.print(340);
+self.print_spec(self.mem[(p + 1) as usize].lh(), 0);
 let t4 = self.pool_ptr as usize;
 self.str_pool[t4] = 46;
 self.pool_ptr = self.pool_ptr + 1;
-self.show_node_list(self.mem[(p + 1 - self.size.mem_min) as usize].rh());
+self.show_node_list(self.mem[(p + 1) as usize].rh());
 self.pool_ptr = self.pool_ptr - 1;
 } else {
-self.print_esc(334);
-if self.mem[(p - self.size.mem_min) as usize].b1() != NORMAL {
-self.print_char(40);
-if self.mem[(p - self.size.mem_min) as usize].b1() < COND_MATH_GLUE {
-self.print_skip_param(self.mem[(p - self.size.mem_min) as usize].b1() - 1);
-} else {
-if self.mem[(p - self.size.mem_min) as usize].b1() == COND_MATH_GLUE {
 self.print_esc(335);
+if self.mem[p as usize].b1() != NORMAL {
+self.print_char(40);
+if self.mem[p as usize].b1() < COND_MATH_GLUE {
+self.print_skip_param(self.mem[p as usize].b1() - 1);
 } else {
+if self.mem[p as usize].b1() == COND_MATH_GLUE {
 self.print_esc(336);
+} else {
+self.print_esc(337);
 }
 }
 self.print_char(41);
 }
-if self.mem[(p - self.size.mem_min) as usize].b1() != COND_MATH_GLUE {
+if self.mem[p as usize].b1() != COND_MATH_GLUE {
 self.print_char(32);
-if self.mem[(p - self.size.mem_min) as usize].b1() < COND_MATH_GLUE {
-self.print_spec(self.mem[(p + 1 - self.size.mem_min) as usize].lh(), 0);
+if self.mem[p as usize].b1() < COND_MATH_GLUE {
+self.print_spec(self.mem[(p + 1) as usize].lh(), 0);
 } else {
-self.print_spec(self.mem[(p + 1 - self.size.mem_min) as usize].lh(), 337);
+self.print_spec(self.mem[(p + 1) as usize].lh(), 338);
 }
 }
 }
 }
 11 => { // kern_node
-if self.mem[(p - self.size.mem_min) as usize].b1() != MU_GLUE {
-self.print_esc(340);
-if self.mem[(p - self.size.mem_min) as usize].b1() != NORMAL {
+if self.mem[p as usize].b1() != MU_GLUE {
+self.print_esc(341);
+if (self.mem[p as usize].b1() != NORMAL) && (!(((!(p >= self.hi_mem_min)) && (self.mem[p as usize].b0() == KERN_NODE)) && ((self.mem[p as usize].b1() == LEFT_MARGIN) || (self.mem[p as usize].b1() == RIGHT_MARGIN)))) {
 self.print_char(32);
 }
-self.print_scaled(self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].int());
-if self.mem[(p - self.size.mem_min) as usize].b1() == ACC_KERN {
-self.print(341);
+self.print_scaled(self.mem[(p + WIDTH_OFFSET) as usize].int());
+if self.mem[p as usize].b1() == ACC_KERN {
+self.print(342);
+}
+if self.mem[p as usize].b1() == LEFT_MARGIN {
+self.print(343);
+}
+if self.mem[p as usize].b1() == RIGHT_MARGIN {
+self.print(344);
 }
 } else {
-self.print_esc(342);
-self.print_scaled(self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].int());
-self.print(337);
+self.print_esc(345);
+self.print_scaled(self.mem[(p + WIDTH_OFFSET) as usize].int());
+self.print(338);
 }
 }
 9 => { // math_node
-self.print_esc(343);
-if self.mem[(p - self.size.mem_min) as usize].b1() == BEFORE {
-self.print(344);
+if self.mem[p as usize].b1() > AFTER {
+if (self.mem[p as usize].b1() & 1 != 0) {
+self.print_esc(346);
 } else {
-self.print(345);
+self.print_esc(347);
 }
-if self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].int() != 0 {
-self.print(346);
-self.print_scaled(self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].int());
+if self.mem[p as usize].b1() > R_CODE {
+self.print_char(82);
+} else {
+if self.mem[p as usize].b1() > L_CODE {
+self.print_char(76);
+} else {
+self.print_char(77);
+}
+}
+} else {
+self.print_esc(348);
+if self.mem[p as usize].b1() == BEFORE {
+self.print(349);
+} else {
+self.print(350);
+}
+if self.mem[(p + WIDTH_OFFSET) as usize].int() != 0 {
+self.print(351);
+self.print_scaled(self.mem[(p + WIDTH_OFFSET) as usize].int());
+}
 }
 }
 6 => { // ligature_node
 self.print_font_and_char(p + 1);
-self.print(347);
-if self.mem[(p - self.size.mem_min) as usize].b1() > 1 {
+self.print(352);
+if self.mem[p as usize].b1() > 1 {
 self.print_char(124);
 }
-self.font_in_short_display = self.mem[(p + 1 - self.size.mem_min) as usize].b0();
-self.short_display(self.mem[(p + 1 - self.size.mem_min) as usize].rh());
-if (self.mem[(p - self.size.mem_min) as usize].b1() & 1 != 0) {
+self.font_in_short_display = self.mem[(p + 1) as usize].b0();
+self.short_display(self.mem[(p + 1) as usize].rh());
+if (self.mem[p as usize].b1() & 1 != 0) {
 self.print_char(124);
 }
 self.print_char(41);
 }
 12 => { // penalty_node
-self.print_esc(348);
-self.print_int(self.mem[(p + 1 - self.size.mem_min) as usize].int());
+self.print_esc(353);
+self.print_int(self.mem[(p + 1) as usize].int());
 }
 7 => { // disc_node
-self.print_esc(349);
-if self.mem[(p - self.size.mem_min) as usize].b1() > 0 {
-self.print(350);
-self.print_int(self.mem[(p - self.size.mem_min) as usize].b1());
+self.print_esc(354);
+if self.mem[p as usize].b1() > 0 {
+self.print(355);
+self.print_int(self.mem[p as usize].b1());
 }
 let t5 = self.pool_ptr as usize;
 self.str_pool[t5] = 46;
 self.pool_ptr = self.pool_ptr + 1;
-self.show_node_list(self.mem[(p + 1 - self.size.mem_min) as usize].lh());
+self.show_node_list(self.mem[(p + 1) as usize].lh());
 self.pool_ptr = self.pool_ptr - 1;
 let t6 = self.pool_ptr as usize;
 self.str_pool[t6] = 124;
 self.pool_ptr = self.pool_ptr + 1;
-self.show_node_list(self.mem[(p + 1 - self.size.mem_min) as usize].rh());
+self.show_node_list(self.mem[(p + 1) as usize].rh());
 self.pool_ptr = self.pool_ptr - 1;
 }
 4 => { // mark_node
-self.print_esc(351);
-self.print_mark(self.mem[(p + 1 - self.size.mem_min) as usize].int());
+self.print_esc(356);
+if self.mem[(p + 1) as usize].lh() != 0 {
+self.print_char(115);
+self.print_int(self.mem[(p + 1) as usize].lh());
+}
+self.print_mark(self.mem[(p + 1) as usize].rh());
 }
 5 => { // adjust_node
-self.print_esc(352);
+self.print_esc(357);
 let t7 = self.pool_ptr as usize;
 self.str_pool[t7] = 46;
 self.pool_ptr = self.pool_ptr + 1;
-self.show_node_list(self.mem[(p + 1 - self.size.mem_min) as usize].int());
+self.show_node_list(self.mem[(p + 1) as usize].int());
 self.pool_ptr = self.pool_ptr - 1;
 }
 14 => { // style_node
-self.print_style(self.mem[(p - self.size.mem_min) as usize].b1());
+self.print_style(self.mem[p as usize].b1());
 }
 15 => { // choice_node
-self.print_esc(525);
+self.print_esc(528);
 let t8 = self.pool_ptr as usize;
 self.str_pool[t8] = 68;
 self.pool_ptr = self.pool_ptr + 1;
-self.show_node_list(self.mem[(p + 1 - self.size.mem_min) as usize].lh());
+self.show_node_list(self.mem[(p + 1) as usize].lh());
 self.pool_ptr = self.pool_ptr - 1;
 let t9 = self.pool_ptr as usize;
 self.str_pool[t9] = 84;
 self.pool_ptr = self.pool_ptr + 1;
-self.show_node_list(self.mem[(p + 1 - self.size.mem_min) as usize].rh());
+self.show_node_list(self.mem[(p + 1) as usize].rh());
 self.pool_ptr = self.pool_ptr - 1;
 let t10 = self.pool_ptr as usize;
 self.str_pool[t10] = 83;
 self.pool_ptr = self.pool_ptr + 1;
-self.show_node_list(self.mem[(p + 2 - self.size.mem_min) as usize].lh());
+self.show_node_list(self.mem[(p + 2) as usize].lh());
 self.pool_ptr = self.pool_ptr - 1;
 let t11 = self.pool_ptr as usize;
 self.str_pool[t11] = 115;
 self.pool_ptr = self.pool_ptr + 1;
-self.show_node_list(self.mem[(p + 2 - self.size.mem_min) as usize].rh());
+self.show_node_list(self.mem[(p + 2) as usize].rh());
 self.pool_ptr = self.pool_ptr - 1;
 }
 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 27 | 26 | 29 | 28 | 30 | 31 => { // ord_noad, op_noad, bin_noad, rel_noad, open_noad, close_noad, punct_noad, inner_noad, radical_noad, over_noad, under_noad, vcenter_noad, accent_noad, left_noad, right_noad
-match self.mem[(p - self.size.mem_min) as usize].b0() {
+match self.mem[p as usize].b0() {
 16 => { // ord_noad
-self.print_esc(866);
+self.print_esc(877);
 }
 17 => { // op_noad
-self.print_esc(867);
+self.print_esc(878);
 }
 18 => { // bin_noad
-self.print_esc(868);
+self.print_esc(879);
 }
 19 => { // rel_noad
-self.print_esc(869);
+self.print_esc(880);
 }
 20 => { // open_noad
-self.print_esc(870);
+self.print_esc(881);
 }
 21 => { // close_noad
-self.print_esc(871);
+self.print_esc(882);
 }
 22 => { // punct_noad
-self.print_esc(872);
+self.print_esc(883);
 }
 23 => { // inner_noad
-self.print_esc(873);
+self.print_esc(884);
 }
 27 => { // over_noad
-self.print_esc(874);
+self.print_esc(885);
 }
 26 => { // under_noad
-self.print_esc(875);
+self.print_esc(886);
 }
 29 => { // vcenter_noad
-self.print_esc(539);
+self.print_esc(543);
 }
 24 => { // radical_noad
-self.print_esc(533);
+self.print_esc(537);
 self.print_delimiter(p + 4);
 }
 28 => { // accent_noad
-self.print_esc(508);
+self.print_esc(511);
 self.print_fam_and_char(p + 4);
 }
 30 => { // left_noad
-self.print_esc(876);
+self.print_esc(887);
 self.print_delimiter(p + 1);
 }
 31 => { // right_noad
-self.print_esc(877);
+if self.mem[p as usize].b1() == NORMAL {
+self.print_esc(888);
+} else {
+self.print_esc(889);
+}
 self.print_delimiter(p + 1);
 }
 _ => {
 }
 }
-if self.mem[(p - self.size.mem_min) as usize].b1() != NORMAL {
-if self.mem[(p - self.size.mem_min) as usize].b1() == LIMITS {
-self.print_esc(878);
+if self.mem[p as usize].b0() < LEFT_NOAD {
+if self.mem[p as usize].b1() != NORMAL {
+if self.mem[p as usize].b1() == LIMITS {
+self.print_esc(890);
 } else {
-self.print_esc(879);
+self.print_esc(891);
 }
 }
-if self.mem[(p - self.size.mem_min) as usize].b0() < LEFT_NOAD {
 self.print_subsidiary_data(p + 1, 46);
 }
 self.print_subsidiary_data(p + 2, 94);
 self.print_subsidiary_data(p + 3, 95);
 }
 25 => { // fraction_noad
-self.print_esc(880);
-if self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].int() == 1073741824 {
-self.print(881);
+self.print_esc(892);
+if self.mem[(p + WIDTH_OFFSET) as usize].int() == 1073741824 {
+self.print(893);
 } else {
-self.print_scaled(self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].int());
+self.print_scaled(self.mem[(p + WIDTH_OFFSET) as usize].int());
 }
-if (((self.mem[(p + 4 - self.size.mem_min) as usize].b0() != 0) || (self.mem[(p + 4 - self.size.mem_min) as usize].b1() != MIN_QUARTERWORD)) || (self.mem[(p + 4 - self.size.mem_min) as usize].b2() != 0)) || (self.mem[(p + 4 - self.size.mem_min) as usize].b3() != MIN_QUARTERWORD) {
-self.print(882);
+if (((self.mem[(p + 4) as usize].b0() != 0) || (self.mem[(p + 4) as usize].b1() != MIN_QUARTERWORD)) || (self.mem[(p + 4) as usize].b2() != 0)) || (self.mem[(p + 4) as usize].b3() != MIN_QUARTERWORD) {
+self.print(894);
 self.print_delimiter(p + 4);
 }
-if (((self.mem[(p + 5 - self.size.mem_min) as usize].b0() != 0) || (self.mem[(p + 5 - self.size.mem_min) as usize].b1() != MIN_QUARTERWORD)) || (self.mem[(p + 5 - self.size.mem_min) as usize].b2() != 0)) || (self.mem[(p + 5 - self.size.mem_min) as usize].b3() != MIN_QUARTERWORD) {
-self.print(883);
+if (((self.mem[(p + 5) as usize].b0() != 0) || (self.mem[(p + 5) as usize].b1() != MIN_QUARTERWORD)) || (self.mem[(p + 5) as usize].b2() != 0)) || (self.mem[(p + 5) as usize].b3() != MIN_QUARTERWORD) {
+self.print(895);
 self.print_delimiter(p + 5);
 }
 self.print_subsidiary_data(p + 2, 92);
 self.print_subsidiary_data(p + 3, 47);
 }
 _ => {
-self.print(317);
+self.print(318);
 }
 }
 }
-p = self.mem[(p - self.size.mem_min) as usize].rh();
+p = self.mem[p as usize].rh();
 }
 }
 }
@@ -4287,21 +4584,21 @@ self.print_ln();
 }
 
 pub fn delete_token_ref(&mut self, mut p: i32) {
-if self.mem[(p - self.size.mem_min) as usize].lh() == 0 {
+if self.mem[p as usize].lh() == 0 {
 self.flush_list(p);
 } else {
-let t1 = (p - self.size.mem_min) as usize;
-let t2 = self.mem[(p - self.size.mem_min) as usize].lh() - 1;
+let t1 = p as usize;
+let t2 = self.mem[p as usize].lh() - 1;
 self.mem[t1].set_lh(t2);
 }
 }
 
 pub fn delete_glue_ref(&mut self, mut p: i32) {
-if self.mem[(p - self.size.mem_min) as usize].rh() == 0 {
+if self.mem[p as usize].rh() == 0 {
 self.free_node(p, GLUE_SPEC_SIZE);
 } else {
-let t1 = (p - self.size.mem_min) as usize;
-let t2 = self.mem[(p - self.size.mem_min) as usize].rh() - 1;
+let t1 = p as usize;
+let t2 = self.mem[p as usize].rh() - 1;
 self.mem[t1].set_rh(t2);
 }
 }
@@ -4309,18 +4606,18 @@ self.mem[t1].set_rh(t2);
 pub fn flush_node_list(&mut self, mut p: i32) {
 let mut q: i32 = Default::default();
 while p != 0 {
-q = self.mem[(p - self.size.mem_min) as usize].rh();
+q = self.mem[p as usize].rh();
 if p >= self.hi_mem_min {
-let t1 = (p - self.size.mem_min) as usize;
+let t1 = p as usize;
 let t2 = self.avail;
 self.mem[t1].set_rh(t2);
 self.avail = p;
 self.dyn_used = self.dyn_used - 1;
 } else {
 'done_on3: {
-match self.mem[(p - self.size.mem_min) as usize].b0() {
+match self.mem[p as usize].b0() {
 0 | 1 | 13 => { // hlist_node, vlist_node, unset_node
-self.flush_node_list(self.mem[(p + LIST_OFFSET - self.size.mem_min) as usize].rh());
+self.flush_node_list(self.mem[(p + LIST_OFFSET) as usize].rh());
 self.free_node(p, BOX_NODE_SIZE);
 break 'done_on3;
 }
@@ -4329,18 +4626,18 @@ self.free_node(p, RULE_NODE_SIZE);
 break 'done_on3;
 }
 3 => { // ins_node
-self.flush_node_list(self.mem[(p + 4 - self.size.mem_min) as usize].lh());
-self.delete_glue_ref(self.mem[(p + 4 - self.size.mem_min) as usize].rh());
+self.flush_node_list(self.mem[(p + 4) as usize].lh());
+self.delete_glue_ref(self.mem[(p + 4) as usize].rh());
 self.free_node(p, INS_NODE_SIZE);
 break 'done_on3;
 }
 8 => { // whatsit_node
-match self.mem[(p - self.size.mem_min) as usize].b1() {
+match self.mem[p as usize].b1() {
 0 => { // open_node
 self.free_node(p, OPEN_NODE_SIZE);
 }
 1 | 3 => { // write_node, special_node
-self.delete_token_ref(self.mem[(p + 1 - self.size.mem_min) as usize].rh());
+self.delete_token_ref(self.mem[(p + 1) as usize].rh());
 self.free_node(p, WRITE_NODE_SIZE);
 break 'done_on3;
 }
@@ -4348,64 +4645,64 @@ break 'done_on3;
 self.free_node(p, SMALL_NODE_SIZE);
 }
 _ => {
-self.confusion(1295);
+self.free_node(p, LTX_NODE_SIZE);
 }
 }
 break 'done_on3;
 }
 10 => { // glue_node
-if self.mem[(self.mem[(p + 1 - self.size.mem_min) as usize].lh() - self.size.mem_min) as usize].rh() == 0 {
-self.free_node(self.mem[(p + 1 - self.size.mem_min) as usize].lh(), GLUE_SPEC_SIZE);
+if self.mem[self.mem[(p + 1) as usize].lh() as usize].rh() == 0 {
+self.free_node(self.mem[(p + 1) as usize].lh(), GLUE_SPEC_SIZE);
 } else {
-let t4 = (self.mem[(p + 1 - self.size.mem_min) as usize].lh() - self.size.mem_min) as usize;
-let t5 = self.mem[(self.mem[(p + 1 - self.size.mem_min) as usize].lh() - self.size.mem_min) as usize].rh() - 1;
+let t4 = self.mem[(p + 1) as usize].lh() as usize;
+let t5 = self.mem[self.mem[(p + 1) as usize].lh() as usize].rh() - 1;
 self.mem[t4].set_rh(t5);
 }
-if self.mem[(p + 1 - self.size.mem_min) as usize].rh() != 0 {
-self.flush_node_list(self.mem[(p + 1 - self.size.mem_min) as usize].rh());
+if self.mem[(p + 1) as usize].rh() != 0 {
+self.flush_node_list(self.mem[(p + 1) as usize].rh());
 }
 }
 11 | 9 | 12 => { // kern_node, math_node, penalty_node
 }
 6 => { // ligature_node
-self.flush_node_list(self.mem[(p + 1 - self.size.mem_min) as usize].rh());
+self.flush_node_list(self.mem[(p + 1) as usize].rh());
 }
 4 => { // mark_node
-self.delete_token_ref(self.mem[(p + 1 - self.size.mem_min) as usize].int());
+self.delete_token_ref(self.mem[(p + 1) as usize].rh());
 }
 7 => { // disc_node
-self.flush_node_list(self.mem[(p + 1 - self.size.mem_min) as usize].lh());
-self.flush_node_list(self.mem[(p + 1 - self.size.mem_min) as usize].rh());
+self.flush_node_list(self.mem[(p + 1) as usize].lh());
+self.flush_node_list(self.mem[(p + 1) as usize].rh());
 }
 5 => { // adjust_node
-self.flush_node_list(self.mem[(p + 1 - self.size.mem_min) as usize].int());
+self.flush_node_list(self.mem[(p + 1) as usize].int());
 }
 14 => { // style_node
 self.free_node(p, STYLE_NODE_SIZE);
 break 'done_on3;
 }
 15 => { // choice_node
-self.flush_node_list(self.mem[(p + 1 - self.size.mem_min) as usize].lh());
-self.flush_node_list(self.mem[(p + 1 - self.size.mem_min) as usize].rh());
-self.flush_node_list(self.mem[(p + 2 - self.size.mem_min) as usize].lh());
-self.flush_node_list(self.mem[(p + 2 - self.size.mem_min) as usize].rh());
+self.flush_node_list(self.mem[(p + 1) as usize].lh());
+self.flush_node_list(self.mem[(p + 1) as usize].rh());
+self.flush_node_list(self.mem[(p + 2) as usize].lh());
+self.flush_node_list(self.mem[(p + 2) as usize].rh());
 self.free_node(p, STYLE_NODE_SIZE);
 break 'done_on3;
 }
 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 27 | 26 | 29 | 28 => { // ord_noad, op_noad, bin_noad, rel_noad, open_noad, close_noad, punct_noad, inner_noad, radical_noad, over_noad, under_noad, vcenter_noad, accent_noad
-if self.mem[(p + 1 - self.size.mem_min) as usize].rh() >= SUB_BOX {
-self.flush_node_list(self.mem[(p + 1 - self.size.mem_min) as usize].lh());
+if self.mem[(p + 1) as usize].rh() >= SUB_BOX {
+self.flush_node_list(self.mem[(p + 1) as usize].lh());
 }
-if self.mem[(p + 2 - self.size.mem_min) as usize].rh() >= SUB_BOX {
-self.flush_node_list(self.mem[(p + 2 - self.size.mem_min) as usize].lh());
+if self.mem[(p + 2) as usize].rh() >= SUB_BOX {
+self.flush_node_list(self.mem[(p + 2) as usize].lh());
 }
-if self.mem[(p + 3 - self.size.mem_min) as usize].rh() >= SUB_BOX {
-self.flush_node_list(self.mem[(p + 3 - self.size.mem_min) as usize].lh());
+if self.mem[(p + 3) as usize].rh() >= SUB_BOX {
+self.flush_node_list(self.mem[(p + 3) as usize].lh());
 }
-if self.mem[(p - self.size.mem_min) as usize].b0() == RADICAL_NOAD {
+if self.mem[p as usize].b0() == RADICAL_NOAD {
 self.free_node(p, RADICAL_NOAD_SIZE);
 } else {
-if self.mem[(p - self.size.mem_min) as usize].b0() == ACCENT_NOAD {
+if self.mem[p as usize].b0() == ACCENT_NOAD {
 self.free_node(p, ACCENT_NOAD_SIZE);
 } else {
 self.free_node(p, NOAD_SIZE);
@@ -4418,13 +4715,13 @@ self.free_node(p, NOAD_SIZE);
 break 'done_on3;
 }
 25 => { // fraction_noad
-self.flush_node_list(self.mem[(p + 2 - self.size.mem_min) as usize].lh());
-self.flush_node_list(self.mem[(p + 3 - self.size.mem_min) as usize].lh());
+self.flush_node_list(self.mem[(p + 2) as usize].lh());
+self.flush_node_list(self.mem[(p + 3) as usize].lh());
 self.free_node(p, FRACTION_NOAD_SIZE);
 break 'done_on3;
 }
 _ => {
-self.confusion(353);
+self.confusion(358);
 }
 }
 self.free_node(p, SMALL_NODE_SIZE);
@@ -4447,17 +4744,17 @@ words = 1;
 if p >= self.hi_mem_min {
 r = self.get_avail();
 } else {
-match self.mem[(p - self.size.mem_min) as usize].b0() {
+match self.mem[p as usize].b0() {
 0 | 1 | 13 => { // hlist_node, vlist_node, unset_node
 r = self.get_node(BOX_NODE_SIZE);
-let t1 = (r + 6 - self.size.mem_min) as usize;
-let t2 = self.mem[(p + 6 - self.size.mem_min) as usize];
+let t1 = (r + 6) as usize;
+let t2 = self.mem[(p + 6) as usize];
 self.mem[t1] = t2;
-let t3 = (r + 5 - self.size.mem_min) as usize;
-let t4 = self.mem[(p + 5 - self.size.mem_min) as usize];
+let t3 = (r + 5) as usize;
+let t4 = self.mem[(p + 5) as usize];
 self.mem[t3] = t4;
-let t5 = self.copy_node_list(self.mem[(p + LIST_OFFSET - self.size.mem_min) as usize].rh());
-let t6 = (r + LIST_OFFSET - self.size.mem_min) as usize;
+let t5 = self.copy_node_list(self.mem[(p + LIST_OFFSET) as usize].rh());
+let t6 = (r + LIST_OFFSET) as usize;
 self.mem[t6].set_rh(t5);
 words = 5;
 }
@@ -4467,27 +4764,27 @@ words = RULE_NODE_SIZE;
 }
 3 => { // ins_node
 r = self.get_node(INS_NODE_SIZE);
-let t7 = (r + 4 - self.size.mem_min) as usize;
-let t8 = self.mem[(p + 4 - self.size.mem_min) as usize];
+let t7 = (r + 4) as usize;
+let t8 = self.mem[(p + 4) as usize];
 self.mem[t7] = t8;
-let t9 = (self.mem[(p + 4 - self.size.mem_min) as usize].rh() - self.size.mem_min) as usize;
-let t10 = self.mem[(self.mem[(p + 4 - self.size.mem_min) as usize].rh() - self.size.mem_min) as usize].rh() + 1;
+let t9 = self.mem[(p + 4) as usize].rh() as usize;
+let t10 = self.mem[self.mem[(p + 4) as usize].rh() as usize].rh() + 1;
 self.mem[t9].set_rh(t10);
-let t11 = self.copy_node_list(self.mem[(p + 4 - self.size.mem_min) as usize].lh());
-let t12 = (r + 4 - self.size.mem_min) as usize;
+let t11 = self.copy_node_list(self.mem[(p + 4) as usize].lh());
+let t12 = (r + 4) as usize;
 self.mem[t12].set_lh(t11);
 words = INS_NODE_SIZE - 1;
 }
 8 => { // whatsit_node
-match self.mem[(p - self.size.mem_min) as usize].b1() {
+match self.mem[p as usize].b1() {
 0 => { // open_node
 r = self.get_node(OPEN_NODE_SIZE);
 words = OPEN_NODE_SIZE;
 }
 1 | 3 => { // write_node, special_node
 r = self.get_node(WRITE_NODE_SIZE);
-let t13 = (self.mem[(p + 1 - self.size.mem_min) as usize].rh() - self.size.mem_min) as usize;
-let t14 = self.mem[(self.mem[(p + 1 - self.size.mem_min) as usize].rh() - self.size.mem_min) as usize].lh() + 1;
+let t13 = self.mem[(p + 1) as usize].rh() as usize;
+let t14 = self.mem[self.mem[(p + 1) as usize].rh() as usize].lh() + 1;
 self.mem[t13].set_lh(t14);
 words = WRITE_NODE_SIZE;
 }
@@ -4496,20 +4793,21 @@ r = self.get_node(SMALL_NODE_SIZE);
 words = SMALL_NODE_SIZE;
 }
 _ => {
-self.confusion(1294);
+r = self.get_node(LTX_NODE_SIZE);
+words = LTX_NODE_SIZE;
 }
 }
 }
 10 => { // glue_node
 r = self.get_node(SMALL_NODE_SIZE);
-let t15 = (self.mem[(p + 1 - self.size.mem_min) as usize].lh() - self.size.mem_min) as usize;
-let t16 = self.mem[(self.mem[(p + 1 - self.size.mem_min) as usize].lh() - self.size.mem_min) as usize].rh() + 1;
+let t15 = self.mem[(p + 1) as usize].lh() as usize;
+let t16 = self.mem[self.mem[(p + 1) as usize].lh() as usize].rh() + 1;
 self.mem[t15].set_rh(t16);
-let t17 = (r + 1 - self.size.mem_min) as usize;
-let t18 = self.mem[(p + 1 - self.size.mem_min) as usize].lh();
+let t17 = (r + 1) as usize;
+let t18 = self.mem[(p + 1) as usize].lh();
 self.mem[t17].set_lh(t18);
-let t19 = self.copy_node_list(self.mem[(p + 1 - self.size.mem_min) as usize].rh());
-let t20 = (r + 1 - self.size.mem_min) as usize;
+let t19 = self.copy_node_list(self.mem[(p + 1) as usize].rh());
+let t20 = (r + 1) as usize;
 self.mem[t20].set_rh(t19);
 }
 11 | 9 | 12 => { // kern_node, math_node, penalty_node
@@ -4518,53 +4816,53 @@ words = SMALL_NODE_SIZE;
 }
 6 => { // ligature_node
 r = self.get_node(SMALL_NODE_SIZE);
-let t21 = (r + 1 - self.size.mem_min) as usize;
-let t22 = self.mem[(p + 1 - self.size.mem_min) as usize];
+let t21 = (r + 1) as usize;
+let t22 = self.mem[(p + 1) as usize];
 self.mem[t21] = t22;
-let t23 = self.copy_node_list(self.mem[(p + 1 - self.size.mem_min) as usize].rh());
-let t24 = (r + 1 - self.size.mem_min) as usize;
+let t23 = self.copy_node_list(self.mem[(p + 1) as usize].rh());
+let t24 = (r + 1) as usize;
 self.mem[t24].set_rh(t23);
 }
 7 => { // disc_node
 r = self.get_node(SMALL_NODE_SIZE);
-let t25 = self.copy_node_list(self.mem[(p + 1 - self.size.mem_min) as usize].lh());
-let t26 = (r + 1 - self.size.mem_min) as usize;
+let t25 = self.copy_node_list(self.mem[(p + 1) as usize].lh());
+let t26 = (r + 1) as usize;
 self.mem[t26].set_lh(t25);
-let t27 = self.copy_node_list(self.mem[(p + 1 - self.size.mem_min) as usize].rh());
-let t28 = (r + 1 - self.size.mem_min) as usize;
+let t27 = self.copy_node_list(self.mem[(p + 1) as usize].rh());
+let t28 = (r + 1) as usize;
 self.mem[t28].set_rh(t27);
 }
 4 => { // mark_node
 r = self.get_node(SMALL_NODE_SIZE);
-let t29 = (self.mem[(p + 1 - self.size.mem_min) as usize].int() - self.size.mem_min) as usize;
-let t30 = self.mem[(self.mem[(p + 1 - self.size.mem_min) as usize].int() - self.size.mem_min) as usize].lh() + 1;
+let t29 = self.mem[(p + 1) as usize].rh() as usize;
+let t30 = self.mem[self.mem[(p + 1) as usize].rh() as usize].lh() + 1;
 self.mem[t29].set_lh(t30);
 words = SMALL_NODE_SIZE;
 }
 5 => { // adjust_node
 r = self.get_node(SMALL_NODE_SIZE);
-let t31 = self.copy_node_list(self.mem[(p + 1 - self.size.mem_min) as usize].int());
-let t32 = (r + 1 - self.size.mem_min) as usize;
+let t31 = self.copy_node_list(self.mem[(p + 1) as usize].int());
+let t32 = (r + 1) as usize;
 self.mem[t32].set_int(t31);
 }
 _ => {
-self.confusion(354);
+self.confusion(359);
 }
 }
 }
 while words > 0 {
 words = words - 1;
-let t33 = (r + words - self.size.mem_min) as usize;
-let t34 = self.mem[(p + words - self.size.mem_min) as usize];
+let t33 = (r + words) as usize;
+let t34 = self.mem[(p + words) as usize];
 self.mem[t33] = t34;
 }
-self.mem[(q - self.size.mem_min) as usize].set_rh(r);
+self.mem[q as usize].set_rh(r);
 q = r;
-p = self.mem[(p - self.size.mem_min) as usize].rh();
+p = self.mem[p as usize].rh();
 }
-self.mem[(q - self.size.mem_min) as usize].set_rh(0);
-q = self.mem[(h - self.size.mem_min) as usize].rh();
-let t37 = (h - self.size.mem_min) as usize;
+self.mem[q as usize].set_rh(0);
+q = self.mem[h as usize].rh();
+let t37 = h as usize;
 let t38 = self.avail;
 self.mem[t37].set_rh(t38);
 self.avail = h;
@@ -4576,44 +4874,44 @@ pub fn print_mode(&mut self, mut m: i32) {
 if m > 0 {
 match m / (MAX_COMMAND + 1) {
 0 => { // 0
-self.print(355);
+self.print(360);
 }
 1 => { // 1
-self.print(356);
+self.print(361);
 }
 2 => { // 2
-self.print(357);
+self.print(362);
 }
 _ => {
 }
 }
 } else {
 if m == 0 {
-self.print(358);
+self.print(363);
 } else {
 match (-m) / (MAX_COMMAND + 1) {
 0 => { // 0
-self.print(359);
+self.print(364);
 }
 1 => { // 1
-self.print(360);
+self.print(365);
 }
 2 => { // 2
-self.print(343);
+self.print(348);
 }
 _ => {
 }
 }
 }
 }
-self.print(361);
+self.print(366);
 }
 
 pub fn push_nest(&mut self) {
 if self.nest_ptr > self.max_nest_stack {
 self.max_nest_stack = self.nest_ptr;
 if self.nest_ptr == self.size.nest_size {
-self.overflow(362, self.size.nest_size);
+self.overflow(367, self.size.nest_size);
 }
 }
 let t1 = self.nest_ptr as usize;
@@ -4625,10 +4923,11 @@ self.cur_list.head_field = t3;
 self.cur_list.tail_field = self.cur_list.head_field;
 self.cur_list.pg_field = 0;
 self.cur_list.ml_field = self.line;
+self.cur_list.etex_aux_field = 0;
 }
 
 pub fn pop_nest(&mut self) {
-let t1 = (self.cur_list.head_field - self.size.mem_min) as usize;
+let t1 = self.cur_list.head_field as usize;
 let t2 = self.avail;
 self.mem[t1].set_rh(t2);
 self.avail = self.cur_list.head_field;
@@ -4640,27 +4939,27 @@ self.cur_list = self.nest[self.nest_ptr as usize];
 pub fn print_totals(&mut self) {
 self.print_scaled(self.page_so_far[1]);
 if self.page_so_far[2] != 0 {
-self.print(312);
+self.print(313);
 self.print_scaled(self.page_so_far[2]);
-self.print(338);
+self.print(339);
 }
 if self.page_so_far[3] != 0 {
-self.print(312);
+self.print(313);
 self.print_scaled(self.page_so_far[3]);
-self.print(311);
+self.print(312);
 }
 if self.page_so_far[4] != 0 {
-self.print(312);
+self.print(313);
 self.print_scaled(self.page_so_far[4]);
-self.print(978);
+self.print(990);
 }
 if self.page_so_far[5] != 0 {
-self.print(312);
+self.print(313);
 self.print_scaled(self.page_so_far[5]);
-self.print(979);
+self.print(991);
 }
 if self.page_so_far[6] != 0 {
-self.print(313);
+self.print(314);
 self.print_scaled(self.page_so_far[6]);
 }
 }
@@ -4675,20 +4974,20 @@ let mut t: i32 = Default::default();
 let t1 = self.nest_ptr as usize;
 let t2 = self.cur_list;
 self.nest[t1] = t2;
-self.print_nl(338);
+self.print_nl(339);
 self.print_ln();
 for t3 in (0..=self.nest_ptr).rev() { p = t3;
 m = self.nest[p as usize].mode_field;
 a = self.nest[p as usize].aux_field;
-self.print_nl(363);
+self.print_nl(368);
 self.print_mode(m);
-self.print(364);
+self.print(369);
 self.print_int(self.nest[p as usize].ml_field.abs());
 if m == HMODE {
 if self.nest[p as usize].pg_field != 8585216 {
-self.print(365);
+self.print(370);
 self.print_int(self.nest[p as usize].pg_field % 65536);
-self.print(366);
+self.print(371);
 self.print_int(self.nest[p as usize].pg_field / 4194304);
 self.print_char(44);
 self.print_int((self.nest[p as usize].pg_field / 65536) % 64);
@@ -4696,85 +4995,85 @@ self.print_char(41);
 }
 }
 if self.nest[p as usize].ml_field < 0 {
-self.print(367);
+self.print(372);
 }
 if p == 0 {
 if (self.size.mem_top - 2) != self.page_tail {
-self.print_nl(980);
+self.print_nl(992);
 if self.output_active {
-self.print(981);
+self.print(993);
 }
-self.show_box(self.mem[(self.size.mem_top - 2 - self.size.mem_min) as usize].rh());
+self.show_box(self.mem[(self.size.mem_top - 2) as usize].rh());
 if self.page_contents > EMPTY {
-self.print_nl(982);
+self.print_nl(994);
 self.print_totals();
-self.print_nl(983);
+self.print_nl(995);
 self.print_scaled(self.page_so_far[0]);
-r = self.mem[(self.size.mem_top - self.size.mem_min) as usize].rh();
+r = self.mem[self.size.mem_top as usize].rh();
 while r != self.size.mem_top {
 self.print_ln();
-self.print_esc(330);
-t = self.mem[(r - self.size.mem_min) as usize].b1() - MIN_QUARTERWORD;
+self.print_esc(331);
+t = self.mem[r as usize].b1() - MIN_QUARTERWORD;
 self.print_int(t);
-self.print(984);
+self.print(996);
 if self.eqtb[(COUNT_BASE + t - ACTIVE_BASE) as usize].int() == 1000 {
-t = self.mem[(r + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+t = self.mem[(r + HEIGHT_OFFSET) as usize].int();
 } else {
-t = self.x_over_n(self.mem[(r + HEIGHT_OFFSET - self.size.mem_min) as usize].int(), 1000) * self.eqtb[(COUNT_BASE + t - ACTIVE_BASE) as usize].int();
+t = self.x_over_n(self.mem[(r + HEIGHT_OFFSET) as usize].int(), 1000) * self.eqtb[(COUNT_BASE + t - ACTIVE_BASE) as usize].int();
 }
 self.print_scaled(t);
-if self.mem[(r - self.size.mem_min) as usize].b0() == SPLIT_UP {
+if self.mem[r as usize].b0() == SPLIT_UP {
 q = self.size.mem_top - 2;
 t = 0;
 loop {
-q = self.mem[(q - self.size.mem_min) as usize].rh();
-if (self.mem[(q - self.size.mem_min) as usize].b0() == INS_NODE) && (self.mem[(q - self.size.mem_min) as usize].b1() == self.mem[(r - self.size.mem_min) as usize].b1()) {
+q = self.mem[q as usize].rh();
+if (self.mem[q as usize].b0() == INS_NODE) && (self.mem[q as usize].b1() == self.mem[r as usize].b1()) {
 t = t + 1;
 }
-if q == self.mem[(r + 1 - self.size.mem_min) as usize].lh() { break; } }
-self.print(985);
+if q == self.mem[(r + 1) as usize].lh() { break; } }
+self.print(997);
 self.print_int(t);
-self.print(986);
+self.print(998);
 }
-r = self.mem[(r - self.size.mem_min) as usize].rh();
-}
-}
-}
-if self.mem[(self.size.mem_top - 1 - self.size.mem_min) as usize].rh() != 0 {
-self.print_nl(368);
+r = self.mem[r as usize].rh();
 }
 }
-self.show_box(self.mem[(self.nest[p as usize].head_field - self.size.mem_min) as usize].rh());
+}
+if self.mem[(self.size.mem_top - 1) as usize].rh() != 0 {
+self.print_nl(373);
+}
+}
+self.show_box(self.mem[self.nest[p as usize].head_field as usize].rh());
 match m.abs() / (MAX_COMMAND + 1) {
 0 => { // 0
-self.print_nl(369);
+self.print_nl(374);
 if a.int() <= (-65536000) {
-self.print(370);
+self.print(375);
 } else {
 self.print_scaled(a.int());
 }
 if self.nest[p as usize].pg_field != 0 {
-self.print(371);
+self.print(376);
 self.print_int(self.nest[p as usize].pg_field);
-self.print(372);
+self.print(377);
 if self.nest[p as usize].pg_field != 1 {
 self.print_char(115);
 }
 }
 }
 1 => { // 1
-self.print_nl(373);
+self.print_nl(378);
 self.print_int(a.lh());
 if m > 0 {
 if a.rh() > 0 {
-self.print(374);
+self.print(379);
 self.print_int(a.rh());
 }
 }
 }
 2 => { // 2
 if a.int() != 0 {
-self.print(375);
+self.print(380);
 self.show_box(a.int());
 }
 }
@@ -4787,172 +5086,202 @@ _ => {
 pub fn print_param(&mut self, mut n: i32) {
 match n {
 0 => { // pretolerance_code
-self.print_esc(420);
-}
-1 => { // tolerance_code
-self.print_esc(421);
-}
-2 => { // line_penalty_code
-self.print_esc(422);
-}
-3 => { // hyphen_penalty_code
-self.print_esc(423);
-}
-4 => { // ex_hyphen_penalty_code
-self.print_esc(424);
-}
-5 => { // club_penalty_code
 self.print_esc(425);
 }
-6 => { // widow_penalty_code
+1 => { // tolerance_code
 self.print_esc(426);
 }
-7 => { // display_widow_penalty_code
+2 => { // line_penalty_code
 self.print_esc(427);
 }
-8 => { // broken_penalty_code
+3 => { // hyphen_penalty_code
 self.print_esc(428);
 }
-9 => { // bin_op_penalty_code
+4 => { // ex_hyphen_penalty_code
 self.print_esc(429);
 }
-10 => { // rel_penalty_code
+5 => { // club_penalty_code
 self.print_esc(430);
 }
-11 => { // pre_display_penalty_code
+6 => { // widow_penalty_code
 self.print_esc(431);
 }
-12 => { // post_display_penalty_code
+7 => { // display_widow_penalty_code
 self.print_esc(432);
 }
-13 => { // inter_line_penalty_code
+8 => { // broken_penalty_code
 self.print_esc(433);
 }
-14 => { // double_hyphen_demerits_code
+9 => { // bin_op_penalty_code
 self.print_esc(434);
 }
-15 => { // final_hyphen_demerits_code
+10 => { // rel_penalty_code
 self.print_esc(435);
 }
-16 => { // adj_demerits_code
+11 => { // pre_display_penalty_code
 self.print_esc(436);
 }
-17 => { // mag_code
+12 => { // post_display_penalty_code
 self.print_esc(437);
 }
-18 => { // delimiter_factor_code
+13 => { // inter_line_penalty_code
 self.print_esc(438);
 }
-19 => { // looseness_code
+14 => { // double_hyphen_demerits_code
 self.print_esc(439);
 }
-20 => { // time_code
+15 => { // final_hyphen_demerits_code
 self.print_esc(440);
 }
-21 => { // day_code
+16 => { // adj_demerits_code
 self.print_esc(441);
 }
-22 => { // month_code
+17 => { // mag_code
 self.print_esc(442);
 }
-23 => { // year_code
+18 => { // delimiter_factor_code
 self.print_esc(443);
 }
-24 => { // show_box_breadth_code
+19 => { // looseness_code
 self.print_esc(444);
 }
-25 => { // show_box_depth_code
+20 => { // time_code
 self.print_esc(445);
 }
-26 => { // hbadness_code
+21 => { // day_code
 self.print_esc(446);
 }
-27 => { // vbadness_code
+22 => { // month_code
 self.print_esc(447);
 }
-28 => { // pausing_code
+23 => { // year_code
 self.print_esc(448);
 }
-29 => { // tracing_online_code
+24 => { // show_box_breadth_code
 self.print_esc(449);
 }
-30 => { // tracing_macros_code
+25 => { // show_box_depth_code
 self.print_esc(450);
 }
-31 => { // tracing_stats_code
+26 => { // hbadness_code
 self.print_esc(451);
 }
-32 => { // tracing_paragraphs_code
+27 => { // vbadness_code
 self.print_esc(452);
 }
-33 => { // tracing_pages_code
+28 => { // pausing_code
 self.print_esc(453);
 }
-34 => { // tracing_output_code
+29 => { // tracing_online_code
 self.print_esc(454);
 }
-35 => { // tracing_lost_chars_code
+30 => { // tracing_macros_code
 self.print_esc(455);
 }
-36 => { // tracing_commands_code
+31 => { // tracing_stats_code
 self.print_esc(456);
 }
-37 => { // tracing_restores_code
+32 => { // tracing_paragraphs_code
 self.print_esc(457);
 }
-38 => { // uc_hyph_code
+33 => { // tracing_pages_code
 self.print_esc(458);
 }
-39 => { // output_penalty_code
+34 => { // tracing_output_code
 self.print_esc(459);
 }
-40 => { // max_dead_cycles_code
+35 => { // tracing_lost_chars_code
 self.print_esc(460);
 }
-41 => { // hang_after_code
+36 => { // tracing_commands_code
 self.print_esc(461);
 }
-42 => { // floating_penalty_code
+37 => { // tracing_restores_code
 self.print_esc(462);
 }
-43 => { // global_defs_code
+38 => { // uc_hyph_code
 self.print_esc(463);
 }
-44 => { // cur_fam_code
+39 => { // output_penalty_code
 self.print_esc(464);
 }
-45 => { // escape_char_code
+40 => { // max_dead_cycles_code
 self.print_esc(465);
 }
-46 => { // default_hyphen_char_code
+41 => { // hang_after_code
 self.print_esc(466);
 }
-47 => { // default_skew_char_code
+42 => { // floating_penalty_code
 self.print_esc(467);
 }
-48 => { // end_line_char_code
+43 => { // global_defs_code
 self.print_esc(468);
 }
-49 => { // new_line_char_code
+44 => { // cur_fam_code
 self.print_esc(469);
 }
-50 => { // language_code
+45 => { // escape_char_code
 self.print_esc(470);
 }
-51 => { // left_hyphen_min_code
+46 => { // default_hyphen_char_code
 self.print_esc(471);
 }
-52 => { // right_hyphen_min_code
+47 => { // default_skew_char_code
 self.print_esc(472);
 }
-53 => { // holding_inserts_code
+48 => { // end_line_char_code
 self.print_esc(473);
 }
-54 => { // error_context_lines_code
+49 => { // new_line_char_code
 self.print_esc(474);
 }
+50 => { // language_code
+self.print_esc(475);
+}
+51 => { // left_hyphen_min_code
+self.print_esc(476);
+}
+52 => { // right_hyphen_min_code
+self.print_esc(477);
+}
+53 => { // holding_inserts_code
+self.print_esc(478);
+}
+54 => { // error_context_lines_code
+self.print_esc(479);
+}
+55 => { // tracing_assigns_code
+self.print_esc(1313);
+}
+56 => { // tracing_groups_code
+self.print_esc(1314);
+}
+57 => { // tracing_ifs_code
+self.print_esc(1315);
+}
+58 => { // tracing_scan_tokens_code
+self.print_esc(1316);
+}
+59 => { // tracing_nesting_code
+self.print_esc(1317);
+}
+60 => { // pre_display_direction_code
+self.print_esc(1318);
+}
+61 => { // last_line_fit_code
+self.print_esc(1319);
+}
+62 => { // saving_vdiscards_code
+self.print_esc(1320);
+}
+63 => { // saving_hyph_codes_code
+self.print_esc(1321);
+}
+64 => { // etex_state_code+texxet_code
+self.print_esc(1360);
+}
 _ => {
-self.print(475);
+self.ltx_print(ASSIGN_INT, INT_BASE + n);
 }
 }
 }
@@ -4962,6 +5291,9 @@ self.sys_time = 12 * 60;
 self.sys_day = 4;
 self.sys_month = 7;
 self.sys_year = 1776;
+if self.ltx_on {
+self.ltx_date();
+}
 let t1 = (INT_BASE + TIME_CODE - ACTIVE_BASE) as usize;
 let t2 = self.sys_time;
 self.eqtb[t1].set_int(t2);
@@ -4987,7 +5319,7 @@ self.history = WARNING_ISSUED;
 }
 
 pub fn end_diagnostic(&mut self, mut blank_line: bool) {
-self.print_nl(338);
+self.print_nl(339);
 if blank_line {
 self.print_ln();
 }
@@ -4997,113 +5329,114 @@ self.selector = self.old_setting;
 pub fn print_length_param(&mut self, mut n: i32) {
 match n {
 0 => { // par_indent_code
-self.print_esc(478);
-}
-1 => { // math_surround_code
-self.print_esc(479);
-}
-2 => { // line_skip_limit_code
-self.print_esc(480);
-}
-3 => { // hsize_code
-self.print_esc(481);
-}
-4 => { // vsize_code
 self.print_esc(482);
 }
-5 => { // max_depth_code
+1 => { // math_surround_code
 self.print_esc(483);
 }
-6 => { // split_max_depth_code
+2 => { // line_skip_limit_code
 self.print_esc(484);
 }
-7 => { // box_max_depth_code
+3 => { // hsize_code
 self.print_esc(485);
 }
-8 => { // hfuzz_code
+4 => { // vsize_code
 self.print_esc(486);
 }
-9 => { // vfuzz_code
+5 => { // max_depth_code
 self.print_esc(487);
 }
-10 => { // delimiter_shortfall_code
+6 => { // split_max_depth_code
 self.print_esc(488);
 }
-11 => { // null_delimiter_space_code
+7 => { // box_max_depth_code
 self.print_esc(489);
 }
-12 => { // script_space_code
+8 => { // hfuzz_code
 self.print_esc(490);
 }
-13 => { // pre_display_size_code
+9 => { // vfuzz_code
 self.print_esc(491);
 }
-14 => { // display_width_code
+10 => { // delimiter_shortfall_code
 self.print_esc(492);
 }
-15 => { // display_indent_code
+11 => { // null_delimiter_space_code
 self.print_esc(493);
 }
-16 => { // overfull_rule_code
+12 => { // script_space_code
 self.print_esc(494);
 }
-17 => { // hang_indent_code
+13 => { // pre_display_size_code
 self.print_esc(495);
 }
-18 => { // h_offset_code
+14 => { // display_width_code
 self.print_esc(496);
 }
-19 => { // v_offset_code
+15 => { // display_indent_code
 self.print_esc(497);
 }
-20 => { // emergency_stretch_code
+16 => { // overfull_rule_code
 self.print_esc(498);
 }
+17 => { // hang_indent_code
+self.print_esc(499);
+}
+18 => { // h_offset_code
+self.print_esc(500);
+}
+19 => { // v_offset_code
+self.print_esc(501);
+}
+20 => { // emergency_stretch_code
+self.print_esc(502);
+}
 _ => {
-self.print(499);
+self.ltx_print(ASSIGN_DIMEN, DIMEN_BASE + n);
 }
 }
 }
 
 pub fn print_cmd_chr(&mut self, mut cmd: i32, mut chr_code: i32) {
+let mut n: i32 = Default::default();
 match cmd {
 1 => { // left_brace
-self.print(557);
-self.print(chr_code);
-}
-2 => { // right_brace
-self.print(558);
-self.print(chr_code);
-}
-3 => { // math_shift
-self.print(559);
-self.print(chr_code);
-}
-6 => { // mac_param
-self.print(560);
-self.print(chr_code);
-}
-7 => { // sup_mark
-self.print(561);
-self.print(chr_code);
-}
-8 => { // sub_mark
-self.print(562);
-self.print(chr_code);
-}
-9 => { // endv
-self.print(563);
-}
-10 => { // spacer
 self.print(564);
 self.print(chr_code);
 }
-11 => { // letter
+2 => { // right_brace
 self.print(565);
 self.print(chr_code);
 }
-12 => { // other_char
+3 => { // math_shift
 self.print(566);
+self.print(chr_code);
+}
+6 => { // mac_param
+self.print(567);
+self.print(chr_code);
+}
+7 => { // sup_mark
+self.print(568);
+self.print(chr_code);
+}
+8 => { // sub_mark
+self.print(569);
+self.print(chr_code);
+}
+9 => { // endv
+self.print(570);
+}
+10 => { // spacer
+self.print(571);
+self.print(chr_code);
+}
+11 => { // letter
+self.print(572);
+self.print(chr_code);
+}
+12 => { // other_char
+self.print(573);
 self.print(chr_code);
 }
 75 | 76 => { // assign_glue, assign_mu_glue
@@ -5111,46 +5444,52 @@ if chr_code < SKIP_BASE {
 self.print_skip_param(chr_code - GLUE_BASE);
 } else {
 if chr_code < MU_SKIP_BASE {
-self.print_esc(395);
+self.print_esc(400);
 self.print_int(chr_code - SKIP_BASE);
 } else {
-self.print_esc(396);
+self.print_esc(401);
 self.print_int(chr_code - MU_SKIP_BASE);
 }
 }
 }
 72 => { // assign_toks
 if chr_code >= TOKS_BASE {
-self.print_esc(407);
+self.print_esc(412);
 self.print_int(chr_code - TOKS_BASE);
 } else {
 match chr_code {
-3413 => { // output_routine_loc
-self.print_esc(398);
-}
-3414 => { // every_par_loc
-self.print_esc(399);
-}
-3415 => { // every_math_loc
-self.print_esc(400);
-}
-3416 => { // every_display_loc
-self.print_esc(401);
-}
-3417 => { // every_hbox_loc
-self.print_esc(402);
-}
-3418 => { // every_vbox_loc
+263457 => { // output_routine_loc
 self.print_esc(403);
 }
-3419 => { // every_job_loc
+263458 => { // every_par_loc
 self.print_esc(404);
 }
-3420 => { // every_cr_loc
+263459 => { // every_math_loc
 self.print_esc(405);
 }
-_ => {
+263460 => { // every_display_loc
 self.print_esc(406);
+}
+263461 => { // every_hbox_loc
+self.print_esc(407);
+}
+263462 => { // every_vbox_loc
+self.print_esc(408);
+}
+263463 => { // every_job_loc
+self.print_esc(409);
+}
+263464 => { // every_cr_loc
+self.print_esc(410);
+}
+263466 => { // every_eof_loc
+self.print_esc(1312);
+}
+263465 => { // err_help_loc
+self.print_esc(411);
+}
+_ => {
+self.ltx_print(ASSIGN_TOKS, chr_code);
 }
 }
 }
@@ -5159,7 +5498,7 @@ self.print_esc(406);
 if chr_code < COUNT_BASE {
 self.print_param(chr_code - INT_BASE);
 } else {
-self.print_esc(476);
+self.print_esc(480);
 self.print_int(chr_code - COUNT_BASE);
 }
 }
@@ -5167,554 +5506,735 @@ self.print_int(chr_code - COUNT_BASE);
 if chr_code < SCALED_BASE {
 self.print_length_param(chr_code - DIMEN_BASE);
 } else {
-self.print_esc(500);
+self.print_esc(503);
 self.print_int(chr_code - SCALED_BASE);
 }
 }
 45 => { // accent
-self.print_esc(508);
-}
-90 => { // advance
-self.print_esc(509);
-}
-40 => { // after_assignment
-self.print_esc(510);
-}
-41 => { // after_group
 self.print_esc(511);
 }
-77 => { // assign_font_dimen
-self.print_esc(519);
-}
-61 => { // begin_group
+90 => { // advance
 self.print_esc(512);
 }
-42 => { // break_penalty
-self.print_esc(531);
-}
-16 => { // char_num
+40 => { // after_assignment
 self.print_esc(513);
 }
-107 => { // cs_name
-self.print_esc(504);
-}
-88 => { // def_font
-self.print_esc(518);
-}
-15 => { // delim_num
+41 => { // after_group
 self.print_esc(514);
 }
-92 => { // divide
+77 => { // assign_font_dimen
+self.print_esc(522);
+}
+61 => { // begin_group
 self.print_esc(515);
 }
+42 => { // break_penalty
+self.print_esc(535);
+}
+16 => { // char_num
+self.print_esc(516);
+}
+107 => { // cs_name
+self.print_esc(507);
+}
+88 => { // def_font
+self.print_esc(521);
+}
+15 => { // delim_num
+self.print_esc(517);
+}
+92 => { // divide
+self.print_esc(518);
+}
 67 => { // end_cs_name
-self.print_esc(505);
+self.print_esc(508);
 }
 62 => { // end_group
-self.print_esc(516);
+self.print_esc(519);
 }
 64 => { // ex_space
 self.print_esc(32);
 }
 102 => { // expand_after
-self.print_esc(517);
+if chr_code == 0 {
+self.print_esc(520);
+} else {
+self.print_esc(784);
+}
 }
 32 => { // halign
-self.print_esc(520);
+self.print_esc(523);
 }
 36 => { // hrule
-self.print_esc(521);
+self.print_esc(524);
 }
 39 => { // ignore_spaces
-self.print_esc(522);
+self.print_esc(525);
 }
 37 => { // insert
-self.print_esc(330);
+self.print_esc(331);
 }
 44 => { // ital_corr
 self.print_esc(47);
 }
 18 => { // mark
-self.print_esc(351);
+self.print_esc(356);
+if chr_code > 0 {
+self.print_char(115);
+}
 }
 46 => { // math_accent
-self.print_esc(523);
-}
-17 => { // math_char_num
-self.print_esc(524);
-}
-54 => { // math_choice
-self.print_esc(525);
-}
-91 => { // multiply
 self.print_esc(526);
 }
-34 => { // no_align
+17 => { // math_char_num
 self.print_esc(527);
 }
-65 => { // no_boundary
+54 => { // math_choice
 self.print_esc(528);
 }
-103 => { // no_expand
+91 => { // multiply
 self.print_esc(529);
 }
-55 => { // non_script
-self.print_esc(335);
-}
-63 => { // omit
+34 => { // no_align
 self.print_esc(530);
 }
-66 => { // radical
-self.print_esc(533);
+65 => { // no_boundary
+self.print_esc(531);
 }
-96 => { // read_to_cs
-self.print_esc(534);
-}
-0 => { // relax
-self.print_esc(535);
-}
-98 => { // set_box
-self.print_esc(536);
-}
-80 => { // set_prev_graf
+103 => { // no_expand
 self.print_esc(532);
 }
-84 => { // set_shape
-self.print_esc(408);
+55 => { // non_script
+self.print_esc(336);
 }
-109 => { // the
+63 => { // omit
+self.print_esc(533);
+}
+66 => { // radical
 self.print_esc(537);
 }
-71 => { // toks_register
-self.print_esc(407);
-}
-38 => { // vadjust
-self.print_esc(352);
-}
-33 => { // valign
+96 => { // read_to_cs
+if chr_code == 0 {
 self.print_esc(538);
+} else {
+self.print_esc(1375);
 }
-56 => { // vcenter
+}
+0 => { // relax
 self.print_esc(539);
 }
-35 => { // vrule
+98 => { // set_box
 self.print_esc(540);
 }
+80 => { // set_prev_graf
+self.print_esc(536);
+}
+84 => { // set_shape
+match chr_code {
+263456 => { // par_shape_loc
+self.print_esc(534);
+}
+263727 => { // inter_line_penalties_loc
+self.print_esc(1409);
+}
+263728 => { // club_penalties_loc
+self.print_esc(1410);
+}
+263729 => { // widow_penalties_loc
+self.print_esc(1411);
+}
+263730 => { // display_widow_penalties_loc
+self.print_esc(1412);
+}
+_ => {
+}
+}
+}
+109 => { // the
+if chr_code == 0 {
+self.print_esc(541);
+} else {
+if chr_code == 1 {
+self.print_esc(1350);
+} else {
+self.print_esc(1351);
+}
+}
+}
+71 => { // toks_register
+self.print_esc(412);
+if chr_code != self.size.mem_bot {
+self.print_sa_num(chr_code);
+}
+}
+38 => { // vadjust
+self.print_esc(357);
+}
+33 => { // valign
+if chr_code == 0 {
+self.print_esc(542);
+} else {
+match chr_code {
+6 => { // begin_l_code
+self.print_esc(1361);
+}
+7 => { // end_l_code
+self.print_esc(1362);
+}
+10 => { // begin_r_code
+self.print_esc(1363);
+}
+_ => {
+self.print_esc(1364);
+}
+}
+}
+}
+56 => { // vcenter
+self.print_esc(543);
+}
+35 => { // vrule
+self.print_esc(544);
+}
 13 => { // par_end
-self.print_esc(597);
+self.print_esc(606);
 }
 104 => { // input
 if chr_code == 0 {
-self.print_esc(629);
+self.print_esc(638);
 } else {
-self.print_esc(630);
+if chr_code == 2 {
+self.print_esc(1373);
+} else {
+self.print_esc(639);
+}
 }
 }
 110 => { // top_bot_mark
-match chr_code {
+match chr_code % 5 {
 1 => { // first_mark_code
-self.print_esc(632);
+self.print_esc(641);
 }
 2 => { // bot_mark_code
-self.print_esc(633);
+self.print_esc(642);
 }
 3 => { // split_first_mark_code
-self.print_esc(634);
+self.print_esc(643);
 }
 4 => { // split_bot_mark_code
-self.print_esc(635);
+self.print_esc(644);
 }
 _ => {
-self.print_esc(631);
+self.print_esc(640);
 }
+}
+if chr_code >= 5 {
+self.print_char(115);
 }
 }
 89 => { // register
-if chr_code == INT_VAL {
-self.print_esc(476);
+if (chr_code < self.size.mem_bot) || (chr_code > ((((((self.size.mem_bot + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) - 1)) {
+cmd = self.mem[chr_code as usize].b0() / 16;
 } else {
-if chr_code == DIMEN_VAL {
-self.print_esc(500);
+cmd = chr_code - self.size.mem_bot;
+chr_code = 0;
+}
+if cmd == INT_VAL {
+self.print_esc(480);
 } else {
-if chr_code == GLUE_VAL {
-self.print_esc(395);
+if cmd == DIMEN_VAL {
+self.print_esc(503);
 } else {
-self.print_esc(396);
+if cmd == GLUE_VAL {
+self.print_esc(400);
+} else {
+self.print_esc(401);
 }
 }
+}
+if chr_code != 0 {
+self.print_sa_num(chr_code);
 }
 }
 79 => { // set_aux
 if chr_code == VMODE {
-self.print_esc(669);
+self.print_esc(678);
 } else {
-self.print_esc(668);
+self.print_esc(677);
 }
 }
 82 => { // set_page_int
 if chr_code == 0 {
-self.print_esc(670);
+self.print_esc(679);
 } else {
-self.print_esc(671);
+if chr_code == 2 {
+self.print_esc(1356);
+} else {
+self.print_esc(680);
+}
 }
 }
 83 => { // set_box_dimen
 if chr_code == WIDTH_OFFSET {
-self.print_esc(672);
+self.print_esc(681);
 } else {
 if chr_code == HEIGHT_OFFSET {
-self.print_esc(673);
+self.print_esc(682);
 } else {
-self.print_esc(674);
+self.print_esc(683);
 }
 }
 }
 70 => { // last_item
 match chr_code {
 0 => { // int_val
-self.print_esc(675);
+self.print_esc(684);
 }
 1 => { // dimen_val
-self.print_esc(676);
+self.print_esc(685);
 }
 2 => { // glue_val
-self.print_esc(677);
+self.print_esc(686);
 }
-3 => { // input_line_no_code
-self.print_esc(678);
+4 => { // input_line_no_code
+self.print_esc(687);
+}
+3 => { // last_node_type_code
+self.print_esc(1309);
+}
+6 => { // etex_version_code
+self.print_esc(1310);
+}
+7 => { // current_group_level_code
+self.print_esc(1335);
+}
+8 => { // current_group_type_code
+self.print_esc(1336);
+}
+9 => { // current_if_level_code
+self.print_esc(1337);
+}
+10 => { // current_if_type_code
+self.print_esc(1338);
+}
+11 => { // current_if_branch_code
+self.print_esc(1339);
+}
+14 => { // font_char_wd_code
+self.print_esc(1340);
+}
+15 => { // font_char_ht_code
+self.print_esc(1341);
+}
+16 => { // font_char_dp_code
+self.print_esc(1342);
+}
+17 => { // font_char_ic_code
+self.print_esc(1343);
+}
+18 => { // par_shape_length_code
+self.print_esc(1344);
+}
+19 => { // par_shape_indent_code
+self.print_esc(1345);
+}
+20 => { // par_shape_dimen_code
+self.print_esc(1346);
+}
+25 => { // etex_expr-int_val+int_val
+self.print_esc(1384);
+}
+26 => { // etex_expr-int_val+dimen_val
+self.print_esc(1385);
+}
+27 => { // etex_expr-int_val+glue_val
+self.print_esc(1386);
+}
+28 => { // etex_expr-int_val+mu_val
+self.print_esc(1387);
+}
+12 => { // glue_stretch_order_code
+self.print_esc(1392);
+}
+13 => { // glue_shrink_order_code
+self.print_esc(1393);
+}
+21 => { // glue_stretch_code
+self.print_esc(1394);
+}
+22 => { // glue_shrink_code
+self.print_esc(1395);
+}
+23 => { // mu_to_glue_code
+self.print_esc(1396);
+}
+24 => { // glue_to_mu_code
+self.print_esc(1397);
+}
+5 => { // badness_code
+self.print_esc(688);
 }
 _ => {
-self.print_esc(679);
+self.ltx_print(LAST_ITEM, chr_code);
 }
 }
 }
 108 => { // convert
 match chr_code {
 0 => { // number_code
-self.print_esc(735);
+self.print_esc(744);
 }
 1 => { // roman_numeral_code
-self.print_esc(736);
+self.print_esc(745);
 }
 2 => { // string_code
-self.print_esc(737);
+self.print_esc(746);
 }
 3 => { // meaning_code
-self.print_esc(738);
+self.print_esc(747);
 }
 4 => { // font_name_code
-self.print_esc(739);
+self.print_esc(748);
+}
+5 => { // etex_revision_code
+self.print_esc(750);
+}
+6 => { // job_name_code
+self.print_esc(749);
 }
 _ => {
-self.print_esc(740);
+self.ltx_print(CONVERT, chr_code);
 }
 }
 }
 105 => { // if_test
-match chr_code {
+if chr_code >= UNLESS_CODE {
+self.print_esc(784);
+}
+match chr_code % UNLESS_CODE {
 1 => { // if_cat_code
-self.print_esc(758);
-}
-2 => { // if_int_code
-self.print_esc(759);
-}
-3 => { // if_dim_code
-self.print_esc(760);
-}
-4 => { // if_odd_code
-self.print_esc(761);
-}
-5 => { // if_vmode_code
-self.print_esc(762);
-}
-6 => { // if_hmode_code
-self.print_esc(763);
-}
-7 => { // if_mmode_code
-self.print_esc(764);
-}
-8 => { // if_inner_code
-self.print_esc(765);
-}
-9 => { // if_void_code
-self.print_esc(766);
-}
-10 => { // if_hbox_code
-self.print_esc(767);
-}
-11 => { // if_vbox_code
 self.print_esc(768);
 }
-12 => { // ifx_code
+2 => { // if_int_code
 self.print_esc(769);
 }
-13 => { // if_eof_code
+3 => { // if_dim_code
 self.print_esc(770);
 }
-14 => { // if_true_code
+4 => { // if_odd_code
 self.print_esc(771);
 }
-15 => { // if_false_code
+5 => { // if_vmode_code
 self.print_esc(772);
 }
-16 => { // if_case_code
+6 => { // if_hmode_code
 self.print_esc(773);
 }
+7 => { // if_mmode_code
+self.print_esc(774);
+}
+8 => { // if_inner_code
+self.print_esc(775);
+}
+9 => { // if_void_code
+self.print_esc(776);
+}
+10 => { // if_hbox_code
+self.print_esc(777);
+}
+11 => { // if_vbox_code
+self.print_esc(778);
+}
+12 => { // ifx_code
+self.print_esc(779);
+}
+13 => { // if_eof_code
+self.print_esc(780);
+}
+14 => { // if_true_code
+self.print_esc(781);
+}
+15 => { // if_false_code
+self.print_esc(782);
+}
+16 => { // if_case_code
+self.print_esc(783);
+}
+17 => { // if_def_code
+self.print_esc(1376);
+}
+18 => { // if_cs_code
+self.print_esc(1377);
+}
+19 => { // if_font_char_code
+self.print_esc(1378);
+}
+0 => { // if_char_code
+self.print_esc(767);
+}
 _ => {
-self.print_esc(757);
+self.ltx_print(IF_TEST, chr_code % UNLESS_CODE);
 }
 }
 }
 106 => { // fi_or_else
 if chr_code == FI_CODE {
-self.print_esc(774);
+self.print_esc(785);
 } else {
 if chr_code == OR_CODE {
-self.print_esc(775);
+self.print_esc(786);
 } else {
-self.print_esc(776);
+self.print_esc(787);
 }
 }
 }
 4 => { // tab_mark
 if chr_code == SPAN_CODE {
-self.print_esc(898);
+self.print_esc(910);
 } else {
-self.print(902);
+self.print(914);
 self.print(chr_code);
 }
 }
 5 => { // car_ret
 if chr_code == CR_CODE {
-self.print_esc(899);
+self.print_esc(911);
 } else {
-self.print_esc(900);
+self.print_esc(912);
 }
 }
 81 => { // set_page_dimen
 match chr_code {
 0 => { // 0
-self.print_esc(970);
+self.print_esc(982);
 }
 1 => { // 1
-self.print_esc(971);
+self.print_esc(983);
 }
 2 => { // 2
-self.print_esc(972);
+self.print_esc(984);
 }
 3 => { // 3
-self.print_esc(973);
+self.print_esc(985);
 }
 4 => { // 4
-self.print_esc(974);
+self.print_esc(986);
 }
 5 => { // 5
-self.print_esc(975);
+self.print_esc(987);
 }
 6 => { // 6
-self.print_esc(976);
+self.print_esc(988);
 }
 _ => {
-self.print_esc(977);
+self.print_esc(989);
 }
 }
 }
 14 => { // stop
 if chr_code == 1 {
-self.print_esc(1026);
+self.print_esc(1037);
 } else {
-self.print_esc(1025);
+self.print_esc(346);
 }
 }
 26 => { // hskip
 match chr_code {
 4 => { // skip_code
-self.print_esc(1027);
+self.print_esc(1038);
 }
 0 => { // fil_code
-self.print_esc(1028);
+self.print_esc(1039);
 }
 1 => { // fill_code
-self.print_esc(1029);
+self.print_esc(1040);
 }
 2 => { // ss_code
-self.print_esc(1030);
+self.print_esc(1041);
 }
 _ => {
-self.print_esc(1031);
+self.print_esc(1042);
 }
 }
 }
 27 => { // vskip
 match chr_code {
 4 => { // skip_code
-self.print_esc(1032);
+self.print_esc(1043);
 }
 0 => { // fil_code
-self.print_esc(1033);
+self.print_esc(1044);
 }
 1 => { // fill_code
-self.print_esc(1034);
+self.print_esc(1045);
 }
 2 => { // ss_code
-self.print_esc(1035);
+self.print_esc(1046);
 }
 _ => {
-self.print_esc(1036);
+self.print_esc(1047);
 }
 }
 }
 28 => { // mskip
-self.print_esc(336);
+self.print_esc(337);
 }
 29 => { // kern
-self.print_esc(340);
+self.print_esc(341);
 }
 30 => { // mkern
-self.print_esc(342);
+self.print_esc(345);
 }
 21 => { // hmove
 if chr_code == 1 {
-self.print_esc(1054);
+self.print_esc(1065);
 } else {
-self.print_esc(1055);
+self.print_esc(1066);
 }
 }
 22 => { // vmove
 if chr_code == 1 {
-self.print_esc(1056);
+self.print_esc(1067);
 } else {
-self.print_esc(1057);
+self.print_esc(1068);
 }
 }
 20 => { // make_box
 match chr_code {
 0 => { // box_code
-self.print_esc(409);
+self.print_esc(414);
 }
 1 => { // copy_code
-self.print_esc(1058);
+self.print_esc(1069);
 }
 2 => { // last_box_code
-self.print_esc(1059);
+self.print_esc(1070);
 }
 3 => { // vsplit_code
-self.print_esc(965);
+self.print_esc(977);
 }
 4 => { // vtop_code
-self.print_esc(1060);
+self.print_esc(1071);
 }
 5 => { // vtop_code+vmode
-self.print_esc(967);
+self.print_esc(979);
 }
 _ => {
-self.print_esc(1061);
+self.print_esc(1072);
 }
 }
 }
 31 => { // leader_ship
 if chr_code == A_LEADERS {
-self.print_esc(1063);
+self.print_esc(1074);
 } else {
 if chr_code == C_LEADERS {
-self.print_esc(1064);
+self.print_esc(1075);
 } else {
 if chr_code == X_LEADERS {
-self.print_esc(1065);
+self.print_esc(1076);
 } else {
-self.print_esc(1062);
+self.print_esc(1073);
 }
 }
 }
 }
 43 => { // start_par
 if chr_code == 0 {
-self.print_esc(1081);
+self.print_esc(1093);
 } else {
-self.print_esc(1080);
+self.print_esc(1092);
 }
 }
 25 => { // remove_item
 if chr_code == GLUE_NODE {
-self.print_esc(1092);
+self.print_esc(1104);
 } else {
 if chr_code == KERN_NODE {
-self.print_esc(1091);
+self.print_esc(1103);
 } else {
-self.print_esc(1090);
+self.print_esc(1102);
 }
 }
 }
 23 => { // un_hbox
 if chr_code == COPY_CODE {
-self.print_esc(1094);
+self.print_esc(1106);
 } else {
-self.print_esc(1093);
+self.print_esc(1105);
 }
 }
 24 => { // un_vbox
 if chr_code == COPY_CODE {
-self.print_esc(1096);
+self.print_esc(1108);
 } else {
-self.print_esc(1095);
+if chr_code == LAST_BOX_CODE {
+self.print_esc(1407);
+} else {
+if chr_code == VSPLIT_CODE {
+self.print_esc(1408);
+} else {
+self.print_esc(1107);
+}
+}
 }
 }
 47 => { // discretionary
 if chr_code == 1 {
 self.print_esc(45);
 } else {
-self.print_esc(349);
+self.print_esc(354);
 }
 }
 48 => { // eq_no
 if chr_code == 1 {
-self.print_esc(1128);
+self.print_esc(1140);
 } else {
-self.print_esc(1127);
+self.print_esc(1139);
 }
 }
 50 => { // math_comp
 match chr_code {
 16 => { // ord_noad
-self.print_esc(866);
+self.print_esc(877);
 }
 17 => { // op_noad
-self.print_esc(867);
+self.print_esc(878);
 }
 18 => { // bin_noad
-self.print_esc(868);
+self.print_esc(879);
 }
 19 => { // rel_noad
-self.print_esc(869);
+self.print_esc(880);
 }
 20 => { // open_noad
-self.print_esc(870);
+self.print_esc(881);
 }
 21 => { // close_noad
-self.print_esc(871);
+self.print_esc(882);
 }
 22 => { // punct_noad
-self.print_esc(872);
+self.print_esc(883);
 }
 23 => { // inner_noad
-self.print_esc(873);
+self.print_esc(884);
 }
 26 => { // under_noad
-self.print_esc(875);
+self.print_esc(886);
 }
 _ => {
-self.print_esc(874);
+self.print_esc(885);
 }
 }
 }
 51 => { // limit_switch
 if chr_code == LIMITS {
-self.print_esc(878);
+self.print_esc(890);
 } else {
 if chr_code == NO_LIMITS {
-self.print_esc(879);
+self.print_esc(891);
 } else {
-self.print_esc(1129);
+self.print_esc(1141);
 }
 }
 }
@@ -5724,115 +6244,123 @@ self.print_style(chr_code);
 52 => { // above
 match chr_code {
 1 => { // over_code
-self.print_esc(1148);
+self.print_esc(1160);
 }
 2 => { // atop_code
-self.print_esc(1149);
+self.print_esc(1161);
 }
 3 => { // delimited_code+above_code
-self.print_esc(1150);
+self.print_esc(1162);
 }
 4 => { // delimited_code+over_code
-self.print_esc(1151);
+self.print_esc(1163);
 }
 5 => { // delimited_code+atop_code
-self.print_esc(1152);
+self.print_esc(1164);
 }
 _ => {
-self.print_esc(1147);
+self.print_esc(1159);
 }
 }
 }
 49 => { // left_right
 if chr_code == LEFT_NOAD {
-self.print_esc(876);
+self.print_esc(887);
 } else {
-self.print_esc(877);
+if chr_code == 1 {
+self.print_esc(889);
+} else {
+self.print_esc(888);
+}
 }
 }
 93 => { // prefix
 if chr_code == 1 {
-self.print_esc(1171);
+self.print_esc(1184);
 } else {
 if chr_code == 2 {
-self.print_esc(1172);
+self.print_esc(1185);
 } else {
-self.print_esc(1173);
+if chr_code == 8 {
+self.print_esc(1198);
+} else {
+self.print_esc(1186);
+}
 }
 }
 }
 97 => { // def
 if chr_code == 0 {
-self.print_esc(1174);
+self.print_esc(1187);
 } else {
 if chr_code == 1 {
-self.print_esc(1175);
+self.print_esc(1188);
 } else {
 if chr_code == 2 {
-self.print_esc(1176);
+self.print_esc(1189);
 } else {
-self.print_esc(1177);
+self.print_esc(1190);
 }
 }
 }
 }
 94 => { // let
 if chr_code != NORMAL {
-self.print_esc(1192);
+self.print_esc(1208);
 } else {
-self.print_esc(1191);
+self.print_esc(1207);
 }
 }
 95 => { // shorthand_def
 match chr_code {
 0 => { // char_def_code
-self.print_esc(1193);
+self.print_esc(1209);
 }
 1 => { // math_char_def_code
-self.print_esc(1194);
+self.print_esc(1210);
 }
 2 => { // count_def_code
-self.print_esc(1195);
+self.print_esc(1211);
 }
 3 => { // dimen_def_code
-self.print_esc(1196);
+self.print_esc(1212);
 }
 4 => { // skip_def_code
-self.print_esc(1197);
+self.print_esc(1213);
 }
 5 => { // mu_skip_def_code
-self.print_esc(1198);
+self.print_esc(1214);
 }
 _ => {
-self.print_esc(1199);
+self.print_esc(1215);
 }
 }
 }
 68 => { // char_given
-self.print_esc(513);
+self.print_esc(516);
 self.print_hex(chr_code);
 }
 69 => { // math_given
-self.print_esc(524);
+self.print_esc(527);
 self.print_hex(chr_code);
 }
 85 => { // def_code
 if chr_code == CAT_CODE_BASE {
-self.print_esc(415);
+self.print_esc(420);
 } else {
 if chr_code == MATH_CODE_BASE {
-self.print_esc(419);
+self.print_esc(424);
 } else {
 if chr_code == LC_CODE_BASE {
-self.print_esc(416);
+self.print_esc(421);
 } else {
 if chr_code == UC_CODE_BASE {
-self.print_esc(417);
+self.print_esc(422);
 } else {
 if chr_code == SF_CODE_BASE {
-self.print_esc(418);
+self.print_esc(423);
 } else {
-self.print_esc(477);
+self.print_esc(481);
 }
 }
 }
@@ -5844,126 +6372,145 @@ self.print_size(chr_code - MATH_FONT_BASE);
 }
 99 => { // hyph_data
 if chr_code == 1 {
-self.print_esc(953);
+self.print_esc(965);
 } else {
-self.print_esc(941);
+self.print_esc(953);
 }
 }
 78 => { // assign_font_int
-if chr_code == 0 {
-self.print_esc(1217);
+if chr_code >= LTX_BASE {
+self.ltx_print(cmd, chr_code);
 } else {
-self.print_esc(1218);
+if chr_code == 0 {
+self.print_esc(1233);
+} else {
+self.print_esc(1234);
+}
 }
 }
 87 => { // set_font
-self.print(1226);
+self.print(1242);
 self.slow_print(self.font_name[(chr_code - FONT_BASE) as usize]);
 if self.font_size[(chr_code - FONT_BASE) as usize] != self.font_dsize[(chr_code - FONT_BASE) as usize] {
-self.print(741);
+self.print(751);
 self.print_scaled(self.font_size[(chr_code - FONT_BASE) as usize]);
-self.print(397);
+self.print(402);
 }
 }
 100 => { // set_interaction
 match chr_code {
 0 => { // batch_mode
-self.print_esc(274);
-}
-1 => { // nonstop_mode
 self.print_esc(275);
 }
-2 => { // scroll_mode
+1 => { // nonstop_mode
 self.print_esc(276);
 }
+2 => { // scroll_mode
+self.print_esc(277);
+}
 _ => {
-self.print_esc(1227);
+self.print_esc(1243);
 }
 }
 }
 60 => { // in_stream
 if chr_code == 0 {
-self.print_esc(1229);
+self.print_esc(1245);
 } else {
-self.print_esc(1228);
+self.print_esc(1244);
 }
 }
 58 => { // message
 if chr_code == 0 {
-self.print_esc(1230);
+self.print_esc(1246);
 } else {
-self.print_esc(1231);
+self.print_esc(1247);
 }
 }
 57 => { // case_shift
 if chr_code == LC_CODE_BASE {
-self.print_esc(1237);
+self.print_esc(1253);
 } else {
-self.print_esc(1238);
+self.print_esc(1254);
 }
 }
 19 => { // xray
 match chr_code {
 1 => { // show_box_code
-self.print_esc(1240);
+self.print_esc(1256);
 }
 2 => { // show_the_code
-self.print_esc(1241);
+self.print_esc(1257);
 }
 3 => { // show_lists_code
-self.print_esc(1242);
+self.print_esc(1258);
+}
+4 => { // show_groups
+self.print_esc(1347);
+}
+5 => { // show_tokens
+self.print_esc(1349);
+}
+6 => { // show_ifs
+self.print_esc(1352);
 }
 _ => {
-self.print_esc(1239);
+self.print_esc(1255);
 }
 }
 }
 101 => { // undefined_cs
-self.print(1249);
+self.print(1265);
 }
-111 => { // call
-self.print(1250);
+111 | 112 | 113 | 114 => { // call, long_call, outer_call, long_outer_call
+n = cmd - CALL;
+if self.mem[self.mem[chr_code as usize].rh() as usize].lh() == PROTECTED_TOKEN {
+n = n + 4;
 }
-112 => { // long_call
-self.print_esc(1251);
+if ((n / 4) & 1 != 0) {
+self.print_esc(1198);
 }
-113 => { // outer_call
-self.print_esc(1252);
+if (n & 1 != 0) {
+self.print_esc(1184);
 }
-114 => { // long_outer_call
-self.print_esc(1171);
-self.print_esc(1252);
+if ((n / 2) & 1 != 0) {
+self.print_esc(1185);
+}
+if n > 0 {
+self.print_char(32);
+}
+self.print(1266);
 }
 115 => { // end_template
-self.print_esc(1253);
+self.print_esc(1267);
 }
 59 => { // extension
 match chr_code {
 0 => { // open_node
-self.print_esc(1285);
+self.print_esc(1299);
 }
 1 => { // write_node
-self.print_esc(594);
+self.print_esc(603);
 }
 2 => { // close_node
-self.print_esc(1286);
+self.print_esc(1300);
 }
 3 => { // special_node
-self.print_esc(1287);
+self.print_esc(1301);
 }
 4 => { // immediate_code
-self.print_esc(1288);
+self.print_esc(1302);
 }
 5 => { // set_language_code
-self.print_esc(1289);
+self.print_esc(1303);
 }
 _ => {
-self.print(1290);
+self.ltx_print(EXTENSION, chr_code);
 }
 }
 }
 _ => {
-self.print(567);
+self.print(574);
 }
 }
 }
@@ -5978,7 +6525,7 @@ self.print_char(61);
 self.print_cmd_chr(self.eqtb[(n - ACTIVE_BASE) as usize].b0(), self.eqtb[(n - ACTIVE_BASE) as usize].rh());
 if self.eqtb[(n - ACTIVE_BASE) as usize].b0() >= CALL {
 self.print_char(58);
-self.show_token_list(self.mem[(self.eqtb[(n - ACTIVE_BASE) as usize].rh() - self.size.mem_min) as usize].rh(), 0, 32);
+self.show_token_list(self.mem[self.eqtb[(n - ACTIVE_BASE) as usize].rh() as usize].rh(), 0, 32);
 }
 } else {
 if n < LOCAL_BASE {
@@ -5986,55 +6533,64 @@ if n < SKIP_BASE {
 self.print_skip_param(n - GLUE_BASE);
 self.print_char(61);
 if n < (GLUE_BASE + THIN_MU_SKIP_CODE) {
-self.print_spec(self.eqtb[(n - ACTIVE_BASE) as usize].rh(), 397);
+self.print_spec(self.eqtb[(n - ACTIVE_BASE) as usize].rh(), 402);
 } else {
-self.print_spec(self.eqtb[(n - ACTIVE_BASE) as usize].rh(), 337);
+self.print_spec(self.eqtb[(n - ACTIVE_BASE) as usize].rh(), 338);
 }
 } else {
 if n < MU_SKIP_BASE {
-self.print_esc(395);
+self.print_esc(400);
 self.print_int(n - SKIP_BASE);
 self.print_char(61);
-self.print_spec(self.eqtb[(n - ACTIVE_BASE) as usize].rh(), 397);
+self.print_spec(self.eqtb[(n - ACTIVE_BASE) as usize].rh(), 402);
 } else {
-self.print_esc(396);
+self.print_esc(401);
 self.print_int(n - MU_SKIP_BASE);
 self.print_char(61);
-self.print_spec(self.eqtb[(n - ACTIVE_BASE) as usize].rh(), 337);
+self.print_spec(self.eqtb[(n - ACTIVE_BASE) as usize].rh(), 338);
 }
 }
 } else {
 if n < INT_BASE {
-if n == PAR_SHAPE_LOC {
-self.print_esc(408);
+if (n == PAR_SHAPE_LOC) || ((n >= ETEX_PEN_BASE) && (n < ETEX_PENS)) {
+self.print_cmd_chr(SET_SHAPE, n);
 self.print_char(61);
-if self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].rh() == 0 {
+if self.eqtb[(n - ACTIVE_BASE) as usize].rh() == 0 {
 self.print_char(48);
 } else {
-self.print_int(self.mem[(self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].rh() - self.size.mem_min) as usize].lh());
+if n > PAR_SHAPE_LOC {
+self.print_int(self.mem[(self.eqtb[(n - ACTIVE_BASE) as usize].rh() + 1) as usize].int());
+self.print_char(32);
+self.print_int(self.mem[((self.eqtb[(n - ACTIVE_BASE) as usize].rh() + 1) + 1) as usize].int());
+if self.mem[(self.eqtb[(n - ACTIVE_BASE) as usize].rh() + 1) as usize].int() > 1 {
+self.print_esc(413);
+}
+} else {
+self.print_int(self.mem[self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].rh() as usize].lh());
+}
 }
 } else {
 if n < TOKS_BASE {
 self.print_cmd_chr(ASSIGN_TOKS, n);
 self.print_char(61);
 if self.eqtb[(n - ACTIVE_BASE) as usize].rh() != 0 {
-self.show_token_list(self.mem[(self.eqtb[(n - ACTIVE_BASE) as usize].rh() - self.size.mem_min) as usize].rh(), 0, 32);
+self.show_token_list(self.mem[self.eqtb[(n - ACTIVE_BASE) as usize].rh() as usize].rh(), 0, 32);
 }
 } else {
 if n < BOX_BASE {
-self.print_esc(407);
+self.print_esc(412);
 self.print_int(n - TOKS_BASE);
 self.print_char(61);
 if self.eqtb[(n - ACTIVE_BASE) as usize].rh() != 0 {
-self.show_token_list(self.mem[(self.eqtb[(n - ACTIVE_BASE) as usize].rh() - self.size.mem_min) as usize].rh(), 0, 32);
+self.show_token_list(self.mem[self.eqtb[(n - ACTIVE_BASE) as usize].rh() as usize].rh(), 0, 32);
 }
 } else {
 if n < CUR_FONT_LOC {
-self.print_esc(409);
+self.print_esc(414);
 self.print_int(n - BOX_BASE);
 self.print_char(61);
 if self.eqtb[(n - ACTIVE_BASE) as usize].rh() == 0 {
-self.print(410);
+self.print(415);
 } else {
 self.depth_threshold = 0;
 self.breadth_max = 1;
@@ -6043,17 +6599,17 @@ self.show_node_list(self.eqtb[(n - ACTIVE_BASE) as usize].rh());
 } else {
 if n < CAT_CODE_BASE {
 if n == CUR_FONT_LOC {
-self.print(411);
+self.print(416);
 } else {
 if n < (MATH_FONT_BASE + 16) {
-self.print_esc(412);
+self.print_esc(417);
 self.print_int(n - MATH_FONT_BASE);
 } else {
 if n < (MATH_FONT_BASE + 32) {
-self.print_esc(413);
+self.print_esc(418);
 self.print_int((n - MATH_FONT_BASE) - 16);
 } else {
-self.print_esc(414);
+self.print_esc(419);
 self.print_int((n - MATH_FONT_BASE) - 32);
 }
 }
@@ -6063,18 +6619,18 @@ self.print_esc(self.hash[(FONT_ID_BASE + self.eqtb[(n - ACTIVE_BASE) as usize].r
 } else {
 if n < MATH_CODE_BASE {
 if n < LC_CODE_BASE {
-self.print_esc(415);
+self.print_esc(420);
 self.print_int(n - CAT_CODE_BASE);
 } else {
 if n < UC_CODE_BASE {
-self.print_esc(416);
+self.print_esc(421);
 self.print_int(n - LC_CODE_BASE);
 } else {
 if n < SF_CODE_BASE {
-self.print_esc(417);
+self.print_esc(422);
 self.print_int(n - UC_CODE_BASE);
 } else {
-self.print_esc(418);
+self.print_esc(423);
 self.print_int(n - SF_CODE_BASE);
 }
 }
@@ -6082,7 +6638,7 @@ self.print_int(n - SF_CODE_BASE);
 self.print_char(61);
 self.print_int(self.eqtb[(n - ACTIVE_BASE) as usize].rh());
 } else {
-self.print_esc(419);
+self.print_esc(424);
 self.print_int(n - MATH_CODE_BASE);
 self.print_char(61);
 self.print_int(self.eqtb[(n - ACTIVE_BASE) as usize].rh() - 0);
@@ -6098,10 +6654,10 @@ if n < COUNT_BASE {
 self.print_param(n - INT_BASE);
 } else {
 if n < DEL_CODE_BASE {
-self.print_esc(476);
+self.print_esc(480);
 self.print_int(n - COUNT_BASE);
 } else {
-self.print_esc(477);
+self.print_esc(481);
 self.print_int(n - DEL_CODE_BASE);
 }
 }
@@ -6112,12 +6668,12 @@ if n <= EQTB_SIZE {
 if n < SCALED_BASE {
 self.print_length_param(n - DIMEN_BASE);
 } else {
-self.print_esc(500);
+self.print_esc(503);
 self.print_int(n - SCALED_BASE);
 }
 self.print_char(61);
 self.print_scaled(self.eqtb[(n - ACTIVE_BASE) as usize].int());
-self.print(397);
+self.print(402);
 } else {
 self.print_char(63);
 }
@@ -6158,7 +6714,7 @@ p = UNDEFINED_CONTROL_SEQUENCE;
 if self.hash[(p - HASH_BASE) as usize].rh() > 0 {
 loop {
 if self.hash_used == HASH_BASE {
-self.overflow(503, HASH_SIZE);
+self.overflow(506, HASH_SIZE);
 }
 self.hash_used = self.hash_used - 1;
 if self.hash[(self.hash_used - HASH_BASE) as usize].rh() == 0 { break; } }
@@ -6168,7 +6724,7 @@ self.hash[t3].set_lh(t4);
 p = self.hash_used;
 }
 if (self.pool_ptr + l) > self.size.pool_size {
-self.overflow(257, self.size.pool_size - self.init_pool_ptr);
+self.overflow(258, self.size.pool_size - self.init_pool_ptr);
 }
 d = self.pool_ptr - self.str_start[self.str_ptr as usize];
 while self.pool_ptr > self.str_start[self.str_ptr as usize] {
@@ -6206,12 +6762,15 @@ self.cur_val = s + SINGLE_BASE;
 } else {
 k = self.str_start[s as usize];
 l = self.str_start[(s + 1) as usize] - k;
+if (self.first + l) > (self.size.buf_size + 1) {
+self.overflow(257, self.size.buf_size);
+}
 for t1 in 0..=l - 1 { j = t1;
-let t2 = j as usize;
+let t2 = (self.first + j) as usize;
 let t3 = self.str_pool[(k + j) as usize];
 self.buffer[t2] = t3;
 }
-self.cur_val = self.id_lookup(0, l);
+self.cur_val = self.id_lookup(self.first, l);
 self.str_ptr = self.str_ptr - 1;
 self.pool_ptr = self.str_start[self.str_ptr as usize];
 let t4 = (self.cur_val - HASH_BASE) as usize;
@@ -6225,28 +6784,653 @@ let t7 = (self.cur_val - ACTIVE_BASE) as usize;
 self.eqtb[t7].set_rh(o);
 }
 
-pub fn new_save_level(&mut self, mut c: i32) {
+pub fn restore_trace(&mut self, mut p: i32, mut s: i32) {
+self.begin_diagnostic();
+self.print_char(123);
+self.print(s);
+self.print_char(32);
+self.show_eqtb(p);
+self.print_char(125);
+self.end_diagnostic(false);
+}
+
+pub fn print_group(&mut self, mut e: bool) {
+'exit_on1: {
+match self.cur_group {
+0 => { // bottom_level
+self.print(1322);
+break 'exit_on1;
+}
+1 | 14 => { // simple_group, semi_simple_group
+if self.cur_group == SEMI_SIMPLE_GROUP {
+self.print(1323);
+}
+self.print(1324);
+}
+2 | 3 => { // hbox_group, adjusted_hbox_group
+if self.cur_group == ADJUSTED_HBOX_GROUP {
+self.print(1325);
+}
+self.print(1072);
+}
+4 => { // vbox_group
+self.print(979);
+}
+5 => { // vtop_group
+self.print(1071);
+}
+6 | 7 => { // align_group, no_align_group
+if self.cur_group == NO_ALIGN_GROUP {
+self.print(1326);
+}
+self.print(1327);
+}
+8 => { // output_group
+self.print(403);
+}
+10 => { // disc_group
+self.print(1328);
+}
+11 => { // insert_group
+self.print(331);
+}
+12 => { // vcenter_group
+self.print(543);
+}
+9 | 13 | 15 | 16 => { // math_group, math_choice_group, math_shift_group, math_left_group
+self.print(348);
+if self.cur_group == MATH_CHOICE_GROUP {
+self.print(1329);
+} else {
+if self.cur_group == MATH_SHIFT_GROUP {
+self.print(1330);
+} else {
+if self.cur_group == MATH_LEFT_GROUP {
+self.print(1331);
+}
+}
+}
+}
+_ => {
+}
+}
+self.print(1332);
+self.print_int(self.cur_level - MIN_QUARTERWORD);
+self.print_char(41);
+if self.save_stack[(self.save_ptr + (-1)) as usize].int() != 0 {
+if e {
+self.print(369);
+} else {
+self.print(267);
+}
+self.print_int(self.save_stack[(self.save_ptr + (-1)) as usize].int());
+}
+}
+}
+
+pub fn group_trace(&mut self, mut e: bool) {
+self.begin_diagnostic();
+self.print_char(123);
+if e {
+self.print(1333);
+} else {
+self.print(1334);
+}
+self.print_group(e);
+self.print_char(125);
+self.end_diagnostic(false);
+}
+
+pub fn pseudo_input(&mut self) -> bool {
+let mut result: bool = Default::default();
+let mut p: i32 = Default::default();
+let mut sz: i32 = Default::default();
+let mut w: Word = Default::default();
+let mut r: i32 = Default::default();
+self.last = self.first;
+p = self.mem[self.pseudo_files as usize].lh();
+if p == 0 {
+result = false;
+} else {
+let t1 = self.pseudo_files as usize;
+let t2 = self.mem[p as usize].rh();
+self.mem[t1].set_lh(t2);
+sz = self.mem[p as usize].lh() - 0;
+if ((4 * sz) - 3) >= (self.size.buf_size - self.last) {
+if self.format_ident == 0 {
+self.write_text(Stream::TermOut, "Buffer size exceeded!");
+self.write_byte(Stream::TermOut, b'\n');
+self.leave(); // to final_end
+} else {
+self.cur_input.loc_field = self.first;
+self.cur_input.limit_field = self.last - 1;
+self.overflow(257, self.size.buf_size);
+}
+}
+self.last = self.first;
+for t3 in p + 1..=(p + sz) - 1 { r = t3;
+w = self.mem[r as usize];
+let t4 = self.last as usize;
+let t5 = w.b0();
+self.buffer[t4] = t5;
+let t6 = (self.last + 1) as usize;
+let t7 = w.b1();
+self.buffer[t6] = t7;
+let t8 = (self.last + 2) as usize;
+let t9 = w.b2();
+self.buffer[t8] = t9;
+let t10 = (self.last + 3) as usize;
+let t11 = w.b3();
+self.buffer[t10] = t11;
+self.last = self.last + 4;
+}
+if self.last >= self.max_buf_stack {
+self.max_buf_stack = self.last + 1;
+}
+while (self.last > self.first) && (self.buffer[(self.last - 1) as usize] == 32) {
+self.last = self.last - 1;
+}
+self.free_node(p, sz);
+result = true;
+}
+result }
+
+pub fn pseudo_close(&mut self) {
+let mut p: i32 = Default::default();
+let mut q: i32 = Default::default();
+p = self.mem[self.pseudo_files as usize].rh();
+q = self.mem[self.pseudo_files as usize].lh();
+let t1 = self.pseudo_files as usize;
+let t2 = self.avail;
+self.mem[t1].set_rh(t2);
+self.avail = self.pseudo_files;
+self.dyn_used = self.dyn_used - 1;
+self.pseudo_files = p;
+while q != 0 {
+p = q;
+q = self.mem[p as usize].rh();
+self.free_node(p, self.mem[p as usize].lh() - 0);
+}
+}
+
+pub fn group_warning(&mut self) {
+let mut i: i32 = Default::default();
+let mut w: bool = Default::default();
+self.base_ptr = self.input_ptr;
+let t1 = self.base_ptr as usize;
+let t2 = self.cur_input;
+self.input_stack[t1] = t2;
+i = self.in_open;
+w = false;
+while (self.grp_stack[i as usize] == self.cur_boundary) && (i > 0) {
+if self.eqtb[(INT_BASE + TRACING_NESTING_CODE - ACTIVE_BASE) as usize].int() > 0 {
+while (self.input_stack[self.base_ptr as usize].state_field == TOKEN_LIST) || (self.input_stack[self.base_ptr as usize].index_field > i) {
+self.base_ptr = self.base_ptr - 1;
+}
+if self.input_stack[self.base_ptr as usize].name_field > 17 {
+w = true;
+}
+}
+let t3 = i as usize;
+let t4 = self.save_stack[self.save_ptr as usize].rh();
+self.grp_stack[t3] = t4;
+i = i - 1;
+}
+if w {
+self.print_nl(1380);
+self.print_group(true);
+self.print(1381);
+self.print_ln();
+if self.eqtb[(INT_BASE + TRACING_NESTING_CODE - ACTIVE_BASE) as usize].int() > 1 {
+self.show_context();
+}
+if self.history == SPOTLESS {
+self.history = WARNING_ISSUED;
+}
+}
+}
+
+pub fn if_warning(&mut self) {
+let mut i: i32 = Default::default();
+let mut w: bool = Default::default();
+self.base_ptr = self.input_ptr;
+let t1 = self.base_ptr as usize;
+let t2 = self.cur_input;
+self.input_stack[t1] = t2;
+i = self.in_open;
+w = false;
+while self.if_stack[i as usize] == self.cond_ptr {
+if self.eqtb[(INT_BASE + TRACING_NESTING_CODE - ACTIVE_BASE) as usize].int() > 0 {
+while (self.input_stack[self.base_ptr as usize].state_field == TOKEN_LIST) || (self.input_stack[self.base_ptr as usize].index_field > i) {
+self.base_ptr = self.base_ptr - 1;
+}
+if self.input_stack[self.base_ptr as usize].name_field > 17 {
+w = true;
+}
+}
+let t3 = i as usize;
+let t4 = self.mem[self.cond_ptr as usize].rh();
+self.if_stack[t3] = t4;
+i = i - 1;
+}
+if w {
+self.print_nl(1380);
+self.print_cmd_chr(IF_TEST, self.cur_if);
+if self.if_line != 0 {
+self.print(1353);
+self.print_int(self.if_line);
+}
+self.print(1381);
+self.print_ln();
+if self.eqtb[(INT_BASE + TRACING_NESTING_CODE - ACTIVE_BASE) as usize].int() > 1 {
+self.show_context();
+}
+if self.history == SPOTLESS {
+self.history = WARNING_ISSUED;
+}
+}
+}
+
+pub fn file_warning(&mut self) {
+let mut p: i32 = Default::default();
+let mut l: i32 = Default::default();
+let mut c: i32 = Default::default();
+let mut i: i32 = Default::default();
+p = self.save_ptr;
+l = self.cur_level;
+c = self.cur_group;
+self.save_ptr = self.cur_boundary;
+while self.grp_stack[self.in_open as usize] != self.save_ptr {
+self.cur_level = self.cur_level - 1;
+self.print_nl(1382);
+self.print_group(true);
+self.print(1383);
+self.cur_group = self.save_stack[self.save_ptr as usize].b1();
+self.save_ptr = self.save_stack[self.save_ptr as usize].rh();
+}
+self.save_ptr = p;
+self.cur_level = l;
+self.cur_group = c;
+p = self.cond_ptr;
+l = self.if_limit;
+c = self.cur_if;
+i = self.if_line;
+while self.if_stack[self.in_open as usize] != self.cond_ptr {
+self.print_nl(1382);
+self.print_cmd_chr(IF_TEST, self.cur_if);
+if self.if_limit == FI_CODE {
+self.print_esc(787);
+}
+if self.if_line != 0 {
+self.print(1353);
+self.print_int(self.if_line);
+}
+self.print(1383);
+self.if_line = self.mem[(self.cond_ptr + 1) as usize].int();
+self.cur_if = self.mem[self.cond_ptr as usize].b1();
+self.if_limit = self.mem[self.cond_ptr as usize].b0();
+self.cond_ptr = self.mem[self.cond_ptr as usize].rh();
+}
+self.cond_ptr = p;
+self.if_limit = l;
+self.cur_if = c;
+self.if_line = i;
+self.print_ln();
+if self.eqtb[(INT_BASE + TRACING_NESTING_CODE - ACTIVE_BASE) as usize].int() > 1 {
+self.show_context();
+}
+if self.history == SPOTLESS {
+self.history = WARNING_ISSUED;
+}
+}
+
+pub fn delete_sa_ref(&mut self, mut q: i32) {
+let mut p: i32 = Default::default();
+let mut i: i32 = Default::default();
+let mut s: i32 = Default::default();
+let t2 = (q + 1) as usize;
+let t3 = self.mem[(q + 1) as usize].lh() - 1;
+self.mem[t2].set_lh(t3);
+'exit_on1: {
+if self.mem[(q + 1) as usize].lh() != 0 {
+break 'exit_on1;
+}
+if self.mem[q as usize].b0() < DIMEN_VAL_LIMIT {
+if self.mem[(q + 2) as usize].int() == 0 {
+s = WORD_NODE_SIZE;
+} else {
+break 'exit_on1;
+}
+} else {
+if self.mem[q as usize].b0() < MU_VAL_LIMIT {
+if self.mem[(q + 1) as usize].rh() == self.size.mem_bot {
+self.delete_glue_ref(self.size.mem_bot);
+} else {
+break 'exit_on1;
+}
+} else {
+if self.mem[(q + 1) as usize].rh() != 0 {
+break 'exit_on1;
+}
+}
+s = POINTER_NODE_SIZE;
+}
+loop {
+i = self.mem[q as usize].b0() % 16;
+p = q;
+q = self.mem[p as usize].rh();
+self.free_node(p, s);
+if q == 0 {
+self.sa_root[(i - INT_VAL) as usize] = 0;
+break 'exit_on1;
+}
+if (i & 1 != 0) {
+self.mem[((q + (i / 2)) + 1) as usize].set_rh(0);
+} else {
+self.mem[((q + (i / 2)) + 1) as usize].set_lh(0);
+}
+let t7 = q as usize;
+let t8 = self.mem[q as usize].b1() - 1;
+self.mem[t7].set_b1(t8);
+s = INDEX_NODE_SIZE;
+if self.mem[q as usize].b1() > 0 { break; } }
+}
+}
+
+pub fn show_sa(&mut self, mut p: i32, mut s: i32) {
+let mut t: i32 = Default::default();
+self.begin_diagnostic();
+self.print_char(123);
+self.print(s);
+self.print_char(32);
+if p == 0 {
+self.print_char(63);
+} else {
+t = self.mem[p as usize].b0() / 16;
+if t < 4 {
+self.print_cmd_chr(REGISTER, p);
+} else {
+if t == 4 {
+self.print_esc(414);
+self.print_sa_num(p);
+} else {
+if t == TOK_VAL {
+self.print_cmd_chr(TOKS_REGISTER, p);
+} else {
+self.print_char(63);
+}
+}
+}
+self.print_char(61);
+if t == INT_VAL {
+self.print_int(self.mem[(p + 2) as usize].int());
+} else {
+if t == DIMEN_VAL {
+self.print_scaled(self.mem[(p + 2) as usize].int());
+self.print(402);
+} else {
+p = self.mem[(p + 1) as usize].rh();
+if t == GLUE_VAL {
+self.print_spec(p, 402);
+} else {
+if t == MU_VAL {
+self.print_spec(p, 338);
+} else {
+if t == 4 {
+if p == 0 {
+self.print(415);
+} else {
+self.depth_threshold = 0;
+self.breadth_max = 1;
+self.show_node_list(p);
+}
+} else {
+if t == TOK_VAL {
+if p != 0 {
+self.show_token_list(self.mem[p as usize].rh(), 0, 32);
+}
+} else {
+self.print_char(63);
+}
+}
+}
+}
+}
+}
+}
+self.print_char(125);
+self.end_diagnostic(false);
+}
+
+pub fn sa_save(&mut self, mut p: i32) {
+let mut q: i32 = Default::default();
+let mut i: i32 = Default::default();
+if self.cur_level != self.sa_level {
 if self.save_ptr > self.max_save_stack {
 self.max_save_stack = self.save_ptr;
-if self.max_save_stack > (self.size.save_size - 6) {
-self.overflow(541, self.size.save_size);
+if self.max_save_stack > (self.size.save_size - 7) {
+self.overflow(545, self.size.save_size);
 }
 }
 let t1 = self.save_ptr as usize;
-self.save_stack[t1].set_b0(LEVEL_BOUNDARY);
+self.save_stack[t1].set_b0(RESTORE_SA);
 let t2 = self.save_ptr as usize;
-let t3 = self.cur_group;
+let t3 = self.sa_level;
 self.save_stack[t2].set_b1(t3);
 let t4 = self.save_ptr as usize;
-let t5 = self.cur_boundary;
+let t5 = self.sa_chain;
 self.save_stack[t4].set_rh(t5);
+self.save_ptr = self.save_ptr + 1;
+self.sa_chain = 0;
+self.sa_level = self.cur_level;
+}
+i = self.mem[p as usize].b0();
+if i < DIMEN_VAL_LIMIT {
+if self.mem[(p + 2) as usize].int() == 0 {
+q = self.get_node(POINTER_NODE_SIZE);
+i = TOK_VAL_LIMIT;
+} else {
+q = self.get_node(WORD_NODE_SIZE);
+let t6 = (q + 2) as usize;
+let t7 = self.mem[(p + 2) as usize].int();
+self.mem[t6].set_int(t7);
+}
+self.mem[(q + 1) as usize].set_rh(0);
+} else {
+q = self.get_node(POINTER_NODE_SIZE);
+let t9 = (q + 1) as usize;
+let t10 = self.mem[(p + 1) as usize].rh();
+self.mem[t9].set_rh(t10);
+}
+self.mem[(q + 1) as usize].set_lh(p);
+self.mem[q as usize].set_b0(i);
+let t13 = q as usize;
+let t14 = self.mem[p as usize].b1();
+self.mem[t13].set_b1(t14);
+let t15 = q as usize;
+let t16 = self.sa_chain;
+self.mem[t15].set_rh(t16);
+self.sa_chain = q;
+let t17 = (p + 1) as usize;
+let t18 = self.mem[(p + 1) as usize].lh() + 1;
+self.mem[t17].set_lh(t18);
+}
+
+pub fn sa_destroy(&mut self, mut p: i32) {
+if self.mem[p as usize].b0() < MU_VAL_LIMIT {
+self.delete_glue_ref(self.mem[(p + 1) as usize].rh());
+} else {
+if self.mem[(p + 1) as usize].rh() != 0 {
+if self.mem[p as usize].b0() < BOX_VAL_LIMIT {
+self.flush_node_list(self.mem[(p + 1) as usize].rh());
+} else {
+self.delete_token_ref(self.mem[(p + 1) as usize].rh());
+}
+}
+}
+}
+
+pub fn sa_def(&mut self, mut p: i32, mut e: i32) {
+let t1 = (p + 1) as usize;
+let t2 = self.mem[(p + 1) as usize].lh() + 1;
+self.mem[t1].set_lh(t2);
+if self.mem[(p + 1) as usize].rh() == e {
+if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
+self.show_sa(p, 547);
+}
+self.sa_destroy(p);
+} else {
+if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
+self.show_sa(p, 548);
+}
+if self.mem[p as usize].b1() == self.cur_level {
+self.sa_destroy(p);
+} else {
+self.sa_save(p);
+}
+let t3 = p as usize;
+let t4 = self.cur_level;
+self.mem[t3].set_b1(t4);
+self.mem[(p + 1) as usize].set_rh(e);
+if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
+self.show_sa(p, 549);
+}
+}
+self.delete_sa_ref(p);
+}
+
+pub fn sa_w_def(&mut self, mut p: i32, mut w: i32) {
+let t1 = (p + 1) as usize;
+let t2 = self.mem[(p + 1) as usize].lh() + 1;
+self.mem[t1].set_lh(t2);
+if self.mem[(p + 2) as usize].int() == w {
+if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
+self.show_sa(p, 547);
+}
+} else {
+if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
+self.show_sa(p, 548);
+}
+if self.mem[p as usize].b1() != self.cur_level {
+self.sa_save(p);
+}
+let t3 = p as usize;
+let t4 = self.cur_level;
+self.mem[t3].set_b1(t4);
+self.mem[(p + 2) as usize].set_int(w);
+if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
+self.show_sa(p, 549);
+}
+}
+self.delete_sa_ref(p);
+}
+
+pub fn gsa_def(&mut self, mut p: i32, mut e: i32) {
+let t1 = (p + 1) as usize;
+let t2 = self.mem[(p + 1) as usize].lh() + 1;
+self.mem[t1].set_lh(t2);
+if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
+self.show_sa(p, 550);
+}
+self.sa_destroy(p);
+self.mem[p as usize].set_b1(LEVEL_ONE);
+self.mem[(p + 1) as usize].set_rh(e);
+if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
+self.show_sa(p, 549);
+}
+self.delete_sa_ref(p);
+}
+
+pub fn gsa_w_def(&mut self, mut p: i32, mut w: i32) {
+let t1 = (p + 1) as usize;
+let t2 = self.mem[(p + 1) as usize].lh() + 1;
+self.mem[t1].set_lh(t2);
+if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
+self.show_sa(p, 550);
+}
+self.mem[p as usize].set_b1(LEVEL_ONE);
+self.mem[(p + 2) as usize].set_int(w);
+if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
+self.show_sa(p, 549);
+}
+self.delete_sa_ref(p);
+}
+
+pub fn sa_restore(&mut self) {
+let mut p: i32 = Default::default();
+loop {
+p = self.mem[(self.sa_chain + 1) as usize].lh();
+if self.mem[p as usize].b1() == LEVEL_ONE {
+if self.mem[p as usize].b0() >= DIMEN_VAL_LIMIT {
+self.sa_destroy(self.sa_chain);
+}
+if self.eqtb[(INT_BASE + TRACING_RESTORES_CODE - ACTIVE_BASE) as usize].int() > 0 {
+self.show_sa(p, 552);
+}
+} else {
+if self.mem[p as usize].b0() < DIMEN_VAL_LIMIT {
+if self.mem[self.sa_chain as usize].b0() < DIMEN_VAL_LIMIT {
+let t1 = (p + 2) as usize;
+let t2 = self.mem[(self.sa_chain + 2) as usize].int();
+self.mem[t1].set_int(t2);
+} else {
+self.mem[(p + 2) as usize].set_int(0);
+}
+} else {
+self.sa_destroy(p);
+let t4 = (p + 1) as usize;
+let t5 = self.mem[(self.sa_chain + 1) as usize].rh();
+self.mem[t4].set_rh(t5);
+}
+let t6 = p as usize;
+let t7 = self.mem[self.sa_chain as usize].b1();
+self.mem[t6].set_b1(t7);
+if self.eqtb[(INT_BASE + TRACING_RESTORES_CODE - ACTIVE_BASE) as usize].int() > 0 {
+self.show_sa(p, 553);
+}
+}
+self.delete_sa_ref(p);
+p = self.sa_chain;
+self.sa_chain = self.mem[p as usize].rh();
+if self.mem[p as usize].b0() < DIMEN_VAL_LIMIT {
+self.free_node(p, WORD_NODE_SIZE);
+} else {
+self.free_node(p, POINTER_NODE_SIZE);
+}
+if self.sa_chain == 0 { break; } }
+}
+
+pub fn new_save_level(&mut self, mut c: i32) {
+if self.save_ptr > self.max_save_stack {
+self.max_save_stack = self.save_ptr;
+if self.max_save_stack > (self.size.save_size - 7) {
+self.overflow(545, self.size.save_size);
+}
+}
+if self.etex_mode == 1 {
+let t1 = (self.save_ptr + 0) as usize;
+let t2 = self.line;
+self.save_stack[t1].set_int(t2);
+self.save_ptr = self.save_ptr + 1;
+}
+let t3 = self.save_ptr as usize;
+self.save_stack[t3].set_b0(LEVEL_BOUNDARY);
+let t4 = self.save_ptr as usize;
+let t5 = self.cur_group;
+self.save_stack[t4].set_b1(t5);
+let t6 = self.save_ptr as usize;
+let t7 = self.cur_boundary;
+self.save_stack[t6].set_rh(t7);
 if self.cur_level == MAX_QUARTERWORD {
-self.overflow(542, MAX_QUARTERWORD - MIN_QUARTERWORD);
+self.overflow(546, MAX_QUARTERWORD - MIN_QUARTERWORD);
 }
 self.cur_boundary = self.save_ptr;
+self.cur_group = c;
+if self.eqtb[(INT_BASE + TRACING_GROUPS_CODE - ACTIVE_BASE) as usize].int() > 0 {
+self.group_trace(false);
+}
 self.cur_level = self.cur_level + 1;
 self.save_ptr = self.save_ptr + 1;
-self.cur_group = c;
 }
 
 pub fn eq_destroy(&mut self, mut w: Word) {
@@ -6261,11 +7445,16 @@ self.delete_glue_ref(w.rh());
 118 => { // shape_ref
 q = w.rh();
 if q != 0 {
-self.free_node(q, (self.mem[(q - self.size.mem_min) as usize].lh() + self.mem[(q - self.size.mem_min) as usize].lh()) + 1);
+self.free_node(q, (self.mem[q as usize].lh() + self.mem[q as usize].lh()) + 1);
 }
 }
 119 => { // box_ref
 self.flush_node_list(w.rh());
+}
+71 | 89 => { // toks_register, register
+if (w.rh() < self.size.mem_bot) || (w.rh() > ((((((self.size.mem_bot + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) - 1)) {
+self.delete_sa_ref(w.rh());
+}
 }
 _ => {
 }
@@ -6275,8 +7464,8 @@ _ => {
 pub fn eq_save(&mut self, mut p: i32, mut l: i32) {
 if self.save_ptr > self.max_save_stack {
 self.max_save_stack = self.save_ptr;
-if self.max_save_stack > (self.size.save_size - 6) {
-self.overflow(541, self.size.save_size);
+if self.max_save_stack > (self.size.save_size - 7) {
+self.overflow(545, self.size.save_size);
 }
 }
 if l == LEVEL_ZERO {
@@ -6298,6 +7487,17 @@ self.save_ptr = self.save_ptr + 1;
 }
 
 pub fn eq_define(&mut self, mut p: i32, mut t: i32, mut e: i32) {
+'exit_on1: {
+if ((self.etex_mode == 1) && (self.eqtb[(p - ACTIVE_BASE) as usize].b0() == t)) && (self.eqtb[(p - ACTIVE_BASE) as usize].rh() == e) {
+if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
+self.restore_trace(p, 547);
+}
+self.eq_destroy(self.eqtb[(p - ACTIVE_BASE) as usize]);
+break 'exit_on1;
+}
+if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
+self.restore_trace(p, 548);
+}
 if self.eqtb[(p - ACTIVE_BASE) as usize].b1() == self.cur_level {
 self.eq_destroy(self.eqtb[(p - ACTIVE_BASE) as usize]);
 } else {
@@ -6305,41 +7505,71 @@ if self.cur_level > LEVEL_ONE {
 self.eq_save(p, self.eqtb[(p - ACTIVE_BASE) as usize].b1());
 }
 }
-let t1 = (p - ACTIVE_BASE) as usize;
-let t2 = self.cur_level;
-self.eqtb[t1].set_b1(t2);
+let t2 = (p - ACTIVE_BASE) as usize;
+let t3 = self.cur_level;
+self.eqtb[t2].set_b1(t3);
 self.eqtb[(p - ACTIVE_BASE) as usize].set_b0(t);
 self.eqtb[(p - ACTIVE_BASE) as usize].set_rh(e);
+if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
+self.restore_trace(p, 549);
+}
+}
 }
 
 pub fn eq_word_define(&mut self, mut p: i32, mut w: i32) {
+'exit_on1: {
+if (self.etex_mode == 1) && (self.eqtb[(p - ACTIVE_BASE) as usize].int() == w) {
+if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
+self.restore_trace(p, 547);
+}
+break 'exit_on1;
+}
+if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
+self.restore_trace(p, 548);
+}
 if self.xeq_level[(p - INT_BASE) as usize] != self.cur_level {
 self.eq_save(p, self.xeq_level[(p - INT_BASE) as usize]);
-let t1 = (p - INT_BASE) as usize;
-let t2 = self.cur_level;
-self.xeq_level[t1] = t2;
+let t2 = (p - INT_BASE) as usize;
+let t3 = self.cur_level;
+self.xeq_level[t2] = t3;
 }
 self.eqtb[(p - ACTIVE_BASE) as usize].set_int(w);
+if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
+self.restore_trace(p, 549);
+}
+}
 }
 
 pub fn geq_define(&mut self, mut p: i32, mut t: i32, mut e: i32) {
+if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
+self.restore_trace(p, 550);
+}
 self.eq_destroy(self.eqtb[(p - ACTIVE_BASE) as usize]);
 self.eqtb[(p - ACTIVE_BASE) as usize].set_b1(LEVEL_ONE);
 self.eqtb[(p - ACTIVE_BASE) as usize].set_b0(t);
 self.eqtb[(p - ACTIVE_BASE) as usize].set_rh(e);
+if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
+self.restore_trace(p, 549);
+}
 }
 
 pub fn geq_word_define(&mut self, mut p: i32, mut w: i32) {
+if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
+self.restore_trace(p, 550);
+}
 self.eqtb[(p - ACTIVE_BASE) as usize].set_int(w);
 self.xeq_level[(p - INT_BASE) as usize] = LEVEL_ONE;
+if self.eqtb[(INT_BASE + TRACING_ASSIGNS_CODE - ACTIVE_BASE) as usize].int() > 0 {
+self.restore_trace(p, 549);
+}
 }
 
 pub fn save_for_after(&mut self, mut t: i32) {
 if self.cur_level > LEVEL_ONE {
 if self.save_ptr > self.max_save_stack {
 self.max_save_stack = self.save_ptr;
-if self.max_save_stack > (self.size.save_size - 6) {
-self.overflow(541, self.size.save_size);
+if self.max_save_stack > (self.size.save_size - 7) {
+self.overflow(545, self.size.save_size);
 }
 }
 let t1 = self.save_ptr as usize;
@@ -6352,23 +7582,13 @@ self.save_ptr = self.save_ptr + 1;
 }
 }
 
-pub fn restore_trace(&mut self, mut p: i32, mut s: i32) {
-self.begin_diagnostic();
-self.print_char(123);
-self.print(s);
-self.print_char(32);
-self.show_eqtb(p);
-self.print_char(125);
-self.end_diagnostic(false);
-}
-
 pub fn back_input(&mut self) {
 let mut p: i32 = Default::default();
 while ((self.cur_input.state_field == TOKEN_LIST) && (self.cur_input.loc_field == 0)) && (self.cur_input.index_field != V_TEMPLATE) {
 self.end_token_list();
 }
 p = self.get_avail();
-let t1 = (p - self.size.mem_min) as usize;
+let t1 = p as usize;
 let t2 = self.cur_tok;
 self.mem[t1].set_lh(t2);
 if self.cur_tok < RIGHT_BRACE_LIMIT {
@@ -6381,7 +7601,7 @@ self.align_state = self.align_state + 1;
 if self.input_ptr > self.max_in_stack {
 self.max_in_stack = self.input_ptr;
 if self.input_ptr == self.size.stack_size {
-self.overflow(593, self.size.stack_size);
+self.overflow(602, self.size.stack_size);
 }
 }
 let t3 = self.input_ptr as usize;
@@ -6398,6 +7618,8 @@ pub fn unsave(&mut self) {
 let mut p: i32 = Default::default();
 let mut l: i32 = Default::default();
 let mut t: i32 = Default::default();
+let mut a: bool = Default::default();
+a = false;
 if self.cur_level > LEVEL_ONE {
 self.cur_level = self.cur_level - 1;
 'done_on1: {
@@ -6410,54 +7632,89 @@ p = self.save_stack[self.save_ptr as usize].rh();
 if self.save_stack[self.save_ptr as usize].b0() == INSERT_TOKEN {
 t = self.cur_tok;
 self.cur_tok = p;
+if a {
+p = self.get_avail();
+let t2 = p as usize;
+let t3 = self.cur_tok;
+self.mem[t2].set_lh(t3);
+let t4 = p as usize;
+let t5 = self.cur_input.loc_field;
+self.mem[t4].set_rh(t5);
+self.cur_input.loc_field = p;
+self.cur_input.start_field = p;
+if self.cur_tok < RIGHT_BRACE_LIMIT {
+if self.cur_tok < LEFT_BRACE_LIMIT {
+self.align_state = self.align_state - 1;
+} else {
+self.align_state = self.align_state + 1;
+}
+}
+} else {
 self.back_input();
+a = self.etex_mode == 1;
+}
 self.cur_tok = t;
+} else {
+if self.save_stack[self.save_ptr as usize].b0() == RESTORE_SA {
+self.sa_restore();
+self.sa_chain = p;
+self.sa_level = self.save_stack[self.save_ptr as usize].b1();
 } else {
 if self.save_stack[self.save_ptr as usize].b0() == RESTORE_OLD_VALUE {
 l = self.save_stack[self.save_ptr as usize].b1();
 self.save_ptr = self.save_ptr - 1;
 } else {
-let t2 = self.save_ptr as usize;
-let t3 = self.eqtb[(UNDEFINED_CONTROL_SEQUENCE - ACTIVE_BASE) as usize];
-self.save_stack[t2] = t3;
+let t6 = self.save_ptr as usize;
+let t7 = self.eqtb[(UNDEFINED_CONTROL_SEQUENCE - ACTIVE_BASE) as usize];
+self.save_stack[t6] = t7;
 }
 if p < INT_BASE {
 if self.eqtb[(p - ACTIVE_BASE) as usize].b1() == LEVEL_ONE {
 self.eq_destroy(self.save_stack[self.save_ptr as usize]);
 if self.eqtb[(INT_BASE + TRACING_RESTORES_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.restore_trace(p, 544);
+self.restore_trace(p, 552);
 }
 } else {
 self.eq_destroy(self.eqtb[(p - ACTIVE_BASE) as usize]);
-let t4 = (p - ACTIVE_BASE) as usize;
-let t5 = self.save_stack[self.save_ptr as usize];
-self.eqtb[t4] = t5;
+let t8 = (p - ACTIVE_BASE) as usize;
+let t9 = self.save_stack[self.save_ptr as usize];
+self.eqtb[t8] = t9;
 if self.eqtb[(INT_BASE + TRACING_RESTORES_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.restore_trace(p, 545);
+self.restore_trace(p, 553);
 }
 }
 } else {
 if self.xeq_level[(p - INT_BASE) as usize] != LEVEL_ONE {
-let t6 = (p - ACTIVE_BASE) as usize;
-let t7 = self.save_stack[self.save_ptr as usize];
-self.eqtb[t6] = t7;
+let t10 = (p - ACTIVE_BASE) as usize;
+let t11 = self.save_stack[self.save_ptr as usize];
+self.eqtb[t10] = t11;
 self.xeq_level[(p - INT_BASE) as usize] = l;
 if self.eqtb[(INT_BASE + TRACING_RESTORES_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.restore_trace(p, 545);
+self.restore_trace(p, 553);
 }
 } else {
 if self.eqtb[(INT_BASE + TRACING_RESTORES_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.restore_trace(p, 544);
+self.restore_trace(p, 552);
 }
 }
 }
 }
 }
+}
+}
+if self.eqtb[(INT_BASE + TRACING_GROUPS_CODE - ACTIVE_BASE) as usize].int() > 0 {
+self.group_trace(true);
+}
+if self.grp_stack[self.in_open as usize] == self.cur_boundary {
+self.group_warning();
 }
 self.cur_group = self.save_stack[self.save_ptr as usize].b1();
 self.cur_boundary = self.save_stack[self.save_ptr as usize].rh();
+if self.etex_mode == 1 {
+self.save_ptr = self.save_ptr - 1;
+}
 } else {
-self.confusion(543);
+self.confusion(551);
 }
 }
 
@@ -6465,24 +7722,24 @@ pub fn prepare_mag(&mut self) {
 if (self.mag_set > 0) && (self.eqtb[(INT_BASE + MAG_CODE - ACTIVE_BASE) as usize].int() != self.mag_set) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(547);
+self.print_nl(263);
+self.print(555);
 self.print_int(self.eqtb[(INT_BASE + MAG_CODE - ACTIVE_BASE) as usize].int());
-self.print(548);
-self.print_nl(549);
+self.print(556);
+self.print_nl(557);
 self.help_ptr = 2;
-self.help_line[1] = 550;
-self.help_line[0] = 551;
+self.help_line[1] = 558;
+self.help_line[0] = 559;
 self.int_error(self.mag_set);
 self.geq_word_define(INT_BASE + MAG_CODE, self.mag_set);
 }
 if (self.eqtb[(INT_BASE + MAG_CODE - ACTIVE_BASE) as usize].int() <= 0) || (self.eqtb[(INT_BASE + MAG_CODE - ACTIVE_BASE) as usize].int() > 32768) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(552);
+self.print_nl(263);
+self.print(560);
 self.help_ptr = 1;
-self.help_line[0] = 553;
+self.help_line[0] = 561;
 self.int_error(self.eqtb[(INT_BASE + MAG_CODE - ACTIVE_BASE) as usize].int());
 self.geq_word_define(INT_BASE + MAG_CODE, 1000);
 }
@@ -6491,7 +7748,7 @@ self.mag_set = self.eqtb[(INT_BASE + MAG_CODE - ACTIVE_BASE) as usize].int();
 
 pub fn token_show(&mut self, mut p: i32) {
 if p != 0 {
-self.show_token_list(self.mem[(p - self.size.mem_min) as usize].rh(), 0, 10000000);
+self.show_token_list(self.mem[p as usize].rh(), 0, 10000000);
 }
 }
 
@@ -6502,7 +7759,7 @@ self.print_char(58);
 self.print_ln();
 self.token_show(self.cur_chr);
 } else {
-if self.cur_cmd == TOP_BOT_MARK {
+if (self.cur_cmd == TOP_BOT_MARK) && (self.cur_chr < 5) {
 self.print_char(58);
 self.print_ln();
 self.token_show(self.cur_mark[(self.cur_chr - TOP_MARK_CODE) as usize]);
@@ -6511,14 +7768,45 @@ self.token_show(self.cur_mark[(self.cur_chr - TOP_MARK_CODE) as usize]);
 }
 
 pub fn show_cur_cmd_chr(&mut self) {
+let mut n: i32 = Default::default();
+let mut l: i32 = Default::default();
+let mut p: i32 = Default::default();
 self.begin_diagnostic();
 self.print_nl(123);
 if self.cur_list.mode_field != self.shown_mode {
 self.print_mode(self.cur_list.mode_field);
-self.print(568);
+self.print(575);
 self.shown_mode = self.cur_list.mode_field;
 }
 self.print_cmd_chr(self.cur_cmd, self.cur_chr);
+if self.eqtb[(INT_BASE + TRACING_IFS_CODE - ACTIVE_BASE) as usize].int() > 0 {
+if self.cur_cmd >= IF_TEST {
+if self.cur_cmd <= FI_OR_ELSE {
+self.print(575);
+if self.cur_cmd == FI_OR_ELSE {
+self.print_cmd_chr(IF_TEST, self.cur_if);
+self.print_char(32);
+n = 0;
+l = self.if_line;
+} else {
+n = 1;
+l = self.line;
+}
+p = self.cond_ptr;
+while p != 0 {
+n = n + 1;
+p = self.mem[p as usize].rh();
+}
+self.print(576);
+self.print_int(n);
+self.print_char(41);
+if l != 0 {
+self.print(1353);
+self.print_int(l);
+}
+}
+}
+}
 self.print_char(125);
 self.end_diagnostic(false);
 }
@@ -6527,7 +7815,7 @@ pub fn begin_token_list(&mut self, mut p: i32, mut t: i32) {
 if self.input_ptr > self.max_in_stack {
 self.max_in_stack = self.input_ptr;
 if self.input_ptr == self.size.stack_size {
-self.overflow(593, self.size.stack_size);
+self.overflow(602, self.size.stack_size);
 }
 }
 let t1 = self.input_ptr as usize;
@@ -6538,28 +7826,28 @@ self.cur_input.state_field = TOKEN_LIST;
 self.cur_input.start_field = p;
 self.cur_input.index_field = t;
 if t >= MACRO {
-let t3 = (p - self.size.mem_min) as usize;
-let t4 = self.mem[(p - self.size.mem_min) as usize].lh() + 1;
+let t3 = p as usize;
+let t4 = self.mem[p as usize].lh() + 1;
 self.mem[t3].set_lh(t4);
 if t == MACRO {
 self.cur_input.limit_field = self.param_ptr;
 } else {
-self.cur_input.loc_field = self.mem[(p - self.size.mem_min) as usize].rh();
+self.cur_input.loc_field = self.mem[p as usize].rh();
 if self.eqtb[(INT_BASE + TRACING_MACROS_CODE - ACTIVE_BASE) as usize].int() > 1 {
 self.begin_diagnostic();
-self.print_nl(338);
+self.print_nl(339);
 match t {
 14 => { // mark_text
-self.print_esc(351);
+self.print_esc(356);
 }
-15 => { // write_text
-self.print_esc(594);
+20 => { // write_text
+self.print_esc(603);
 }
 _ => {
 self.print_cmd_chr(ASSIGN_TOKS, (t - OUTPUT_TEXT) + OUTPUT_ROUTINE_LOC);
 }
 }
-self.print(556);
+self.print(563);
 self.token_show(p);
 self.end_diagnostic(false);
 }
@@ -6587,7 +7875,7 @@ if self.cur_input.index_field == U_TEMPLATE {
 if self.align_state > 500000 {
 self.align_state = 0;
 } else {
-self.fatal_error(595);
+self.fatal_error(604);
 }
 }
 }
@@ -6616,8 +7904,12 @@ self.error();
 pub fn end_file_reading(&mut self) {
 self.first = self.cur_input.start_field;
 self.line = self.line_stack[(self.cur_input.index_field - 1) as usize];
+if (self.cur_input.name_field == 18) || (self.cur_input.name_field == 19) {
+self.pseudo_close();
+} else {
 if self.cur_input.name_field > 17 {
 self.a_close(Stream::InputFile(self.cur_input.index_field));
+}
 }
 self.input_ptr = self.input_ptr - 1;
 self.cur_input = self.input_stack[self.input_ptr as usize];
@@ -6632,7 +7924,7 @@ self.deletions_allowed = false;
 if self.cur_cs != 0 {
 if ((self.cur_input.state_field == TOKEN_LIST) || (self.cur_input.name_field < 1)) || (self.cur_input.name_field > 17) {
 p = self.get_avail();
-let t1 = (p - self.size.mem_min) as usize;
+let t1 = p as usize;
 let t2 = 4095 + self.cur_cs;
 self.mem[t1].set_lh(t2);
 self.begin_token_list(p, BACKED_UP);
@@ -6645,70 +7937,70 @@ self.runaway();
 if self.cur_cs == 0 {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(604);
+self.print_nl(263);
+self.print(613);
 } else {
 self.cur_cs = 0;
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(605);
+self.print_nl(263);
+self.print(614);
 }
-self.print(606);
+self.print(615);
 p = self.get_avail();
 match self.scanner_status {
 2 => { // defining
-self.print(570);
-self.mem[(p - self.size.mem_min) as usize].set_lh(RIGHT_BRACE_TOKEN + 125);
+self.print(578);
+self.mem[p as usize].set_lh(RIGHT_BRACE_TOKEN + 125);
 }
 3 => { // matching
-self.print(612);
-let t4 = (p - self.size.mem_min) as usize;
+self.print(621);
+let t4 = p as usize;
 let t5 = self.par_token;
 self.mem[t4].set_lh(t5);
 self.long_state = OUTER_CALL;
 }
 4 => { // aligning
-self.print(572);
-self.mem[(p - self.size.mem_min) as usize].set_lh(RIGHT_BRACE_TOKEN + 125);
+self.print(580);
+self.mem[p as usize].set_lh(RIGHT_BRACE_TOKEN + 125);
 q = p;
 p = self.get_avail();
-self.mem[(p - self.size.mem_min) as usize].set_rh(q);
-self.mem[(p - self.size.mem_min) as usize].set_lh(4095 + FROZEN_CR);
+self.mem[p as usize].set_rh(q);
+self.mem[p as usize].set_lh(4095 + FROZEN_CR);
 self.align_state = -1000000;
 }
 5 => { // absorbing
-self.print(573);
-self.mem[(p - self.size.mem_min) as usize].set_lh(RIGHT_BRACE_TOKEN + 125);
+self.print(581);
+self.mem[p as usize].set_lh(RIGHT_BRACE_TOKEN + 125);
 }
 _ => {
 }
 }
 self.begin_token_list(p, INSERTED);
-self.print(607);
+self.print(616);
 self.sprint_cs(self.warning_index);
 self.help_ptr = 4;
-self.help_line[3] = 608;
-self.help_line[2] = 609;
-self.help_line[1] = 610;
-self.help_line[0] = 611;
+self.help_line[3] = 617;
+self.help_line[2] = 618;
+self.help_line[1] = 619;
+self.help_line[0] = 620;
 self.error();
 } else {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(598);
+self.print_nl(263);
+self.print(607);
 self.print_cmd_chr(IF_TEST, self.cur_if);
-self.print(599);
+self.print(608);
 self.print_int(self.skip_line);
 self.help_ptr = 3;
-self.help_line[2] = 600;
-self.help_line[1] = 601;
-self.help_line[0] = 602;
+self.help_line[2] = 609;
+self.help_line[1] = 610;
+self.help_line[0] = 611;
 if self.cur_cs != 0 {
 self.cur_cs = 0;
 } else {
-self.help_line[2] = 603;
+self.help_line[2] = 612;
 }
 self.cur_tok = 4095 + FROZEN_FI;
 self.ins_error();
@@ -6729,7 +8021,7 @@ self.print(self.buffer[k as usize]);
 }
 }
 self.first = self.cur_input.limit_field;
-self.print(618);
+self.print(627);
 self.term_input();
 if self.last > self.first {
 for t2 in self.first..=self.last - 1 { k = t2;
@@ -6962,11 +8254,11 @@ self.cur_input.state_field = MID_LINE;
 16 | 32 | 48 => { // mid_line+invalid_char, skip_blanks+invalid_char, new_line+invalid_char
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(613);
+self.print_nl(263);
+self.print(622);
 self.help_ptr = 2;
-self.help_line[1] = 614;
-self.help_line[0] = 615;
+self.help_line[1] = 623;
+self.help_line[0] = 624;
 self.deletions_allowed = false;
 self.error();
 self.deletions_allowed = true;
@@ -7021,16 +8313,47 @@ if self.cur_input.name_field > 17 {
 self.line = self.line + 1;
 self.first = self.cur_input.start_field;
 if !self.force_eof {
-if self.input_ln(Stream::InputFile(self.cur_input.index_field), true) {
+if self.cur_input.name_field <= 19 {
+if self.pseudo_input() {
 self.firm_up_the_line();
+} else {
+if (self.eqtb[(EVERY_EOF_LOC - ACTIVE_BASE) as usize].rh() != 0) && (!self.eof_seen[(self.cur_input.index_field - 1) as usize]) {
+self.cur_input.limit_field = self.first - 1;
+let t24 = (self.cur_input.index_field - 1) as usize;
+self.eof_seen[t24] = true;
+self.begin_token_list(self.eqtb[(EVERY_EOF_LOC - ACTIVE_BASE) as usize].rh(), EVERY_EOF_TEXT);
+continue 'restart_again1;
 } else {
 self.force_eof = true;
 }
 }
+} else {
+if self.input_ln(Stream::InputFile(self.cur_input.index_field), true) {
+self.firm_up_the_line();
+} else {
+if (self.eqtb[(EVERY_EOF_LOC - ACTIVE_BASE) as usize].rh() != 0) && (!self.eof_seen[(self.cur_input.index_field - 1) as usize]) {
+self.cur_input.limit_field = self.first - 1;
+let t25 = (self.cur_input.index_field - 1) as usize;
+self.eof_seen[t25] = true;
+self.begin_token_list(self.eqtb[(EVERY_EOF_LOC - ACTIVE_BASE) as usize].rh(), EVERY_EOF_TEXT);
+continue 'restart_again1;
+} else {
+self.force_eof = true;
+}
+}
+}
+}
 if self.force_eof {
+if self.eqtb[(INT_BASE + TRACING_NESTING_CODE - ACTIVE_BASE) as usize].int() > 0 {
+if (self.grp_stack[self.in_open as usize] != self.cur_boundary) || (self.if_stack[self.in_open as usize] != self.cond_ptr) {
+self.file_warning();
+}
+}
+if self.cur_input.name_field >= 19 {
 self.print_char(41);
 self.open_parens = self.open_parens - 1;
 self.flush_terminal();
+}
 self.force_eof = false;
 self.end_file_reading();
 self.check_outer_validity();
@@ -7039,9 +8362,9 @@ continue 'restart_again1;
 if (self.eqtb[(INT_BASE + END_LINE_CHAR_CODE - ACTIVE_BASE) as usize].int() < 0) || (self.eqtb[(INT_BASE + END_LINE_CHAR_CODE - ACTIVE_BASE) as usize].int() > 255) {
 self.cur_input.limit_field = self.cur_input.limit_field - 1;
 } else {
-let t24 = self.cur_input.limit_field as usize;
-let t25 = self.eqtb[(INT_BASE + END_LINE_CHAR_CODE - ACTIVE_BASE) as usize].int();
-self.buffer[t24] = t25;
+let t26 = self.cur_input.limit_field as usize;
+let t27 = self.eqtb[(INT_BASE + END_LINE_CHAR_CODE - ACTIVE_BASE) as usize].int();
+self.buffer[t26] = t27;
 }
 self.first = self.cur_input.limit_field + 1;
 self.cur_input.loc_field = self.cur_input.start_field;
@@ -7063,7 +8386,7 @@ if (self.eqtb[(INT_BASE + END_LINE_CHAR_CODE - ACTIVE_BASE) as usize].int() < 0)
 self.cur_input.limit_field = self.cur_input.limit_field + 1;
 }
 if self.cur_input.limit_field == self.cur_input.start_field {
-self.print_nl(616);
+self.print_nl(625);
 }
 self.print_ln();
 self.first = self.cur_input.start_field;
@@ -7073,14 +8396,14 @@ self.cur_input.limit_field = self.last;
 if (self.eqtb[(INT_BASE + END_LINE_CHAR_CODE - ACTIVE_BASE) as usize].int() < 0) || (self.eqtb[(INT_BASE + END_LINE_CHAR_CODE - ACTIVE_BASE) as usize].int() > 255) {
 self.cur_input.limit_field = self.cur_input.limit_field - 1;
 } else {
-let t26 = self.cur_input.limit_field as usize;
-let t27 = self.eqtb[(INT_BASE + END_LINE_CHAR_CODE - ACTIVE_BASE) as usize].int();
-self.buffer[t26] = t27;
+let t28 = self.cur_input.limit_field as usize;
+let t29 = self.eqtb[(INT_BASE + END_LINE_CHAR_CODE - ACTIVE_BASE) as usize].int();
+self.buffer[t28] = t29;
 }
 self.first = self.cur_input.limit_field + 1;
 self.cur_input.loc_field = self.cur_input.start_field;
 } else {
-self.fatal_error(617);
+self.fatal_error(626);
 }
 }
 if self.interrupt != 0 {
@@ -7091,15 +8414,15 @@ continue 'switch_again2;
 break; }
 } else {
 if self.cur_input.loc_field != 0 {
-t = self.mem[(self.cur_input.loc_field - self.size.mem_min) as usize].lh();
-self.cur_input.loc_field = self.mem[(self.cur_input.loc_field - self.size.mem_min) as usize].rh();
+t = self.mem[self.cur_input.loc_field as usize].lh();
+self.cur_input.loc_field = self.mem[self.cur_input.loc_field as usize].rh();
 if t >= 4095 {
 self.cur_cs = t - 4095;
 self.cur_cmd = self.eqtb[(self.cur_cs - ACTIVE_BASE) as usize].b0();
 self.cur_chr = self.eqtb[(self.cur_cs - ACTIVE_BASE) as usize].rh();
 if self.cur_cmd >= OUTER_CALL {
 if self.cur_cmd == DONT_EXPAND {
-self.cur_cs = self.mem[(self.cur_input.loc_field - self.size.mem_min) as usize].lh() - 4095;
+self.cur_cs = self.mem[self.cur_input.loc_field as usize].lh() - 4095;
 self.cur_input.loc_field = 0;
 self.cur_cmd = self.eqtb[(self.cur_cs - ACTIVE_BASE) as usize].b0();
 self.cur_chr = self.eqtb[(self.cur_cs - ACTIVE_BASE) as usize].rh();
@@ -7138,16 +8461,16 @@ if self.cur_cmd <= CAR_RET {
 if self.cur_cmd >= TAB_MARK {
 if self.align_state == 0 {
 if (self.scanner_status == ALIGNING) || (self.cur_align == 0) {
-self.fatal_error(595);
+self.fatal_error(604);
 }
-self.cur_cmd = self.mem[(self.cur_align + LIST_OFFSET - self.size.mem_min) as usize].lh();
-let t28 = (self.cur_align + LIST_OFFSET - self.size.mem_min) as usize;
-let t29 = self.cur_chr;
-self.mem[t28].set_lh(t29);
+self.cur_cmd = self.mem[(self.cur_align + LIST_OFFSET) as usize].lh();
+let t30 = (self.cur_align + LIST_OFFSET) as usize;
+let t31 = self.cur_chr;
+self.mem[t30].set_lh(t31);
 if self.cur_cmd == OMIT {
 self.begin_token_list(self.size.mem_top - 10, V_TEMPLATE);
 } else {
-self.begin_token_list(self.mem[(self.cur_align + DEPTH_OFFSET - self.size.mem_min) as usize].int(), V_TEMPLATE);
+self.begin_token_list(self.mem[(self.cur_align + DEPTH_OFFSET) as usize].int(), V_TEMPLATE);
 }
 self.align_state = 1000000;
 continue 'restart_again1;
@@ -7178,7 +8501,7 @@ save_scanner_status = self.scanner_status;
 save_warning_index = self.warning_index;
 self.warning_index = self.cur_cs;
 ref_count = self.cur_chr;
-r = self.mem[(ref_count - self.size.mem_min) as usize].rh();
+r = self.mem[ref_count as usize].rh();
 n = 0;
 if self.eqtb[(INT_BASE + TRACING_MACROS_CODE - ACTIVE_BASE) as usize].int() > 0 {
 self.begin_diagnostic();
@@ -7187,8 +8510,11 @@ self.print_cs(self.warning_index);
 self.token_show(ref_count);
 self.end_diagnostic(false);
 }
+if self.mem[r as usize].lh() == PROTECTED_TOKEN {
+r = self.mem[r as usize].rh();
+}
 'exit_on1: {
-if self.mem[(r - self.size.mem_min) as usize].lh() != END_MATCH_TOKEN {
+if self.mem[r as usize].lh() != END_MATCH_TOKEN {
 self.scanner_status = MATCHING;
 unbalance = 0;
 self.long_state = self.eqtb[(self.cur_cs - ACTIVE_BASE) as usize].b0();
@@ -7196,12 +8522,12 @@ if self.long_state >= OUTER_CALL {
 self.long_state = self.long_state - 2;
 }
 loop {
-self.mem[(self.size.mem_top - 3 - self.size.mem_min) as usize].set_rh(0);
-if (self.mem[(r - self.size.mem_min) as usize].lh() > (MATCH_TOKEN + 255)) || (self.mem[(r - self.size.mem_min) as usize].lh() < MATCH_TOKEN) {
+self.mem[(self.size.mem_top - 3) as usize].set_rh(0);
+if (self.mem[r as usize].lh() > (MATCH_TOKEN + 255)) || (self.mem[r as usize].lh() < MATCH_TOKEN) {
 s = 0;
 } else {
-match_chr = self.mem[(r - self.size.mem_min) as usize].lh() - MATCH_TOKEN;
-s = self.mem[(r - self.size.mem_min) as usize].rh();
+match_chr = self.mem[r as usize].lh() - MATCH_TOKEN;
+s = self.mem[r as usize].rh();
 r = s;
 p = self.size.mem_top - 3;
 m = 0;
@@ -7209,9 +8535,9 @@ m = 0;
 'continue_again2: loop {
 self.get_token();
 'found_on2: {
-if self.cur_tok == self.mem[(r - self.size.mem_min) as usize].lh() {
-r = self.mem[(r - self.size.mem_min) as usize].rh();
-if (self.mem[(r - self.size.mem_min) as usize].lh() >= MATCH_TOKEN) && (self.mem[(r - self.size.mem_min) as usize].lh() <= END_MATCH_TOKEN) {
+if self.cur_tok == self.mem[r as usize].lh() {
+r = self.mem[r as usize].rh();
+if (self.mem[r as usize].lh() >= MATCH_TOKEN) && (self.mem[r as usize].lh() <= END_MATCH_TOKEN) {
 if self.cur_tok < LEFT_BRACE_LIMIT {
 self.align_state = self.align_state - 1;
 }
@@ -7224,47 +8550,47 @@ if s != r {
 if s == 0 {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(650);
+self.print_nl(263);
+self.print(659);
 self.sprint_cs(self.warning_index);
-self.print(651);
+self.print(660);
 self.help_ptr = 4;
-self.help_line[3] = 652;
-self.help_line[2] = 653;
-self.help_line[1] = 654;
-self.help_line[0] = 655;
+self.help_line[3] = 661;
+self.help_line[2] = 662;
+self.help_line[1] = 663;
+self.help_line[0] = 664;
 self.error();
 break 'exit_on1;
 } else {
 t = s;
 loop {
 q = self.get_avail();
-self.mem[(p - self.size.mem_min) as usize].set_rh(q);
-let t10 = (q - self.size.mem_min) as usize;
-let t11 = self.mem[(t - self.size.mem_min) as usize].lh();
+self.mem[p as usize].set_rh(q);
+let t10 = q as usize;
+let t11 = self.mem[t as usize].lh();
 self.mem[t10].set_lh(t11);
 p = q;
 m = m + 1;
-u = self.mem[(t - self.size.mem_min) as usize].rh();
+u = self.mem[t as usize].rh();
 v = s;
 'done_on8: {
 loop {
 if u == r {
-if self.cur_tok != self.mem[(v - self.size.mem_min) as usize].lh() {
+if self.cur_tok != self.mem[v as usize].lh() {
 break 'done_on8;
 } else {
-r = self.mem[(v - self.size.mem_min) as usize].rh();
+r = self.mem[v as usize].rh();
 continue 'continue_again2;
 }
 }
-if self.mem[(u - self.size.mem_min) as usize].lh() != self.mem[(v - self.size.mem_min) as usize].lh() {
+if self.mem[u as usize].lh() != self.mem[v as usize].lh() {
 break 'done_on8;
 }
-u = self.mem[(u - self.size.mem_min) as usize].rh();
-v = self.mem[(v - self.size.mem_min) as usize].rh();
+u = self.mem[u as usize].rh();
+v = self.mem[v as usize].rh();
 }
 }
-t = self.mem[(t - self.size.mem_min) as usize].rh();
+t = self.mem[t as usize].rh();
 if t == r { break; } }
 r = s;
 }
@@ -7275,18 +8601,18 @@ if self.long_state == CALL {
 self.runaway();
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(645);
+self.print_nl(263);
+self.print(654);
 self.sprint_cs(self.warning_index);
-self.print(646);
+self.print(655);
 self.help_ptr = 3;
-self.help_line[2] = 647;
-self.help_line[1] = 648;
-self.help_line[0] = 649;
+self.help_line[2] = 656;
+self.help_line[1] = 657;
+self.help_line[0] = 658;
 self.back_error();
 }
 let t15 = n as usize;
-let t16 = self.mem[(self.size.mem_top - 3 - self.size.mem_min) as usize].rh();
+let t16 = self.mem[(self.size.mem_top - 3) as usize].rh();
 self.pstack[t15] = t16;
 self.align_state = self.align_state - unbalance;
 for t17 in 0..=n { m = t17;
@@ -7304,12 +8630,12 @@ q = self.avail;
 if q == 0 {
 q = self.get_avail();
 } else {
-self.avail = self.mem[(q - self.size.mem_min) as usize].rh();
-self.mem[(q - self.size.mem_min) as usize].set_rh(0);
+self.avail = self.mem[q as usize].rh();
+self.mem[q as usize].set_rh(0);
 self.dyn_used = self.dyn_used + 1;
 }
-self.mem[(p - self.size.mem_min) as usize].set_rh(q);
-let t21 = (q - self.size.mem_min) as usize;
+self.mem[p as usize].set_rh(q);
+let t21 = q as usize;
 let t22 = self.cur_tok;
 self.mem[t21].set_lh(t22);
 p = q;
@@ -7320,18 +8646,18 @@ if self.long_state == CALL {
 self.runaway();
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(645);
+self.print_nl(263);
+self.print(654);
 self.sprint_cs(self.warning_index);
-self.print(646);
+self.print(655);
 self.help_ptr = 3;
-self.help_line[2] = 647;
-self.help_line[1] = 648;
-self.help_line[0] = 649;
+self.help_line[2] = 656;
+self.help_line[1] = 657;
+self.help_line[0] = 658;
 self.back_error();
 }
 let t26 = n as usize;
-let t27 = self.mem[(self.size.mem_top - 3 - self.size.mem_min) as usize].rh();
+let t27 = self.mem[(self.size.mem_top - 3) as usize].rh();
 self.pstack[t26] = t27;
 self.align_state = self.align_state - unbalance;
 for t28 in 0..=n { m = t28;
@@ -7354,8 +8680,8 @@ break 'done1_on18;
 }
 rbrace_ptr = p;
 q = self.get_avail();
-self.mem[(p - self.size.mem_min) as usize].set_rh(q);
-let t30 = (q - self.size.mem_min) as usize;
+self.mem[p as usize].set_rh(q);
+let t30 = q as usize;
 let t31 = self.cur_tok;
 self.mem[t30].set_lh(t31);
 p = q;
@@ -7363,17 +8689,17 @@ p = q;
 self.back_input();
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(637);
+self.print_nl(263);
+self.print(646);
 self.sprint_cs(self.warning_index);
-self.print(638);
+self.print(647);
 self.help_ptr = 6;
-self.help_line[5] = 639;
-self.help_line[4] = 640;
-self.help_line[3] = 641;
-self.help_line[2] = 642;
-self.help_line[1] = 643;
-self.help_line[0] = 644;
+self.help_line[5] = 648;
+self.help_line[4] = 649;
+self.help_line[3] = 650;
+self.help_line[2] = 651;
+self.help_line[1] = 652;
+self.help_line[0] = 653;
 self.align_state = self.align_state + 1;
 self.long_state = CALL;
 self.cur_tok = self.par_token;
@@ -7382,48 +8708,48 @@ continue 'continue_again2;
 }
 } else {
 if self.cur_tok == SPACE_TOKEN {
-if self.mem[(r - self.size.mem_min) as usize].lh() <= END_MATCH_TOKEN {
-if self.mem[(r - self.size.mem_min) as usize].lh() >= MATCH_TOKEN {
+if self.mem[r as usize].lh() <= END_MATCH_TOKEN {
+if self.mem[r as usize].lh() >= MATCH_TOKEN {
 continue 'continue_again2;
 }
 }
 }
 q = self.get_avail();
-self.mem[(p - self.size.mem_min) as usize].set_rh(q);
-let t39 = (q - self.size.mem_min) as usize;
+self.mem[p as usize].set_rh(q);
+let t39 = q as usize;
 let t40 = self.cur_tok;
 self.mem[t39].set_lh(t40);
 p = q;
 }
 m = m + 1;
-if self.mem[(r - self.size.mem_min) as usize].lh() > END_MATCH_TOKEN {
+if self.mem[r as usize].lh() > END_MATCH_TOKEN {
 continue 'continue_again2;
 }
-if self.mem[(r - self.size.mem_min) as usize].lh() < MATCH_TOKEN {
+if self.mem[r as usize].lh() < MATCH_TOKEN {
 continue 'continue_again2;
 }
 }
 break; }
 if s != 0 {
-if (m == 1) && (self.mem[(p - self.size.mem_min) as usize].lh() < RIGHT_BRACE_LIMIT) {
-self.mem[(rbrace_ptr - self.size.mem_min) as usize].set_rh(0);
-let t42 = (p - self.size.mem_min) as usize;
+if (m == 1) && (self.mem[p as usize].lh() < RIGHT_BRACE_LIMIT) {
+self.mem[rbrace_ptr as usize].set_rh(0);
+let t42 = p as usize;
 let t43 = self.avail;
 self.mem[t42].set_rh(t43);
 self.avail = p;
 self.dyn_used = self.dyn_used - 1;
-p = self.mem[(self.size.mem_top - 3 - self.size.mem_min) as usize].rh();
+p = self.mem[(self.size.mem_top - 3) as usize].rh();
 let t44 = n as usize;
-let t45 = self.mem[(p - self.size.mem_min) as usize].rh();
+let t45 = self.mem[p as usize].rh();
 self.pstack[t44] = t45;
-let t46 = (p - self.size.mem_min) as usize;
+let t46 = p as usize;
 let t47 = self.avail;
 self.mem[t46].set_rh(t47);
 self.avail = p;
 self.dyn_used = self.dyn_used - 1;
 } else {
 let t48 = n as usize;
-let t49 = self.mem[(self.size.mem_top - 3 - self.size.mem_min) as usize].rh();
+let t49 = self.mem[(self.size.mem_top - 3) as usize].rh();
 self.pstack[t48] = t49;
 }
 n = n + 1;
@@ -7431,24 +8757,24 @@ if self.eqtb[(INT_BASE + TRACING_MACROS_CODE - ACTIVE_BASE) as usize].int() > 0 
 self.begin_diagnostic();
 self.print_nl(match_chr);
 self.print_int(n);
-self.print(656);
+self.print(665);
 self.show_token_list(self.pstack[(n - 1) as usize], 0, 1000);
 self.end_diagnostic(false);
 }
 }
-if self.mem[(r - self.size.mem_min) as usize].lh() == END_MATCH_TOKEN { break; } }
+if self.mem[r as usize].lh() == END_MATCH_TOKEN { break; } }
 }
 while ((self.cur_input.state_field == TOKEN_LIST) && (self.cur_input.loc_field == 0)) && (self.cur_input.index_field != V_TEMPLATE) {
 self.end_token_list();
 }
 self.begin_token_list(ref_count, MACRO);
 self.cur_input.name_field = self.warning_index;
-self.cur_input.loc_field = self.mem[(r - self.size.mem_min) as usize].rh();
+self.cur_input.loc_field = self.mem[r as usize].rh();
 if n > 0 {
 if (self.param_ptr + n) > self.max_param_stack {
 self.max_param_stack = self.param_ptr + n;
 if self.max_param_stack > self.size.param_size {
-self.overflow(636, self.size.param_size);
+self.overflow(645, self.size.param_size);
 }
 }
 for t50 in 0..=n - 1 { m = t50;
@@ -7469,6 +8795,323 @@ self.back_input();
 self.cur_tok = 4095 + FROZEN_RELAX;
 self.back_input();
 self.cur_input.index_field = INSERTED;
+}
+
+pub fn pseudo_start(&mut self) {
+let mut old_setting: i32 = Default::default();
+let mut s: i32 = Default::default();
+let mut l: i32 = Default::default();
+let mut m: i32 = Default::default();
+let mut p: i32 = Default::default();
+let mut q: i32 = Default::default();
+let mut r: i32 = Default::default();
+let mut w: Word = Default::default();
+let mut nl: i32 = Default::default();
+let mut sz: i32 = Default::default();
+self.scan_general_text();
+old_setting = self.selector;
+self.selector = NEW_STRING;
+self.token_show(self.size.mem_top - 3);
+self.selector = old_setting;
+self.flush_list(self.mem[(self.size.mem_top - 3) as usize].rh());
+if (self.pool_ptr + 1) > self.size.pool_size {
+self.overflow(258, self.size.pool_size - self.init_pool_ptr);
+}
+s = self.make_string();
+let t1 = self.pool_ptr as usize;
+self.str_pool[t1] = 32;
+l = self.str_start[s as usize];
+nl = self.eqtb[(INT_BASE + NEW_LINE_CHAR_CODE - ACTIVE_BASE) as usize].int();
+p = self.get_avail();
+q = p;
+while l < self.pool_ptr {
+m = l;
+while (l < self.pool_ptr) && (self.str_pool[l as usize] != nl) {
+l = l + 1;
+}
+sz = ((l - m) + 7) / 4;
+if sz == 1 {
+sz = 2;
+}
+r = self.get_node(sz);
+self.mem[q as usize].set_rh(r);
+q = r;
+self.mem[q as usize].set_lh(sz + 0);
+while sz > 2 {
+sz = sz - 1;
+r = r + 1;
+w.set_b0(self.str_pool[m as usize] + MIN_QUARTERWORD);
+w.set_b1(self.str_pool[(m + 1) as usize] + MIN_QUARTERWORD);
+w.set_b2(self.str_pool[(m + 2) as usize] + MIN_QUARTERWORD);
+w.set_b3(self.str_pool[(m + 3) as usize] + MIN_QUARTERWORD);
+self.mem[r as usize] = w;
+m = m + 4;
+}
+w.set_b0(32 + MIN_QUARTERWORD);
+w.set_b1(32 + MIN_QUARTERWORD);
+w.set_b2(32 + MIN_QUARTERWORD);
+w.set_b3(32 + MIN_QUARTERWORD);
+if l > m {
+w.set_b0(self.str_pool[m as usize] + MIN_QUARTERWORD);
+if l > (m + 1) {
+w.set_b1(self.str_pool[(m + 1) as usize] + MIN_QUARTERWORD);
+if l > (m + 2) {
+w.set_b2(self.str_pool[(m + 2) as usize] + MIN_QUARTERWORD);
+if l > (m + 3) {
+w.set_b3(self.str_pool[(m + 3) as usize] + MIN_QUARTERWORD);
+}
+}
+}
+}
+self.mem[(r + 1) as usize] = w;
+if self.str_pool[l as usize] == nl {
+l = l + 1;
+}
+}
+let t6 = p as usize;
+let t7 = self.mem[p as usize].rh();
+self.mem[t6].set_lh(t7);
+let t8 = p as usize;
+let t9 = self.pseudo_files;
+self.mem[t8].set_rh(t9);
+self.pseudo_files = p;
+self.str_ptr = self.str_ptr - 1;
+self.pool_ptr = self.str_start[self.str_ptr as usize];
+self.begin_file_reading();
+self.line = 0;
+self.cur_input.limit_field = self.cur_input.start_field;
+self.cur_input.loc_field = self.cur_input.limit_field + 1;
+if self.eqtb[(INT_BASE + TRACING_SCAN_TOKENS_CODE - ACTIVE_BASE) as usize].int() > 0 {
+if self.term_offset > (self.size.max_print_line - 3) {
+self.print_ln();
+} else {
+if (self.term_offset > 0) || (self.file_offset > 0) {
+self.print_char(32);
+}
+}
+self.cur_input.name_field = 19;
+self.print(1374);
+self.open_parens = self.open_parens + 1;
+self.flush_terminal();
+} else {
+self.cur_input.name_field = 18;
+}
+}
+
+pub fn scan_register_num(&mut self) {
+self.scan_int();
+if (self.cur_val < 0) || (self.cur_val > self.max_reg_num) {
+if self.interaction == ERROR_STOP_MODE {
+}
+self.print_nl(263);
+self.print(696);
+self.help_ptr = 2;
+let t1 = 1;
+let t2 = self.max_reg_help_line;
+self.help_line[t1] = t2;
+self.help_line[0] = 698;
+self.int_error(self.cur_val);
+self.cur_val = 0;
+}
+}
+
+pub fn new_index(&mut self, mut i: i32, mut q: i32) {
+let mut k: i32 = Default::default();
+self.cur_ptr = self.get_node(INDEX_NODE_SIZE);
+let t1 = self.cur_ptr as usize;
+self.mem[t1].set_b0(i);
+let t2 = self.cur_ptr as usize;
+self.mem[t2].set_b1(0);
+let t3 = self.cur_ptr as usize;
+self.mem[t3].set_rh(q);
+for t4 in 1..=INDEX_NODE_SIZE - 1 { k = t4;
+let t5 = (self.cur_ptr + k) as usize;
+let t6 = self.sa_null;
+self.mem[t5] = t6;
+}
+}
+
+pub fn find_sa_element(&mut self, mut t: i32, mut n: i32, mut w: bool) {
+let mut q: i32 = Default::default();
+let mut i: i32 = Default::default();
+self.cur_ptr = self.sa_root[(t - INT_VAL) as usize];
+'exit_on1: {
+'not_found4_on1: {
+'not_found3_on1: {
+'not_found2_on1: {
+'not_found1_on1: {
+'not_found_on1: {
+if self.cur_ptr == 0 {
+if w {
+break 'not_found_on1;
+} else {
+break 'exit_on1;
+}
+}
+q = self.cur_ptr;
+i = n / 4096;
+if (i & 1 != 0) {
+self.cur_ptr = self.mem[((q + (i / 2)) + 1) as usize].rh();
+} else {
+self.cur_ptr = self.mem[((q + (i / 2)) + 1) as usize].lh();
+}
+if self.cur_ptr == 0 {
+if w {
+break 'not_found1_on1;
+} else {
+break 'exit_on1;
+}
+}
+q = self.cur_ptr;
+i = (n / 256) % 16;
+if (i & 1 != 0) {
+self.cur_ptr = self.mem[((q + (i / 2)) + 1) as usize].rh();
+} else {
+self.cur_ptr = self.mem[((q + (i / 2)) + 1) as usize].lh();
+}
+if self.cur_ptr == 0 {
+if w {
+break 'not_found2_on1;
+} else {
+break 'exit_on1;
+}
+}
+q = self.cur_ptr;
+i = (n / 16) % 16;
+if (i & 1 != 0) {
+self.cur_ptr = self.mem[((q + (i / 2)) + 1) as usize].rh();
+} else {
+self.cur_ptr = self.mem[((q + (i / 2)) + 1) as usize].lh();
+}
+if self.cur_ptr == 0 {
+if w {
+break 'not_found3_on1;
+} else {
+break 'exit_on1;
+}
+}
+q = self.cur_ptr;
+i = n % 16;
+if (i & 1 != 0) {
+self.cur_ptr = self.mem[((q + (i / 2)) + 1) as usize].rh();
+} else {
+self.cur_ptr = self.mem[((q + (i / 2)) + 1) as usize].lh();
+}
+if (self.cur_ptr == 0) && w {
+break 'not_found4_on1;
+}
+break 'exit_on1;
+}
+self.new_index(t, 0);
+let t2 = (t - INT_VAL) as usize;
+let t3 = self.cur_ptr;
+self.sa_root[t2] = t3;
+q = self.cur_ptr;
+i = n / 4096;
+}
+self.new_index(i, q);
+if (i & 1 != 0) {
+let t4 = ((q + (i / 2)) + 1) as usize;
+let t5 = self.cur_ptr;
+self.mem[t4].set_rh(t5);
+} else {
+let t6 = ((q + (i / 2)) + 1) as usize;
+let t7 = self.cur_ptr;
+self.mem[t6].set_lh(t7);
+}
+let t8 = q as usize;
+let t9 = self.mem[q as usize].b1() + 1;
+self.mem[t8].set_b1(t9);
+q = self.cur_ptr;
+i = (n / 256) % 16;
+}
+self.new_index(i, q);
+if (i & 1 != 0) {
+let t10 = ((q + (i / 2)) + 1) as usize;
+let t11 = self.cur_ptr;
+self.mem[t10].set_rh(t11);
+} else {
+let t12 = ((q + (i / 2)) + 1) as usize;
+let t13 = self.cur_ptr;
+self.mem[t12].set_lh(t13);
+}
+let t14 = q as usize;
+let t15 = self.mem[q as usize].b1() + 1;
+self.mem[t14].set_b1(t15);
+q = self.cur_ptr;
+i = (n / 16) % 16;
+}
+self.new_index(i, q);
+if (i & 1 != 0) {
+let t16 = ((q + (i / 2)) + 1) as usize;
+let t17 = self.cur_ptr;
+self.mem[t16].set_rh(t17);
+} else {
+let t18 = ((q + (i / 2)) + 1) as usize;
+let t19 = self.cur_ptr;
+self.mem[t18].set_lh(t19);
+}
+let t20 = q as usize;
+let t21 = self.mem[q as usize].b1() + 1;
+self.mem[t20].set_b1(t21);
+q = self.cur_ptr;
+i = n % 16;
+}
+if t == MARK_VAL {
+self.cur_ptr = self.get_node(MARK_CLASS_NODE_SIZE);
+let t22 = (self.cur_ptr + 1) as usize;
+let t23 = self.sa_null;
+self.mem[t22] = t23;
+let t24 = (self.cur_ptr + 2) as usize;
+let t25 = self.sa_null;
+self.mem[t24] = t25;
+let t26 = (self.cur_ptr + 3) as usize;
+let t27 = self.sa_null;
+self.mem[t26] = t27;
+} else {
+if t <= DIMEN_VAL {
+self.cur_ptr = self.get_node(WORD_NODE_SIZE);
+let t28 = (self.cur_ptr + 2) as usize;
+self.mem[t28].set_int(0);
+let t29 = (self.cur_ptr + 1) as usize;
+self.mem[t29].set_rh(n);
+} else {
+self.cur_ptr = self.get_node(POINTER_NODE_SIZE);
+if t <= MU_VAL {
+let t30 = (self.cur_ptr + 1) as usize;
+let t31 = self.size.mem_bot;
+self.mem[t30].set_rh(t31);
+let t32 = self.size.mem_bot as usize;
+let t33 = self.mem[self.size.mem_bot as usize].rh() + 1;
+self.mem[t32].set_rh(t33);
+} else {
+let t34 = (self.cur_ptr + 1) as usize;
+self.mem[t34].set_rh(0);
+}
+}
+let t35 = (self.cur_ptr + 1) as usize;
+self.mem[t35].set_lh(0);
+}
+let t36 = self.cur_ptr as usize;
+let t37 = (16 * t) + i;
+self.mem[t36].set_b0(t37);
+let t38 = self.cur_ptr as usize;
+self.mem[t38].set_b1(LEVEL_ONE);
+let t39 = self.cur_ptr as usize;
+self.mem[t39].set_rh(q);
+if (i & 1 != 0) {
+let t40 = ((q + (i / 2)) + 1) as usize;
+let t41 = self.cur_ptr;
+self.mem[t40].set_rh(t41);
+} else {
+let t42 = ((q + (i / 2)) + 1) as usize;
+let t43 = self.cur_ptr;
+self.mem[t42].set_lh(t43);
+}
+let t44 = q as usize;
+let t45 = self.mem[q as usize].b1() + 1;
+self.mem[t44].set_b1(t45);
+}
 }
 
 pub fn pass_text(&mut self) {
@@ -7496,12 +9139,15 @@ l = l + 1;
 }
 }
 self.scanner_status = save_scanner_status;
+if self.eqtb[(INT_BASE + TRACING_IFS_CODE - ACTIVE_BASE) as usize].int() > 0 {
+self.show_cur_cmd_chr();
+}
 }
 
 pub fn start_input(&mut self) {
 self.scan_file_name();
-if self.cur_ext == 338 {
-self.cur_ext = 791;
+if self.cur_ext == 339 {
+self.cur_ext = 802;
 }
 self.pack_file_name(self.cur_name, self.cur_area, self.cur_ext);
 'done_on1: {
@@ -7510,14 +9156,14 @@ self.begin_file_reading();
 if self.a_open_in(Stream::InputFile(self.cur_input.index_field)) {
 break 'done_on1;
 }
-if self.cur_area == 338 {
-self.pack_file_name(self.cur_name, 784, self.cur_ext);
+if self.cur_area == 339 {
+self.pack_file_name(self.cur_name, 795, self.cur_ext);
 if self.a_open_in(Stream::InputFile(self.cur_input.index_field)) {
 break 'done_on1;
 }
 }
 self.end_file_reading();
-self.prompt_file_name(787, 791);
+self.prompt_file_name(798, 802);
 }
 }
 let t2 = self.a_make_name_string(Stream::InputFile(self.cur_input.index_field));
@@ -7568,17 +9214,23 @@ let mut q: i32 = Default::default();
 let mut save_scanner_status: i32 = Default::default();
 let mut save_cond_ptr: i32 = Default::default();
 let mut this_if: i32 = Default::default();
+let mut is_unless: bool = Default::default();
+if self.eqtb[(INT_BASE + TRACING_IFS_CODE - ACTIVE_BASE) as usize].int() > 0 {
+if self.eqtb[(INT_BASE + TRACING_COMMANDS_CODE - ACTIVE_BASE) as usize].int() <= 1 {
+self.show_cur_cmd_chr();
+}
+}
 p = self.get_node(IF_NODE_SIZE);
-let t2 = (p - self.size.mem_min) as usize;
+let t2 = p as usize;
 let t3 = self.cond_ptr;
 self.mem[t2].set_rh(t3);
-let t4 = (p - self.size.mem_min) as usize;
+let t4 = p as usize;
 let t5 = self.if_limit;
 self.mem[t4].set_b0(t5);
-let t6 = (p - self.size.mem_min) as usize;
+let t6 = p as usize;
 let t7 = self.cur_if;
 self.mem[t6].set_b1(t7);
-let t8 = (p + 1 - self.size.mem_min) as usize;
+let t8 = (p + 1) as usize;
 let t9 = self.if_line;
 self.mem[t8].set_int(t9);
 self.cond_ptr = p;
@@ -7586,7 +9238,8 @@ self.cur_if = self.cur_chr;
 self.if_limit = IF_CODE;
 self.if_line = self.line;
 save_cond_ptr = self.cond_ptr;
-this_if = self.cur_chr;
+is_unless = self.cur_chr >= UNLESS_CODE;
+this_if = self.cur_chr % UNLESS_CODE;
 'exit_on1: {
 'common_ending_on1: {
 match this_if {
@@ -7637,11 +9290,11 @@ r = self.cur_tok - OTHER_TOKEN;
 } else {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(781);
+self.print_nl(263);
+self.print(792);
 self.print_cmd_chr(IF_TEST, this_if);
 self.help_ptr = 1;
-self.help_line[0] = 782;
+self.help_line[0] = 793;
 self.back_error();
 r = 61;
 }
@@ -7681,8 +9334,17 @@ b = self.cur_list.mode_field.abs() == MMODE;
 b = self.cur_list.mode_field < 0;
 }
 9 | 10 | 11 => { // if_void_code, if_hbox_code, if_vbox_code
-self.scan_eight_bit_int();
+self.scan_register_num();
+if self.cur_val < 256 {
 p = self.eqtb[(BOX_BASE + self.cur_val - ACTIVE_BASE) as usize].rh();
+} else {
+self.find_sa_element(4, self.cur_val, false);
+if self.cur_ptr == 0 {
+p = 0;
+} else {
+p = self.mem[(self.cur_ptr + 1) as usize].rh();
+}
+}
 if this_if == IF_VOID_CODE {
 b = p == 0;
 } else {
@@ -7690,9 +9352,9 @@ if p == 0 {
 b = false;
 } else {
 if this_if == IF_HBOX_CODE {
-b = self.mem[(p - self.size.mem_min) as usize].b0() == HLIST_NODE;
+b = self.mem[p as usize].b0() == HLIST_NODE;
 } else {
-b = self.mem[(p - self.size.mem_min) as usize].b0() == VLIST_NODE;
+b = self.mem[p as usize].b0() == VLIST_NODE;
 }
 }
 }
@@ -7711,17 +9373,17 @@ b = false;
 if self.cur_cmd < CALL {
 b = self.cur_chr == q;
 } else {
-p = self.mem[(self.cur_chr - self.size.mem_min) as usize].rh();
-q = self.mem[(self.eqtb[(n - ACTIVE_BASE) as usize].rh() - self.size.mem_min) as usize].rh();
+p = self.mem[self.cur_chr as usize].rh();
+q = self.mem[self.eqtb[(n - ACTIVE_BASE) as usize].rh() as usize].rh();
 if p == q {
 b = true;
 } else {
 while (p != 0) && (q != 0) {
-if self.mem[(p - self.size.mem_min) as usize].lh() != self.mem[(q - self.size.mem_min) as usize].lh() {
+if self.mem[p as usize].lh() != self.mem[q as usize].lh() {
 p = 0;
 } else {
-p = self.mem[(p - self.size.mem_min) as usize].rh();
-q = self.mem[(q - self.size.mem_min) as usize].rh();
+p = self.mem[p as usize].rh();
+q = self.mem[q as usize].rh();
 }
 }
 b = (p == 0) && (q == 0);
@@ -7740,12 +9402,87 @@ b = true;
 15 => { // if_false_code
 b = false;
 }
+17 => { // if_def_code
+save_scanner_status = self.scanner_status;
+self.scanner_status = NORMAL;
+self.get_next();
+b = self.cur_cmd != UNDEFINED_CS;
+self.scanner_status = save_scanner_status;
+}
+18 => { // if_cs_code
+n = self.get_avail();
+p = n;
+self.in_csname = self.in_csname + 1;
+loop {
+self.get_x_token();
+if self.cur_cs == 0 {
+q = self.get_avail();
+self.mem[p as usize].set_rh(q);
+let t12 = q as usize;
+let t13 = self.cur_tok;
+self.mem[t12].set_lh(t13);
+p = q;
+}
+if self.cur_cs != 0 { break; } }
+self.in_csname = self.in_csname - 1;
+if self.cur_cmd != END_CS_NAME {
+if self.interaction == ERROR_STOP_MODE {
+}
+self.print_nl(263);
+self.print(634);
+self.print_esc(508);
+self.print(635);
+self.help_ptr = 2;
+self.help_line[1] = 636;
+self.help_line[0] = 637;
+self.back_error();
+}
+m = self.first;
+p = self.mem[n as usize].rh();
+while p != 0 {
+if m >= self.max_buf_stack {
+self.max_buf_stack = m + 1;
+if self.max_buf_stack == self.size.buf_size {
+self.overflow(257, self.size.buf_size);
+}
+}
+let t16 = m as usize;
+let t17 = self.mem[p as usize].lh() % 256;
+self.buffer[t16] = t17;
+m = m + 1;
+p = self.mem[p as usize].rh();
+}
+if m > (self.first + 1) {
+self.cur_cs = self.id_lookup(self.first, m - self.first);
+} else {
+if m == self.first {
+self.cur_cs = NULL_CS;
+} else {
+self.cur_cs = SINGLE_BASE + self.buffer[self.first as usize];
+}
+}
+self.flush_list(n);
+b = self.eqtb[(self.cur_cs - ACTIVE_BASE) as usize].b0() != UNDEFINED_CS;
+}
+19 => { // if_font_char_code
+self.scan_font_ident();
+n = self.cur_val;
+self.scan_char_num();
+if (self.font_bc[(n - FONT_BASE) as usize] <= self.cur_val) && (self.font_ec[(n - FONT_BASE) as usize] >= self.cur_val) {
+b = self.font_info[((self.char_base[(n - FONT_BASE) as usize] + self.cur_val) + MIN_QUARTERWORD) as usize].b0() > MIN_QUARTERWORD;
+} else {
+b = false;
+}
+}
+21 | 22 | 23 | 24 => { // 21, 22, 23, 24
+b = self.ltx_if(this_if);
+}
 16 => { // if_case_code
 self.scan_int();
 n = self.cur_val;
 if self.eqtb[(INT_BASE + TRACING_COMMANDS_CODE - ACTIVE_BASE) as usize].int() > 1 {
 self.begin_diagnostic();
-self.print(783);
+self.print(794);
 self.print_int(n);
 self.print_char(125);
 self.end_diagnostic(false);
@@ -7760,11 +9497,14 @@ break 'common_ending_on1;
 }
 } else {
 if self.cur_chr == FI_CODE {
+if self.if_stack[self.in_open as usize] == self.cond_ptr {
+self.if_warning();
+}
 p = self.cond_ptr;
-self.if_line = self.mem[(p + 1 - self.size.mem_min) as usize].int();
-self.cur_if = self.mem[(p - self.size.mem_min) as usize].b1();
-self.if_limit = self.mem[(p - self.size.mem_min) as usize].b0();
-self.cond_ptr = self.mem[(p - self.size.mem_min) as usize].rh();
+self.if_line = self.mem[(p + 1) as usize].int();
+self.cur_if = self.mem[p as usize].b1();
+self.if_limit = self.mem[p as usize].b0();
+self.cond_ptr = self.mem[p as usize].rh();
 self.free_node(p, IF_NODE_SIZE);
 }
 }
@@ -7775,12 +9515,15 @@ break 'exit_on1;
 _ => {
 }
 }
+if is_unless {
+b = !b;
+}
 if self.eqtb[(INT_BASE + TRACING_COMMANDS_CODE - ACTIVE_BASE) as usize].int() > 1 {
 self.begin_diagnostic();
 if b {
-self.print(779);
+self.print(790);
 } else {
-self.print(780);
+self.print(791);
 }
 self.end_diagnostic(false);
 }
@@ -7796,30 +9539,36 @@ break 'common_ending_on1;
 }
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(777);
-self.print_esc(775);
+self.print_nl(263);
+self.print(788);
+self.print_esc(786);
 self.help_ptr = 1;
-self.help_line[0] = 778;
+self.help_line[0] = 789;
 self.error();
 } else {
 if self.cur_chr == FI_CODE {
+if self.if_stack[self.in_open as usize] == self.cond_ptr {
+self.if_warning();
+}
 p = self.cond_ptr;
-self.if_line = self.mem[(p + 1 - self.size.mem_min) as usize].int();
-self.cur_if = self.mem[(p - self.size.mem_min) as usize].b1();
-self.if_limit = self.mem[(p - self.size.mem_min) as usize].b0();
-self.cond_ptr = self.mem[(p - self.size.mem_min) as usize].rh();
+self.if_line = self.mem[(p + 1) as usize].int();
+self.cur_if = self.mem[p as usize].b1();
+self.if_limit = self.mem[p as usize].b0();
+self.cond_ptr = self.mem[p as usize].rh();
 self.free_node(p, IF_NODE_SIZE);
 }
 }
 }
 }
 if self.cur_chr == FI_CODE {
+if self.if_stack[self.in_open as usize] == self.cond_ptr {
+self.if_warning();
+}
 p = self.cond_ptr;
-self.if_line = self.mem[(p + 1 - self.size.mem_min) as usize].int();
-self.cur_if = self.mem[(p - self.size.mem_min) as usize].b1();
-self.if_limit = self.mem[(p - self.size.mem_min) as usize].b0();
-self.cond_ptr = self.mem[(p - self.size.mem_min) as usize].rh();
+self.if_line = self.mem[(p + 1) as usize].int();
+self.cur_if = self.mem[p as usize].b1();
+self.if_limit = self.mem[p as usize].b0();
+self.cond_ptr = self.mem[p as usize].rh();
 self.free_node(p, IF_NODE_SIZE);
 } else {
 self.if_limit = FI_CODE;
@@ -7861,6 +9610,11 @@ let mut c: i32 = Default::default();
 let mut save_scanner_status: i32 = Default::default();
 let mut b: i32 = Default::default();
 c = self.cur_chr;
+'exit_on1: {
+if c >= LTX_BASE {
+self.ltx_convert(c);
+break 'exit_on1;
+}
 match c {
 0 | 1 => { // number_code, roman_numeral_code
 self.scan_int();
@@ -7874,7 +9628,9 @@ self.scanner_status = save_scanner_status;
 4 => { // font_name_code
 self.scan_font_ident();
 }
-5 => { // job_name_code
+5 => { // etex_revision_code
+}
+6 => { // job_name_code
 if self.job_name == 0 {
 self.open_log_file();
 }
@@ -7905,29 +9661,33 @@ self.print_meaning();
 4 => { // font_name_code
 self.print(self.font_name[(self.cur_val - FONT_BASE) as usize]);
 if self.font_size[(self.cur_val - FONT_BASE) as usize] != self.font_dsize[(self.cur_val - FONT_BASE) as usize] {
-self.print(741);
+self.print(751);
 self.print_scaled(self.font_size[(self.cur_val - FONT_BASE) as usize]);
-self.print(397);
+self.print(402);
 }
 }
-5 => { // job_name_code
+5 => { // etex_revision_code
+self.print(256);
+}
+6 => { // job_name_code
 self.print(self.job_name);
 }
 _ => {
 }
 }
 self.selector = old_setting;
-let t1 = self.str_toks(b);
-let t2 = (self.size.mem_top - 12 - self.size.mem_min) as usize;
-self.mem[t2].set_rh(t1);
-self.begin_token_list(self.mem[(self.size.mem_top - 3 - self.size.mem_min) as usize].rh(), INSERTED);
+let t2 = self.str_toks(b);
+let t3 = (self.size.mem_top - 12) as usize;
+self.mem[t3].set_rh(t2);
+self.begin_token_list(self.mem[(self.size.mem_top - 3) as usize].rh(), INSERTED);
+}
 }
 
 pub fn ins_the_toks(&mut self) {
 let t1 = self.the_toks();
-let t2 = (self.size.mem_top - 12 - self.size.mem_min) as usize;
+let t2 = (self.size.mem_top - 12) as usize;
 self.mem[t2].set_rh(t1);
-self.begin_token_list(self.mem[(self.size.mem_top - 3 - self.size.mem_min) as usize].rh(), INSERTED);
+self.begin_token_list(self.mem[(self.size.mem_top - 3) as usize].rh(), INSERTED);
 }
 
 pub fn expand(&mut self) {
@@ -7946,18 +9706,38 @@ cv_backup = self.cur_val;
 cvl_backup = self.cur_val_level;
 radix_backup = self.radix;
 co_backup = self.cur_order;
-backup_backup = self.mem[(self.size.mem_top - 13 - self.size.mem_min) as usize].rh();
+backup_backup = self.mem[(self.size.mem_top - 13) as usize].rh();
+'reswitch_again1: loop {
 if self.cur_cmd < CALL {
 if self.eqtb[(INT_BASE + TRACING_COMMANDS_CODE - ACTIVE_BASE) as usize].int() > 1 {
 self.show_cur_cmd_chr();
 }
 match self.cur_cmd {
 110 => { // top_bot_mark
-if self.cur_mark[(self.cur_chr - TOP_MARK_CODE) as usize] != 0 {
-self.begin_token_list(self.cur_mark[(self.cur_chr - TOP_MARK_CODE) as usize], MARK_TEXT);
+t = self.cur_chr % 5;
+if self.cur_chr >= 5 {
+self.scan_register_num();
+} else {
+self.cur_val = 0;
+}
+if self.cur_val == 0 {
+self.cur_ptr = self.cur_mark[(t - TOP_MARK_CODE) as usize];
+} else {
+self.find_sa_element(MARK_VAL, self.cur_val, false);
+if self.cur_ptr != 0 {
+if (t & 1 != 0) {
+self.cur_ptr = self.mem[((self.cur_ptr + (t / 2)) + 1) as usize].rh();
+} else {
+self.cur_ptr = self.mem[((self.cur_ptr + (t / 2)) + 1) as usize].lh();
+}
+}
+}
+if self.cur_ptr != 0 {
+self.begin_token_list(self.cur_ptr, MARK_TEXT);
 }
 }
 102 => { // expand_after
+if self.cur_chr == 0 {
 self.get_token();
 t = self.cur_tok;
 self.get_token();
@@ -7968,6 +9748,24 @@ self.back_input();
 }
 self.cur_tok = t;
 self.back_input();
+} else {
+self.get_token();
+if (self.cur_cmd == IF_TEST) && (self.cur_chr != IF_CASE_CODE) {
+self.cur_chr = self.cur_chr + UNLESS_CODE;
+continue 'reswitch_again1;
+}
+if self.interaction == ERROR_STOP_MODE {
+}
+self.print_nl(263);
+self.print(694);
+self.print_esc(784);
+self.print(1379);
+self.print_cmd_chr(self.cur_cmd, self.cur_chr);
+self.print_char(39);
+self.help_ptr = 1;
+self.help_line[0] = 624;
+self.back_error();
+}
 }
 103 => { // no_expand
 save_scanner_status = self.scanner_status;
@@ -7978,10 +9776,10 @@ t = self.cur_tok;
 self.back_input();
 if t >= 4095 {
 p = self.get_avail();
-self.mem[(p - self.size.mem_min) as usize].set_lh(4095 + FROZEN_DONT_EXPAND);
-let t2 = (p - self.size.mem_min) as usize;
-let t3 = self.cur_input.loc_field;
-self.mem[t2].set_rh(t3);
+self.mem[p as usize].set_lh(4095 + FROZEN_DONT_EXPAND);
+let t4 = p as usize;
+let t5 = self.cur_input.loc_field;
+self.mem[t4].set_rh(t5);
 self.cur_input.start_field = p;
 self.cur_input.loc_field = p;
 }
@@ -7989,43 +9787,45 @@ self.cur_input.loc_field = p;
 107 => { // cs_name
 r = self.get_avail();
 p = r;
+self.in_csname = self.in_csname + 1;
 loop {
 self.get_x_token();
 if self.cur_cs == 0 {
 q = self.get_avail();
-self.mem[(p - self.size.mem_min) as usize].set_rh(q);
-let t5 = (q - self.size.mem_min) as usize;
-let t6 = self.cur_tok;
-self.mem[t5].set_lh(t6);
+self.mem[p as usize].set_rh(q);
+let t7 = q as usize;
+let t8 = self.cur_tok;
+self.mem[t7].set_lh(t8);
 p = q;
 }
 if self.cur_cs != 0 { break; } }
+self.in_csname = self.in_csname - 1;
 if self.cur_cmd != END_CS_NAME {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(625);
-self.print_esc(505);
-self.print(626);
+self.print_nl(263);
+self.print(634);
+self.print_esc(508);
+self.print(635);
 self.help_ptr = 2;
-self.help_line[1] = 627;
-self.help_line[0] = 628;
+self.help_line[1] = 636;
+self.help_line[0] = 637;
 self.back_error();
 }
 j = self.first;
-p = self.mem[(r - self.size.mem_min) as usize].rh();
+p = self.mem[r as usize].rh();
 while p != 0 {
 if j >= self.max_buf_stack {
 self.max_buf_stack = j + 1;
 if self.max_buf_stack == self.size.buf_size {
-self.overflow(256, self.size.buf_size);
+self.overflow(257, self.size.buf_size);
 }
 }
-let t9 = j as usize;
-let t10 = self.mem[(p - self.size.mem_min) as usize].lh() % 256;
-self.buffer[t9] = t10;
+let t11 = j as usize;
+let t12 = self.mem[p as usize].lh() % 256;
+self.buffer[t11] = t12;
 j = j + 1;
-p = self.mem[(p - self.size.mem_min) as usize].rh();
+p = self.mem[p as usize].rh();
 }
 if j > (self.first + 1) {
 self.no_new_control_sequence = false;
@@ -8055,34 +9855,45 @@ self.ins_the_toks();
 self.conditional();
 }
 106 => { // fi_or_else
+if self.eqtb[(INT_BASE + TRACING_IFS_CODE - ACTIVE_BASE) as usize].int() > 0 {
+if self.eqtb[(INT_BASE + TRACING_COMMANDS_CODE - ACTIVE_BASE) as usize].int() <= 1 {
+self.show_cur_cmd_chr();
+}
+}
 if self.cur_chr > self.if_limit {
 if self.if_limit == IF_CODE {
 self.insert_relax();
 } else {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(777);
+self.print_nl(263);
+self.print(788);
 self.print_cmd_chr(FI_OR_ELSE, self.cur_chr);
 self.help_ptr = 1;
-self.help_line[0] = 778;
+self.help_line[0] = 789;
 self.error();
 }
 } else {
 while self.cur_chr != FI_CODE {
 self.pass_text();
 }
+if self.if_stack[self.in_open as usize] == self.cond_ptr {
+self.if_warning();
+}
 p = self.cond_ptr;
-self.if_line = self.mem[(p + 1 - self.size.mem_min) as usize].int();
-self.cur_if = self.mem[(p - self.size.mem_min) as usize].b1();
-self.if_limit = self.mem[(p - self.size.mem_min) as usize].b0();
-self.cond_ptr = self.mem[(p - self.size.mem_min) as usize].rh();
+self.if_line = self.mem[(p + 1) as usize].int();
+self.cur_if = self.mem[p as usize].b1();
+self.if_limit = self.mem[p as usize].b0();
+self.cond_ptr = self.mem[p as usize].rh();
 self.free_node(p, IF_NODE_SIZE);
 }
 }
 104 => { // input
-if self.cur_chr > 0 {
+if self.cur_chr == 1 {
 self.force_eof = true;
+} else {
+if self.cur_chr == 2 {
+self.pseudo_start();
 } else {
 if self.name_in_progress {
 self.insert_relax();
@@ -8091,17 +9902,18 @@ self.start_input();
 }
 }
 }
+}
 _ => {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(619);
+self.print_nl(263);
+self.print(628);
 self.help_ptr = 5;
-self.help_line[4] = 620;
-self.help_line[3] = 621;
-self.help_line[2] = 622;
-self.help_line[1] = 623;
-self.help_line[0] = 624;
+self.help_line[4] = 629;
+self.help_line[3] = 630;
+self.help_line[2] = 631;
+self.help_line[1] = 632;
+self.help_line[0] = 633;
 self.error();
 }
 }
@@ -8113,11 +9925,12 @@ self.cur_tok = 4095 + FROZEN_ENDV;
 self.back_input();
 }
 }
+break; }
 self.cur_val = cv_backup;
 self.cur_val_level = cvl_backup;
 self.radix = radix_backup;
 self.cur_order = co_backup;
-self.mem[(self.size.mem_top - 13 - self.size.mem_min) as usize].set_rh(backup_backup);
+self.mem[(self.size.mem_top - 13) as usize].set_rh(backup_backup);
 }
 
 pub fn x_token(&mut self) {
@@ -8139,13 +9952,13 @@ if (self.cur_cmd != SPACER) && (self.cur_cmd != RELAX) { break; } }
 if self.cur_cmd != LEFT_BRACE {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(657);
+self.print_nl(263);
+self.print(666);
 self.help_ptr = 4;
-self.help_line[3] = 658;
-self.help_line[2] = 659;
-self.help_line[1] = 660;
-self.help_line[0] = 661;
+self.help_line[3] = 667;
+self.help_line[2] = 668;
+self.help_line[1] = 669;
+self.help_line[0] = 670;
 self.back_error();
 self.cur_tok = LEFT_BRACE_TOKEN + 123;
 self.cur_cmd = LEFT_BRACE;
@@ -8169,15 +9982,15 @@ let mut p: i32 = Default::default();
 let mut q: i32 = Default::default();
 let mut k: i32 = Default::default();
 p = self.size.mem_top - 13;
-self.mem[(p - self.size.mem_min) as usize].set_rh(0);
+self.mem[p as usize].set_rh(0);
 k = self.str_start[s as usize];
 'exit_on1: {
 while k < self.str_start[(s + 1) as usize] {
 self.get_x_token();
 if (self.cur_cs == 0) && ((self.cur_chr == self.str_pool[k as usize]) || (self.cur_chr == ((self.str_pool[k as usize] - 97) + 65))) {
 q = self.get_avail();
-self.mem[(p - self.size.mem_min) as usize].set_rh(q);
-let t4 = (q - self.size.mem_min) as usize;
+self.mem[p as usize].set_rh(q);
+let t4 = q as usize;
 let t5 = self.cur_tok;
 self.mem[t4].set_lh(t5);
 p = q;
@@ -8186,14 +9999,14 @@ k = k + 1;
 if (self.cur_cmd != SPACER) || (p != (self.size.mem_top - 13)) {
 self.back_input();
 if p != (self.size.mem_top - 13) {
-self.begin_token_list(self.mem[(self.size.mem_top - 13 - self.size.mem_min) as usize].rh(), BACKED_UP);
+self.begin_token_list(self.mem[(self.size.mem_top - 13) as usize].rh(), BACKED_UP);
 }
 result = false;
 break 'exit_on1;
 }
 }
 }
-self.flush_list(self.mem[(self.size.mem_top - 13 - self.size.mem_min) as usize].rh());
+self.flush_list(self.mem[(self.size.mem_top - 13) as usize].rh());
 result = true;
 }
 result }
@@ -8201,10 +10014,10 @@ result }
 pub fn mu_error(&mut self) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(662);
+self.print_nl(263);
+self.print(671);
 self.help_ptr = 1;
-self.help_line[0] = 663;
+self.help_line[0] = 672;
 self.error();
 }
 
@@ -8247,11 +10060,11 @@ self.cur_val = (self.cur_tok - 4095) - SINGLE_BASE;
 if self.cur_val > 255 {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(698);
+self.print_nl(263);
+self.print(707);
 self.help_ptr = 2;
-self.help_line[1] = 699;
-self.help_line[0] = 700;
+self.help_line[1] = 708;
+self.help_line[0] = 709;
 self.cur_val = 48;
 self.back_error();
 } else {
@@ -8303,11 +10116,11 @@ if (self.cur_val >= m) && (((self.cur_val > m) || (d > 7)) || (self.radix != 10)
 if ok_so_far {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(701);
+self.print_nl(263);
+self.print(710);
 self.help_ptr = 2;
-self.help_line[1] = 702;
-self.help_line[0] = 703;
+self.help_line[1] = 711;
+self.help_line[0] = 712;
 self.error();
 self.cur_val = 2147483647;
 ok_so_far = false;
@@ -8321,12 +10134,12 @@ self.get_x_token();
 if vacuous {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(664);
+self.print_nl(263);
+self.print(673);
 self.help_ptr = 3;
-self.help_line[2] = 665;
-self.help_line[1] = 666;
-self.help_line[0] = 667;
+self.help_line[2] = 674;
+self.help_line[1] = 675;
+self.help_line[0] = 676;
 self.back_error();
 } else {
 if self.cur_cmd != SPACER {
@@ -8345,11 +10158,11 @@ self.scan_int();
 if (self.cur_val < 0) || (self.cur_val > 255) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(687);
+self.print_nl(263);
+self.print(696);
 self.help_ptr = 2;
-self.help_line[1] = 688;
-self.help_line[0] = 689;
+self.help_line[1] = 697;
+self.help_line[0] = 698;
 self.int_error(self.cur_val);
 self.cur_val = 0;
 }
@@ -8360,11 +10173,11 @@ self.scan_int();
 if (self.cur_val < 0) || (self.cur_val > 255) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(690);
+self.print_nl(263);
+self.print(699);
 self.help_ptr = 2;
-self.help_line[1] = 691;
-self.help_line[0] = 689;
+self.help_line[1] = 700;
+self.help_line[0] = 698;
 self.int_error(self.cur_val);
 self.cur_val = 0;
 }
@@ -8375,11 +10188,11 @@ self.scan_int();
 if (self.cur_val < 0) || (self.cur_val > 15) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(692);
+self.print_nl(263);
+self.print(701);
 self.help_ptr = 2;
-self.help_line[1] = 693;
-self.help_line[0] = 689;
+self.help_line[1] = 702;
+self.help_line[0] = 698;
 self.int_error(self.cur_val);
 self.cur_val = 0;
 }
@@ -8390,11 +10203,11 @@ self.scan_int();
 if (self.cur_val < 0) || (self.cur_val > 32767) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(694);
+self.print_nl(263);
+self.print(703);
 self.help_ptr = 2;
-self.help_line[1] = 695;
-self.help_line[0] = 689;
+self.help_line[1] = 704;
+self.help_line[0] = 698;
 self.int_error(self.cur_val);
 self.cur_val = 0;
 }
@@ -8405,14 +10218,391 @@ self.scan_int();
 if (self.cur_val < 0) || (self.cur_val > 134217727) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(696);
+self.print_nl(263);
+self.print(705);
 self.help_ptr = 2;
-self.help_line[1] = 697;
-self.help_line[0] = 689;
+self.help_line[1] = 706;
+self.help_line[0] = 698;
 self.int_error(self.cur_val);
 self.cur_val = 0;
 }
+}
+
+pub fn scan_general_text(&mut self) {
+let mut s: i32 = Default::default();
+let mut w: i32 = Default::default();
+let mut d: i32 = Default::default();
+let mut p: i32 = Default::default();
+let mut q: i32 = Default::default();
+let mut unbalance: i32 = Default::default();
+s = self.scanner_status;
+w = self.warning_index;
+d = self.def_ref;
+self.scanner_status = ABSORBING;
+self.warning_index = self.cur_cs;
+self.def_ref = self.get_avail();
+let t2 = self.def_ref as usize;
+self.mem[t2].set_lh(0);
+p = self.def_ref;
+self.scan_left_brace();
+unbalance = 1;
+'found_on1: {
+loop {
+self.get_token();
+if self.cur_tok < RIGHT_BRACE_LIMIT {
+if self.cur_cmd < RIGHT_BRACE {
+unbalance = unbalance + 1;
+} else {
+unbalance = unbalance - 1;
+if unbalance == 0 {
+break 'found_on1;
+}
+}
+}
+q = self.get_avail();
+self.mem[p as usize].set_rh(q);
+let t4 = q as usize;
+let t5 = self.cur_tok;
+self.mem[t4].set_lh(t5);
+p = q;
+}
+}
+q = self.mem[self.def_ref as usize].rh();
+let t6 = self.def_ref as usize;
+let t7 = self.avail;
+self.mem[t6].set_rh(t7);
+self.avail = self.def_ref;
+self.dyn_used = self.dyn_used - 1;
+if q == 0 {
+self.cur_val = self.size.mem_top - 3;
+} else {
+self.cur_val = p;
+}
+self.mem[(self.size.mem_top - 3) as usize].set_rh(q);
+self.scanner_status = s;
+self.warning_index = w;
+self.def_ref = d;
+}
+
+pub fn get_x_or_protected(&mut self) {
+'exit_on1: {
+loop {
+self.get_token();
+if self.cur_cmd <= MAX_COMMAND {
+break 'exit_on1;
+}
+if (self.cur_cmd >= CALL) && (self.cur_cmd < END_TEMPLATE) {
+if self.mem[self.mem[self.cur_chr as usize].rh() as usize].lh() == PROTECTED_TOKEN {
+break 'exit_on1;
+}
+}
+self.expand();
+}
+}
+}
+
+pub fn scan_expr(&mut self) {
+let mut a: bool = Default::default();
+let mut b: bool = Default::default();
+let mut l: i32 = Default::default();
+let mut r: i32 = Default::default();
+let mut s: i32 = Default::default();
+let mut o: i32 = Default::default();
+let mut e: i32 = Default::default();
+let mut t: i32 = Default::default();
+let mut f: i32 = Default::default();
+let mut n: i32 = Default::default();
+let mut p: i32 = Default::default();
+let mut q: i32 = Default::default();
+l = self.cur_val_level;
+a = self.arith_error;
+b = false;
+p = 0;
+self.expand_depth_count = self.expand_depth_count + 1;
+if self.expand_depth_count >= self.size.expand_depth {
+self.overflow(1388, self.size.expand_depth);
+}
+'restart_again1: loop {
+r = EXPR_NONE;
+e = 0;
+s = EXPR_NONE;
+t = 0;
+n = 0;
+'continue_again1: loop {
+if s == EXPR_NONE {
+o = l;
+} else {
+o = INT_VAL;
+}
+loop {
+self.get_x_token();
+if self.cur_cmd != SPACER { break; } }
+if self.cur_tok == (OTHER_TOKEN + 40) {
+q = self.get_node(EXPR_NODE_SIZE);
+self.mem[q as usize].set_rh(p);
+self.mem[q as usize].set_b0(l);
+self.mem[q as usize].set_b1((4 * s) + r);
+self.mem[(q + 1) as usize].set_int(e);
+self.mem[(q + 2) as usize].set_int(t);
+self.mem[(q + 3) as usize].set_int(n);
+p = q;
+l = o;
+continue 'restart_again1;
+}
+self.back_input();
+if o == INT_VAL {
+self.scan_int();
+} else {
+if o == DIMEN_VAL {
+self.scan_dimen(false, false, false);
+} else {
+if o == GLUE_VAL {
+self.scan_normal_glue();
+} else {
+self.scan_mu_glue();
+}
+}
+}
+f = self.cur_val;
+'found_again1: loop {
+loop {
+self.get_x_token();
+if self.cur_cmd != SPACER { break; } }
+if self.cur_tok == (OTHER_TOKEN + 43) {
+o = EXPR_ADD;
+} else {
+if self.cur_tok == (OTHER_TOKEN + 45) {
+o = EXPR_SUB;
+} else {
+if self.cur_tok == (OTHER_TOKEN + 42) {
+o = EXPR_MULT;
+} else {
+if self.cur_tok == (OTHER_TOKEN + 47) {
+o = EXPR_DIV;
+} else {
+o = EXPR_NONE;
+if p == 0 {
+if self.cur_cmd != RELAX {
+self.back_input();
+}
+} else {
+if self.cur_tok != (OTHER_TOKEN + 41) {
+if self.interaction == ERROR_STOP_MODE {
+}
+self.print_nl(263);
+self.print(1390);
+self.help_ptr = 1;
+self.help_line[0] = 1391;
+self.back_error();
+}
+}
+}
+}
+}
+}
+self.arith_error = b;
+if (l == INT_VAL) || (s > EXPR_SUB) {
+if (f > 2147483647) || (f < (-2147483647)) {
+self.arith_error = true;
+f = 0;
+}
+} else {
+if l == DIMEN_VAL {
+if f.abs() > 1073741823 {
+self.arith_error = true;
+f = 0;
+}
+} else {
+if ((self.mem[(f + WIDTH_OFFSET) as usize].int().abs() > 1073741823) || (self.mem[(f + 2) as usize].int().abs() > 1073741823)) || (self.mem[(f + 3) as usize].int().abs() > 1073741823) {
+self.arith_error = true;
+self.delete_glue_ref(f);
+f = self.new_spec(self.size.mem_bot);
+}
+}
+}
+match s {
+0 => { // expr_none
+if (l >= GLUE_VAL) && (o != EXPR_NONE) {
+t = self.new_spec(f);
+self.delete_glue_ref(f);
+if self.mem[(t + 2) as usize].int() == 0 {
+self.mem[t as usize].set_b0(NORMAL);
+}
+if self.mem[(t + 3) as usize].int() == 0 {
+self.mem[t as usize].set_b1(NORMAL);
+}
+} else {
+t = f;
+}
+}
+3 => { // expr_mult
+if o == EXPR_DIV {
+n = f;
+o = EXPR_SCALE;
+} else {
+if l == INT_VAL {
+t = self.mult_and_add(t, f, 0, 2147483647);
+} else {
+if l == DIMEN_VAL {
+t = self.mult_and_add(t, f, 0, 1073741823);
+} else {
+let t11 = self.mult_and_add(self.mem[(t + WIDTH_OFFSET) as usize].int(), f, 0, 1073741823);
+let t12 = (t + WIDTH_OFFSET) as usize;
+self.mem[t12].set_int(t11);
+let t13 = self.mult_and_add(self.mem[(t + 2) as usize].int(), f, 0, 1073741823);
+let t14 = (t + 2) as usize;
+self.mem[t14].set_int(t13);
+let t15 = self.mult_and_add(self.mem[(t + 3) as usize].int(), f, 0, 1073741823);
+let t16 = (t + 3) as usize;
+self.mem[t16].set_int(t15);
+}
+}
+}
+}
+4 => { // expr_div
+if l < GLUE_VAL {
+t = self.quotient(t, f);
+} else {
+let t17 = self.quotient(self.mem[(t + WIDTH_OFFSET) as usize].int(), f);
+let t18 = (t + WIDTH_OFFSET) as usize;
+self.mem[t18].set_int(t17);
+let t19 = self.quotient(self.mem[(t + 2) as usize].int(), f);
+let t20 = (t + 2) as usize;
+self.mem[t20].set_int(t19);
+let t21 = self.quotient(self.mem[(t + 3) as usize].int(), f);
+let t22 = (t + 3) as usize;
+self.mem[t22].set_int(t21);
+}
+}
+5 => { // expr_scale
+if l == INT_VAL {
+t = self.fract(t, n, f, 2147483647);
+} else {
+if l == DIMEN_VAL {
+t = self.fract(t, n, f, 1073741823);
+} else {
+let t23 = self.fract(self.mem[(t + WIDTH_OFFSET) as usize].int(), n, f, 1073741823);
+let t24 = (t + WIDTH_OFFSET) as usize;
+self.mem[t24].set_int(t23);
+let t25 = self.fract(self.mem[(t + 2) as usize].int(), n, f, 1073741823);
+let t26 = (t + 2) as usize;
+self.mem[t26].set_int(t25);
+let t27 = self.fract(self.mem[(t + 3) as usize].int(), n, f, 1073741823);
+let t28 = (t + 3) as usize;
+self.mem[t28].set_int(t27);
+}
+}
+}
+_ => {
+}
+}
+if o > EXPR_SUB {
+s = o;
+} else {
+s = EXPR_NONE;
+if r == EXPR_NONE {
+e = t;
+} else {
+if l == INT_VAL {
+e = self.add_or_sub(e, t, 2147483647, r == EXPR_SUB);
+} else {
+if l == DIMEN_VAL {
+e = self.add_or_sub(e, t, 1073741823, r == EXPR_SUB);
+} else {
+let t29 = self.add_or_sub(self.mem[(e + WIDTH_OFFSET) as usize].int(), self.mem[(t + WIDTH_OFFSET) as usize].int(), 1073741823, r == EXPR_SUB);
+let t30 = (e + WIDTH_OFFSET) as usize;
+self.mem[t30].set_int(t29);
+if self.mem[e as usize].b0() == self.mem[t as usize].b0() {
+let t31 = self.add_or_sub(self.mem[(e + 2) as usize].int(), self.mem[(t + 2) as usize].int(), 1073741823, r == EXPR_SUB);
+let t32 = (e + 2) as usize;
+self.mem[t32].set_int(t31);
+} else {
+if (self.mem[e as usize].b0() < self.mem[t as usize].b0()) && (self.mem[(t + 2) as usize].int() != 0) {
+let t33 = (e + 2) as usize;
+let t34 = self.mem[(t + 2) as usize].int();
+self.mem[t33].set_int(t34);
+let t35 = e as usize;
+let t36 = self.mem[t as usize].b0();
+self.mem[t35].set_b0(t36);
+}
+}
+if self.mem[e as usize].b1() == self.mem[t as usize].b1() {
+let t37 = self.add_or_sub(self.mem[(e + 3) as usize].int(), self.mem[(t + 3) as usize].int(), 1073741823, r == EXPR_SUB);
+let t38 = (e + 3) as usize;
+self.mem[t38].set_int(t37);
+} else {
+if (self.mem[e as usize].b1() < self.mem[t as usize].b1()) && (self.mem[(t + 3) as usize].int() != 0) {
+let t39 = (e + 3) as usize;
+let t40 = self.mem[(t + 3) as usize].int();
+self.mem[t39].set_int(t40);
+let t41 = e as usize;
+let t42 = self.mem[t as usize].b1();
+self.mem[t41].set_b1(t42);
+}
+}
+self.delete_glue_ref(t);
+if self.mem[(e + 2) as usize].int() == 0 {
+self.mem[e as usize].set_b0(NORMAL);
+}
+if self.mem[(e + 3) as usize].int() == 0 {
+self.mem[e as usize].set_b1(NORMAL);
+}
+}
+}
+}
+r = o;
+}
+b = self.arith_error;
+if o != EXPR_NONE {
+continue 'continue_again1;
+}
+if p != 0 {
+f = e;
+q = p;
+e = self.mem[(q + 1) as usize].int();
+t = self.mem[(q + 2) as usize].int();
+n = self.mem[(q + 3) as usize].int();
+s = self.mem[q as usize].b1() / 4;
+r = self.mem[q as usize].b1() % 4;
+l = self.mem[q as usize].b0();
+p = self.mem[q as usize].rh();
+self.free_node(q, EXPR_NODE_SIZE);
+continue 'found_again1;
+}
+break; }
+break; }
+break; }
+self.expand_depth_count = self.expand_depth_count - 1;
+if b {
+if self.interaction == ERROR_STOP_MODE {
+}
+self.print_nl(263);
+self.print(1223);
+self.help_ptr = 2;
+self.help_line[1] = 1389;
+self.help_line[0] = 1225;
+self.error();
+if l >= GLUE_VAL {
+self.delete_glue_ref(e);
+e = self.size.mem_bot;
+let t47 = e as usize;
+let t48 = self.mem[e as usize].rh() + 1;
+self.mem[t47].set_rh(t48);
+} else {
+e = 0;
+}
+}
+self.arith_error = a;
+self.cur_val = e;
+self.cur_val_level = l;
+}
+
+pub fn scan_normal_glue(&mut self) {
+self.scan_glue(GLUE_VAL);
+}
+
+pub fn scan_mu_glue(&mut self) {
+self.scan_glue(MU_VAL);
 }
 
 pub fn scan_font_ident(&mut self) {
@@ -8434,11 +10624,11 @@ f = self.eqtb[(m + self.cur_val - ACTIVE_BASE) as usize].rh();
 } else {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(817);
+self.print_nl(263);
+self.print(828);
 self.help_ptr = 2;
-self.help_line[1] = 818;
-self.help_line[0] = 819;
+self.help_line[1] = 829;
+self.help_line[0] = 830;
 self.back_error();
 f = FONT_BASE;
 }
@@ -8468,7 +10658,7 @@ self.cur_val = self.fmem_ptr;
 } else {
 loop {
 if self.fmem_ptr == self.size.font_mem_size {
-self.overflow(824, self.size.font_mem_size);
+self.overflow(835, self.size.font_mem_size);
 }
 let t2 = self.fmem_ptr as usize;
 self.font_info[t2].set_int(0);
@@ -8486,23 +10676,28 @@ self.cur_val = n + self.param_base[(f - FONT_BASE) as usize];
 if self.cur_val == self.fmem_ptr {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(802);
+self.print_nl(263);
+self.print(813);
 self.print_esc(self.hash[(FONT_ID_BASE + f - HASH_BASE) as usize].rh());
-self.print(820);
+self.print(831);
 self.print_int(self.font_params[(f - FONT_BASE) as usize]);
-self.print(821);
+self.print(832);
 self.help_ptr = 2;
-self.help_line[1] = 822;
-self.help_line[0] = 823;
+self.help_line[1] = 833;
+self.help_line[0] = 834;
 self.error();
 }
 }
 
 pub fn scan_something_internal(&mut self, mut level: i32, mut negative: bool) {
 let mut m: i32 = Default::default();
+let mut q: i32 = Default::default();
+let mut r: i32 = Default::default();
+let mut tx: i32 = Default::default();
+let mut i: Word = Default::default();
 let mut p: i32 = Default::default();
 m = self.cur_chr;
+'exit_on1: {
 match self.cur_cmd {
 85 => { // def_code
 self.scan_char_num();
@@ -8523,22 +10718,36 @@ self.cur_val_level = INT_VAL;
 if level != TOK_VAL {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(664);
+self.print_nl(263);
+self.print(673);
 self.help_ptr = 3;
-self.help_line[2] = 665;
-self.help_line[1] = 666;
-self.help_line[0] = 667;
+self.help_line[2] = 674;
+self.help_line[1] = 675;
+self.help_line[0] = 676;
 self.back_error();
 self.cur_val = 0;
 self.cur_val_level = DIMEN_VAL;
 } else {
 if self.cur_cmd <= ASSIGN_TOKS {
 if self.cur_cmd < ASSIGN_TOKS {
-self.scan_eight_bit_int();
-m = TOKS_BASE + self.cur_val;
+if m == self.size.mem_bot {
+self.scan_register_num();
+if self.cur_val < 256 {
+self.cur_val = self.eqtb[(TOKS_BASE + self.cur_val - ACTIVE_BASE) as usize].rh();
+} else {
+self.find_sa_element(TOK_VAL, self.cur_val, false);
+if self.cur_ptr == 0 {
+self.cur_val = 0;
+} else {
+self.cur_val = self.mem[(self.cur_ptr + 1) as usize].rh();
 }
+}
+} else {
+self.cur_val = self.mem[(m + 1) as usize].rh();
+}
+} else {
 self.cur_val = self.eqtb[(m - ACTIVE_BASE) as usize].rh();
+}
 self.cur_val_level = TOK_VAL;
 } else {
 self.back_input();
@@ -8568,14 +10777,14 @@ self.cur_val_level = MU_VAL;
 if self.cur_list.mode_field.abs() != m {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(680);
+self.print_nl(263);
+self.print(689);
 self.print_cmd_chr(SET_AUX, m);
 self.help_ptr = 4;
-self.help_line[3] = 681;
-self.help_line[2] = 682;
-self.help_line[1] = 683;
-self.help_line[0] = 684;
+self.help_line[3] = 690;
+self.help_line[2] = 691;
+self.help_line[1] = 692;
+self.help_line[0] = 693;
 self.error();
 if level != TOK_VAL {
 self.cur_val = 0;
@@ -8599,9 +10808,9 @@ if self.cur_list.mode_field == 0 {
 self.cur_val = 0;
 self.cur_val_level = INT_VAL;
 } else {
-let t8 = self.nest_ptr as usize;
-let t9 = self.cur_list;
-self.nest[t8] = t9;
+let t9 = self.nest_ptr as usize;
+let t10 = self.cur_list;
+self.nest[t9] = t10;
 p = self.nest_ptr;
 while self.nest[p as usize].mode_field.abs() != VMODE {
 p = p - 1;
@@ -8614,7 +10823,11 @@ self.cur_val_level = INT_VAL;
 if m == 0 {
 self.cur_val = self.dead_cycles;
 } else {
+if m == 2 {
+self.cur_val = self.interaction;
+} else {
 self.cur_val = self.insert_penalties;
+}
 }
 self.cur_val_level = INT_VAL;
 }
@@ -8631,19 +10844,41 @@ self.cur_val = self.page_so_far[m as usize];
 self.cur_val_level = DIMEN_VAL;
 }
 84 => { // set_shape
+if m > PAR_SHAPE_LOC {
+self.scan_int();
+if (self.eqtb[(m - ACTIVE_BASE) as usize].rh() == 0) || (self.cur_val < 0) {
+self.cur_val = 0;
+} else {
+if self.cur_val > self.mem[(self.eqtb[(m - ACTIVE_BASE) as usize].rh() + 1) as usize].int() {
+self.cur_val = self.mem[(self.eqtb[(m - ACTIVE_BASE) as usize].rh() + 1) as usize].int();
+}
+self.cur_val = self.mem[((self.eqtb[(m - ACTIVE_BASE) as usize].rh() + self.cur_val) + 1) as usize].int();
+}
+} else {
 if self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].rh() == 0 {
 self.cur_val = 0;
 } else {
-self.cur_val = self.mem[(self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].rh() - self.size.mem_min) as usize].lh();
+self.cur_val = self.mem[self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].rh() as usize].lh();
+}
 }
 self.cur_val_level = INT_VAL;
 }
 83 => { // set_box_dimen
-self.scan_eight_bit_int();
-if self.eqtb[(BOX_BASE + self.cur_val - ACTIVE_BASE) as usize].rh() == 0 {
+self.scan_register_num();
+if self.cur_val < 256 {
+q = self.eqtb[(BOX_BASE + self.cur_val - ACTIVE_BASE) as usize].rh();
+} else {
+self.find_sa_element(4, self.cur_val, false);
+if self.cur_ptr == 0 {
+q = 0;
+} else {
+q = self.mem[(self.cur_ptr + 1) as usize].rh();
+}
+}
+if q == 0 {
 self.cur_val = 0;
 } else {
-self.cur_val = self.mem[(self.eqtb[(BOX_BASE + self.cur_val - ACTIVE_BASE) as usize].rh() + m - self.size.mem_min) as usize].int();
+self.cur_val = self.mem[(q + m) as usize].int();
 }
 self.cur_val_level = DIMEN_VAL;
 }
@@ -8653,13 +10888,16 @@ self.cur_val_level = INT_VAL;
 }
 77 => { // assign_font_dimen
 self.find_font_dimen(false);
-let t10 = self.fmem_ptr as usize;
-self.font_info[t10].set_int(0);
+let t11 = self.fmem_ptr as usize;
+self.font_info[t11].set_int(0);
 self.cur_val = self.font_info[self.cur_val as usize].int();
 self.cur_val_level = DIMEN_VAL;
 }
 78 => { // assign_font_int
 self.scan_font_ident();
+if m >= LTX_BASE {
+self.ltx_font_int(m);
+} else {
 if m == 0 {
 self.cur_val = self.hyphen_char[(self.cur_val - FONT_BASE) as usize];
 self.cur_val_level = INT_VAL;
@@ -8668,9 +10906,35 @@ self.cur_val = self.skew_char[(self.cur_val - FONT_BASE) as usize];
 self.cur_val_level = INT_VAL;
 }
 }
+}
 89 => { // register
-self.scan_eight_bit_int();
-match m {
+if (m < self.size.mem_bot) || (m > ((((((self.size.mem_bot + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) - 1)) {
+self.cur_val_level = self.mem[m as usize].b0() / 16;
+if self.cur_val_level < GLUE_VAL {
+self.cur_val = self.mem[(m + 2) as usize].int();
+} else {
+self.cur_val = self.mem[(m + 1) as usize].rh();
+}
+} else {
+self.scan_register_num();
+self.cur_val_level = m - self.size.mem_bot;
+if self.cur_val > 255 {
+self.find_sa_element(self.cur_val_level, self.cur_val, false);
+if self.cur_ptr == 0 {
+if self.cur_val_level < GLUE_VAL {
+self.cur_val = 0;
+} else {
+self.cur_val = self.size.mem_bot;
+}
+} else {
+if self.cur_val_level < GLUE_VAL {
+self.cur_val = self.mem[(self.cur_ptr + 2) as usize].int();
+} else {
+self.cur_val = self.mem[(self.cur_ptr + 1) as usize].rh();
+}
+}
+} else {
+match self.cur_val_level {
 0 => { // int_val
 self.cur_val = self.eqtb[(COUNT_BASE + self.cur_val - ACTIVE_BASE) as usize].int();
 }
@@ -8686,48 +10950,250 @@ self.cur_val = self.eqtb[(MU_SKIP_BASE + self.cur_val - ACTIVE_BASE) as usize].r
 _ => {
 }
 }
-self.cur_val_level = m;
+}
+}
 }
 70 => { // last_item
-if self.cur_chr > GLUE_VAL {
-if self.cur_chr == INPUT_LINE_NO_CODE {
-self.cur_val = self.line;
+if m >= LTX_BASE {
+self.ltx_last_item(m);
 } else {
+if m >= INPUT_LINE_NO_CODE {
+if m >= ETEX_GLUE {
+if m < ETEX_MU {
+match m {
+23 => { // mu_to_glue_code
+self.scan_mu_glue();
+}
+_ => {
+}
+}
+self.cur_val_level = GLUE_VAL;
+} else {
+if m < ETEX_EXPR {
+match m {
+24 => { // glue_to_mu_code
+self.scan_normal_glue();
+}
+_ => {
+}
+}
+self.cur_val_level = MU_VAL;
+} else {
+self.cur_val_level = (m - ETEX_EXPR) + INT_VAL;
+self.scan_expr();
+}
+}
+while self.cur_val_level > level {
+if self.cur_val_level == GLUE_VAL {
+m = self.cur_val;
+self.cur_val = self.mem[(m + WIDTH_OFFSET) as usize].int();
+self.delete_glue_ref(m);
+} else {
+if self.cur_val_level == MU_VAL {
+self.mu_error();
+}
+}
+self.cur_val_level = self.cur_val_level - 1;
+}
+if negative {
+if self.cur_val_level >= GLUE_VAL {
+m = self.cur_val;
+self.cur_val = self.new_spec(m);
+self.delete_glue_ref(m);
+let t12 = (self.cur_val + WIDTH_OFFSET) as usize;
+let t13 = -self.mem[(self.cur_val + WIDTH_OFFSET) as usize].int();
+self.mem[t12].set_int(t13);
+let t14 = (self.cur_val + 2) as usize;
+let t15 = -self.mem[(self.cur_val + 2) as usize].int();
+self.mem[t14].set_int(t15);
+let t16 = (self.cur_val + 3) as usize;
+let t17 = -self.mem[(self.cur_val + 3) as usize].int();
+self.mem[t16].set_int(t17);
+} else {
+self.cur_val = -self.cur_val;
+}
+}
+break 'exit_on1;
+} else {
+if m >= ETEX_DIM {
+match m {
+14 | 15 | 16 | 17 => { // font_char_wd_code, font_char_ht_code, font_char_dp_code, font_char_ic_code
+self.scan_font_ident();
+q = self.cur_val;
+self.scan_char_num();
+if (self.font_bc[(q - FONT_BASE) as usize] <= self.cur_val) && (self.font_ec[(q - FONT_BASE) as usize] >= self.cur_val) {
+i = self.font_info[((self.char_base[(q - FONT_BASE) as usize] + self.cur_val) + MIN_QUARTERWORD) as usize];
+match m {
+14 => { // font_char_wd_code
+self.cur_val = self.font_info[(self.width_base[(q - FONT_BASE) as usize] + i.b0()) as usize].int();
+}
+15 => { // font_char_ht_code
+self.cur_val = self.font_info[(self.height_base[(q - FONT_BASE) as usize] + ((i.b1() - MIN_QUARTERWORD) / 16)) as usize].int();
+}
+16 => { // font_char_dp_code
+self.cur_val = self.font_info[(self.depth_base[(q - FONT_BASE) as usize] + ((i.b1() - MIN_QUARTERWORD) % 16)) as usize].int();
+}
+17 => { // font_char_ic_code
+self.cur_val = self.font_info[(self.italic_base[(q - FONT_BASE) as usize] + ((i.b2() - MIN_QUARTERWORD) / 4)) as usize].int();
+}
+_ => {
+}
+}
+} else {
+self.cur_val = 0;
+}
+}
+18 | 19 | 20 => { // par_shape_length_code, par_shape_indent_code, par_shape_dimen_code
+q = self.cur_chr - PAR_SHAPE_LENGTH_CODE;
+self.scan_int();
+if (self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].rh() == 0) || (self.cur_val <= 0) {
+self.cur_val = 0;
+} else {
+if q == 2 {
+q = self.cur_val % 2;
+self.cur_val = (self.cur_val + q) / 2;
+}
+if self.cur_val > self.mem[self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].rh() as usize].lh() {
+self.cur_val = self.mem[self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].rh() as usize].lh();
+}
+self.cur_val = self.mem[((self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].rh() + (2 * self.cur_val)) - q) as usize].int();
+}
+self.cur_val_level = DIMEN_VAL;
+}
+21 | 22 => { // glue_stretch_code, glue_shrink_code
+self.scan_normal_glue();
+q = self.cur_val;
+if m == GLUE_STRETCH_CODE {
+self.cur_val = self.mem[(q + 2) as usize].int();
+} else {
+self.cur_val = self.mem[(q + 3) as usize].int();
+}
+self.delete_glue_ref(q);
+}
+_ => {
+}
+}
+self.cur_val_level = DIMEN_VAL;
+} else {
+match m {
+4 => { // input_line_no_code
+self.cur_val = self.line;
+}
+5 => { // badness_code
 self.cur_val = self.last_badness;
 }
+6 => { // etex_version_code
+self.cur_val = ETEX_VERSION;
+}
+7 => { // current_group_level_code
+self.cur_val = self.cur_level - LEVEL_ONE;
+}
+8 => { // current_group_type_code
+self.cur_val = self.cur_group;
+}
+9 => { // current_if_level_code
+q = self.cond_ptr;
+self.cur_val = 0;
+while q != 0 {
+self.cur_val = self.cur_val + 1;
+q = self.mem[q as usize].rh();
+}
+}
+10 => { // current_if_type_code
+if self.cond_ptr == 0 {
+self.cur_val = 0;
+} else {
+if self.cur_if < UNLESS_CODE {
+self.cur_val = self.cur_if + 1;
+} else {
+self.cur_val = -((self.cur_if - UNLESS_CODE) + 1);
+}
+}
+}
+11 => { // current_if_branch_code
+if (self.if_limit == OR_CODE) || (self.if_limit == ELSE_CODE) {
+self.cur_val = 1;
+} else {
+if self.if_limit == FI_CODE {
+self.cur_val = -1;
+} else {
+self.cur_val = 0;
+}
+}
+}
+12 | 13 => { // glue_stretch_order_code, glue_shrink_order_code
+self.scan_normal_glue();
+q = self.cur_val;
+if m == GLUE_STRETCH_ORDER_CODE {
+self.cur_val = self.mem[q as usize].b0();
+} else {
+self.cur_val = self.mem[q as usize].b1();
+}
+self.delete_glue_ref(q);
+}
+_ => {
+}
+}
 self.cur_val_level = INT_VAL;
+}
+}
 } else {
 if self.cur_chr == GLUE_VAL {
 self.cur_val = self.size.mem_bot;
 } else {
 self.cur_val = 0;
 }
+tx = self.cur_list.tail_field;
+if !(tx >= self.hi_mem_min) {
+if (self.mem[tx as usize].b0() == MATH_NODE) && (self.mem[tx as usize].b1() == END_M_CODE) {
+r = self.cur_list.head_field;
+loop {
+q = r;
+r = self.mem[q as usize].rh();
+if r == tx { break; } }
+tx = q;
+}
+}
+if self.cur_chr == LAST_NODE_TYPE_CODE {
+self.cur_val_level = INT_VAL;
+if (tx == self.cur_list.head_field) || (self.cur_list.mode_field == 0) {
+self.cur_val = -1;
+}
+} else {
 self.cur_val_level = self.cur_chr;
-if (!(self.cur_list.tail_field >= self.hi_mem_min)) && (self.cur_list.mode_field != 0) {
+}
+if (!(tx >= self.hi_mem_min)) && (self.cur_list.mode_field != 0) {
 match self.cur_chr {
 0 => { // int_val
-if self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].b0() == PENALTY_NODE {
-self.cur_val = self.mem[(self.cur_list.tail_field + 1 - self.size.mem_min) as usize].int();
+if self.mem[tx as usize].b0() == PENALTY_NODE {
+self.cur_val = self.mem[(tx + 1) as usize].int();
 }
 }
 1 => { // dimen_val
-if self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].b0() == KERN_NODE {
-self.cur_val = self.mem[(self.cur_list.tail_field + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+if self.mem[tx as usize].b0() == KERN_NODE {
+self.cur_val = self.mem[(tx + WIDTH_OFFSET) as usize].int();
 }
 }
 2 => { // glue_val
-if self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].b0() == GLUE_NODE {
-self.cur_val = self.mem[(self.cur_list.tail_field + 1 - self.size.mem_min) as usize].lh();
-if self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].b1() == MU_GLUE {
+if self.mem[tx as usize].b0() == GLUE_NODE {
+self.cur_val = self.mem[(tx + 1) as usize].lh();
+if self.mem[tx as usize].b1() == MU_GLUE {
 self.cur_val_level = MU_VAL;
 }
+}
+}
+3 => { // last_node_type_code
+if self.mem[tx as usize].b0() <= UNSET_NODE {
+self.cur_val = self.mem[tx as usize].b0() + 1;
+} else {
+self.cur_val = UNSET_NODE + 2;
 }
 }
 _ => {
 }
 }
 } else {
-if (self.cur_list.mode_field == VMODE) && (self.cur_list.tail_field == self.cur_list.head_field) {
+if (self.cur_list.mode_field == VMODE) && (tx == self.cur_list.head_field) {
 match self.cur_chr {
 0 => { // int_val
 self.cur_val = self.last_penalty;
@@ -8740,7 +11206,11 @@ if self.last_glue != 268435455 {
 self.cur_val = self.last_glue;
 }
 }
+3 => { // last_node_type_code
+self.cur_val = self.last_node_type;
+}
 _ => {
+}
 }
 }
 }
@@ -8750,13 +11220,13 @@ _ => {
 _ => {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(685);
+self.print_nl(263);
+self.print(694);
 self.print_cmd_chr(self.cur_cmd, self.cur_chr);
-self.print(686);
-self.print_esc(537);
+self.print(695);
+self.print_esc(541);
 self.help_ptr = 1;
-self.help_line[0] = 684;
+self.help_line[0] = 693;
 self.error();
 if level != TOK_VAL {
 self.cur_val = 0;
@@ -8769,7 +11239,7 @@ self.cur_val_level = INT_VAL;
 }
 while self.cur_val_level > level {
 if self.cur_val_level == GLUE_VAL {
-self.cur_val = self.mem[(self.cur_val + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+self.cur_val = self.mem[(self.cur_val + WIDTH_OFFSET) as usize].int();
 } else {
 if self.cur_val_level == MU_VAL {
 self.mu_error();
@@ -8780,23 +11250,24 @@ self.cur_val_level = self.cur_val_level - 1;
 if negative {
 if self.cur_val_level >= GLUE_VAL {
 self.cur_val = self.new_spec(self.cur_val);
-let t12 = (self.cur_val + WIDTH_OFFSET - self.size.mem_min) as usize;
-let t13 = -self.mem[(self.cur_val + WIDTH_OFFSET - self.size.mem_min) as usize].int();
-self.mem[t12].set_int(t13);
-let t14 = (self.cur_val + 2 - self.size.mem_min) as usize;
-let t15 = -self.mem[(self.cur_val + 2 - self.size.mem_min) as usize].int();
-self.mem[t14].set_int(t15);
-let t16 = (self.cur_val + 3 - self.size.mem_min) as usize;
-let t17 = -self.mem[(self.cur_val + 3 - self.size.mem_min) as usize].int();
-self.mem[t16].set_int(t17);
+let t19 = (self.cur_val + WIDTH_OFFSET) as usize;
+let t20 = -self.mem[(self.cur_val + WIDTH_OFFSET) as usize].int();
+self.mem[t19].set_int(t20);
+let t21 = (self.cur_val + 2) as usize;
+let t22 = -self.mem[(self.cur_val + 2) as usize].int();
+self.mem[t21].set_int(t22);
+let t23 = (self.cur_val + 3) as usize;
+let t24 = -self.mem[(self.cur_val + 3) as usize].int();
+self.mem[t23].set_int(t24);
 } else {
 self.cur_val = -self.cur_val;
 }
 } else {
 if (self.cur_val_level >= GLUE_VAL) && (self.cur_val_level <= MU_VAL) {
-let t18 = (self.cur_val - self.size.mem_min) as usize;
-let t19 = self.mem[(self.cur_val - self.size.mem_min) as usize].rh() + 1;
-self.mem[t18].set_rh(t19);
+let t25 = self.cur_val as usize;
+let t26 = self.mem[self.cur_val as usize].rh() + 1;
+self.mem[t25].set_rh(t26);
+}
 }
 }
 }
@@ -8832,7 +11303,7 @@ if (self.cur_cmd >= MIN_INTERNAL) && (self.cur_cmd <= MAX_INTERNAL) {
 if mu {
 self.scan_something_internal(MU_VAL, false);
 if self.cur_val_level >= GLUE_VAL {
-v = self.mem[(self.cur_val + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+v = self.mem[(self.cur_val + WIDTH_OFFSET) as usize].int();
 self.delete_glue_ref(self.cur_val);
 self.cur_val = v;
 }
@@ -8874,8 +11345,8 @@ break 'done1_on2;
 }
 if k < 17 {
 q = self.get_avail();
-self.mem[(q - self.size.mem_min) as usize].set_rh(p);
-let t4 = (q - self.size.mem_min) as usize;
+self.mem[q as usize].set_rh(p);
+let t4 = q as usize;
 let t5 = self.cur_tok - ZERO_TOKEN;
 self.mem[t4].set_lh(t5);
 p = q;
@@ -8885,11 +11356,11 @@ k = k + 1;
 }
 for t6 in (1..=k).rev() { kk = t6;
 let t7 = (kk - 1) as usize;
-let t8 = self.mem[(p - self.size.mem_min) as usize].lh();
+let t8 = self.mem[p as usize].lh();
 self.dig[t7] = t8;
 q = p;
-p = self.mem[(p - self.size.mem_min) as usize].rh();
-let t9 = (q - self.size.mem_min) as usize;
+p = self.mem[p as usize].rh();
+let t9 = q as usize;
 let t10 = self.avail;
 self.mem[t9].set_rh(t10);
 self.avail = q;
@@ -8909,17 +11380,17 @@ self.cur_val = -self.cur_val;
 'done_on1: {
 'attach_fraction_on1: {
 if inf {
-if self.scan_keyword(311) {
+if self.scan_keyword(312) {
 self.cur_order = FIL;
 while self.scan_keyword(108) {
 if self.cur_order == FILLL {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(705);
-self.print(706);
+self.print_nl(263);
+self.print(714);
+self.print(715);
 self.help_ptr = 1;
-self.help_line[0] = 707;
+self.help_line[0] = 716;
 self.error();
 } else {
 self.cur_order = self.cur_order + 1;
@@ -8940,7 +11411,7 @@ self.back_input();
 if mu {
 self.scan_something_internal(MU_VAL, false);
 if self.cur_val_level >= GLUE_VAL {
-v = self.mem[(self.cur_val + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+v = self.mem[(self.cur_val + WIDTH_OFFSET) as usize].int();
 self.delete_glue_ref(self.cur_val);
 self.cur_val = v;
 }
@@ -8956,10 +11427,10 @@ break 'found_on1;
 if mu {
 break 'not_found_on1;
 }
-if self.scan_keyword(708) {
+if self.scan_keyword(717) {
 v = self.font_info[(QUAD_CODE + self.param_base[(self.eqtb[(CUR_FONT_LOC - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
 } else {
-if self.scan_keyword(709) {
+if self.scan_keyword(718) {
 v = self.font_info[(X_HEIGHT_CODE + self.param_base[(self.eqtb[(CUR_FONT_LOC - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
 } else {
 break 'not_found_on1;
@@ -8974,24 +11445,24 @@ self.cur_val = { let t12 = save_cur_val; let t13 = v; let t14 = self.xn_over_d(v
 break 'attach_sign_on1;
 }
 if mu {
-if self.scan_keyword(337) {
+if self.scan_keyword(338) {
 break 'attach_fraction_on1;
 } else {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(705);
-self.print(710);
+self.print_nl(263);
+self.print(714);
+self.print(719);
 self.help_ptr = 4;
-self.help_line[3] = 711;
-self.help_line[2] = 712;
-self.help_line[1] = 713;
-self.help_line[0] = 714;
+self.help_line[3] = 720;
+self.help_line[2] = 721;
+self.help_line[1] = 722;
+self.help_line[0] = 723;
 self.error();
 break 'attach_fraction_on1;
 }
 }
-if self.scan_keyword(704) {
+if self.scan_keyword(713) {
 self.prepare_mag();
 if self.eqtb[(INT_BASE + MAG_CODE - ACTIVE_BASE) as usize].int() != 1000 {
 self.cur_val = self.xn_over_d(self.cur_val, 1000, self.eqtb[(INT_BASE + MAG_CODE - ACTIVE_BASE) as usize].int());
@@ -9000,53 +11471,53 @@ self.cur_val = self.cur_val + (f / 65536);
 f = f % 65536;
 }
 }
-if self.scan_keyword(397) {
+if self.scan_keyword(402) {
 break 'attach_fraction_on1;
 }
 'done2_on1: {
-if self.scan_keyword(715) {
+if self.scan_keyword(724) {
 num = 7227;
 denom = 100;
 } else {
-if self.scan_keyword(716) {
+if self.scan_keyword(725) {
 num = 12;
 denom = 1;
 } else {
-if self.scan_keyword(717) {
+if self.scan_keyword(726) {
 num = 7227;
 denom = 254;
 } else {
-if self.scan_keyword(718) {
+if self.scan_keyword(727) {
 num = 7227;
 denom = 2540;
 } else {
-if self.scan_keyword(719) {
+if self.scan_keyword(728) {
 num = 7227;
 denom = 7200;
 } else {
-if self.scan_keyword(720) {
+if self.scan_keyword(729) {
 num = 1238;
 denom = 1157;
 } else {
-if self.scan_keyword(721) {
+if self.scan_keyword(730) {
 num = 14856;
 denom = 1157;
 } else {
-if self.scan_keyword(722) {
+if self.scan_keyword(731) {
 break 'done_on1;
 } else {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(705);
-self.print(723);
+self.print_nl(263);
+self.print(714);
+self.print(732);
 self.help_ptr = 6;
-self.help_line[5] = 724;
-self.help_line[4] = 725;
-self.help_line[3] = 726;
-self.help_line[2] = 712;
-self.help_line[1] = 713;
-self.help_line[0] = 714;
+self.help_line[5] = 733;
+self.help_line[4] = 734;
+self.help_line[3] = 735;
+self.help_line[2] = 721;
+self.help_line[1] = 722;
+self.help_line[0] = 723;
 self.error();
 break 'done2_on1;
 }
@@ -9077,11 +11548,11 @@ self.back_input();
 if self.arith_error || (self.cur_val.abs() >= 1073741824) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(727);
+self.print_nl(263);
+self.print(736);
 self.help_ptr = 2;
-self.help_line[1] = 728;
-self.help_line[0] = 729;
+self.help_line[1] = 737;
+self.help_line[0] = 738;
 self.error();
 self.cur_val = 1073741823;
 self.arith_error = false;
@@ -9130,24 +11601,24 @@ self.cur_val = -self.cur_val;
 }
 }
 q = self.new_spec(self.size.mem_bot);
-let t2 = (q + WIDTH_OFFSET - self.size.mem_min) as usize;
+let t2 = (q + WIDTH_OFFSET) as usize;
 let t3 = self.cur_val;
 self.mem[t2].set_int(t3);
-if self.scan_keyword(730) {
+if self.scan_keyword(739) {
 self.scan_dimen(mu, true, false);
-let t4 = (q + 2 - self.size.mem_min) as usize;
+let t4 = (q + 2) as usize;
 let t5 = self.cur_val;
 self.mem[t4].set_int(t5);
-let t6 = (q - self.size.mem_min) as usize;
+let t6 = q as usize;
 let t7 = self.cur_order;
 self.mem[t6].set_b0(t7);
 }
-if self.scan_keyword(731) {
+if self.scan_keyword(740) {
 self.scan_dimen(mu, true, false);
-let t8 = (q + 3 - self.size.mem_min) as usize;
+let t8 = (q + 3) as usize;
 let t9 = self.cur_val;
 self.mem[t8].set_int(t9);
-let t10 = (q - self.size.mem_min) as usize;
+let t10 = q as usize;
 let t11 = self.cur_order;
 self.mem[t10].set_b1(t11);
 }
@@ -9155,34 +11626,194 @@ self.cur_val = q;
 }
 }
 
+pub fn add_or_sub(&mut self, mut x: i32, mut y: i32, mut max_answer: i32, mut negative: bool) -> i32 {
+let mut result: i32 = Default::default();
+let mut a: i32 = Default::default();
+if negative {
+y = -y;
+}
+if x >= 0 {
+if y <= (max_answer - x) {
+a = x + y;
+} else {
+self.arith_error = true;
+a = 0;
+}
+} else {
+if y >= ((-max_answer) - x) {
+a = x + y;
+} else {
+self.arith_error = true;
+a = 0;
+}
+}
+result = a;
+result }
+
+pub fn quotient(&mut self, mut n: i32, mut d: i32) -> i32 {
+let mut result: i32 = Default::default();
+let mut negative: bool = Default::default();
+let mut a: i32 = Default::default();
+if d == 0 {
+self.arith_error = true;
+a = 0;
+} else {
+if d > 0 {
+negative = false;
+} else {
+d = -d;
+negative = true;
+}
+if n < 0 {
+n = -n;
+negative = !negative;
+}
+a = n / d;
+n = n - (a * d);
+d = n - d;
+if (d + n) >= 0 {
+a = a + 1;
+}
+if negative {
+a = -a;
+}
+}
+result = a;
+result }
+
+pub fn fract(&mut self, mut x: i32, mut n: i32, mut d: i32, mut max_answer: i32) -> i32 {
+let mut result: i32 = Default::default();
+let mut negative: bool = Default::default();
+let mut a: i32 = Default::default();
+let mut f: i32 = Default::default();
+let mut h: i32 = Default::default();
+let mut r: i32 = Default::default();
+let mut t: i32 = Default::default();
+'done_on1: {
+'too_big_on1: {
+if d == 0 {
+break 'too_big_on1;
+}
+a = 0;
+if d > 0 {
+negative = false;
+} else {
+d = -d;
+negative = true;
+}
+if x < 0 {
+x = -x;
+negative = !negative;
+} else {
+if x == 0 {
+break 'done_on1;
+}
+}
+if n < 0 {
+n = -n;
+negative = !negative;
+}
+t = n / d;
+if t > (max_answer / x) {
+break 'too_big_on1;
+}
+a = t * x;
+n = n - (t * d);
+'found_on1: {
+if n == 0 {
+break 'found_on1;
+}
+t = x / d;
+if t > ((max_answer - a) / n) {
+break 'too_big_on1;
+}
+a = a + (t * n);
+x = x - (t * d);
+if x == 0 {
+break 'found_on1;
+}
+if x < n {
+t = x;
+x = n;
+n = t;
+}
+f = 0;
+r = (d / 2) - d;
+h = -r;
+'found1_on1: {
+loop {
+if (n & 1 != 0) {
+r = r + x;
+if r >= 0 {
+r = r - d;
+f = f + 1;
+}
+}
+n = n / 2;
+if n == 0 {
+break 'found1_on1;
+}
+if x < h {
+x = x + x;
+} else {
+t = x - d;
+x = t + x;
+f = f + n;
+if x < n {
+if x == 0 {
+break 'found1_on1;
+}
+t = x;
+x = n;
+n = t;
+}
+}
+}
+}
+if f > (max_answer - a) {
+break 'too_big_on1;
+}
+a = a + f;
+}
+if negative {
+a = -a;
+}
+break 'done_on1;
+}
+self.arith_error = true;
+a = 0;
+}
+result = a;
+result }
+
 pub fn scan_rule_spec(&mut self) -> i32 {
 let mut result: i32 = Default::default();
 let mut q: i32 = Default::default();
 q = self.new_rule();
 if self.cur_cmd == VRULE {
-self.mem[(q + WIDTH_OFFSET - self.size.mem_min) as usize].set_int(DEFAULT_RULE);
+self.mem[(q + WIDTH_OFFSET) as usize].set_int(DEFAULT_RULE);
 } else {
-self.mem[(q + HEIGHT_OFFSET - self.size.mem_min) as usize].set_int(DEFAULT_RULE);
-self.mem[(q + DEPTH_OFFSET - self.size.mem_min) as usize].set_int(0);
+self.mem[(q + HEIGHT_OFFSET) as usize].set_int(DEFAULT_RULE);
+self.mem[(q + DEPTH_OFFSET) as usize].set_int(0);
 }
 'reswitch_again1: loop {
-if self.scan_keyword(732) {
+if self.scan_keyword(741) {
 self.scan_dimen(false, false, false);
-let t5 = (q + WIDTH_OFFSET - self.size.mem_min) as usize;
+let t5 = (q + WIDTH_OFFSET) as usize;
 let t6 = self.cur_val;
 self.mem[t5].set_int(t6);
 continue 'reswitch_again1;
 }
-if self.scan_keyword(733) {
+if self.scan_keyword(742) {
 self.scan_dimen(false, false, false);
-let t7 = (q + HEIGHT_OFFSET - self.size.mem_min) as usize;
+let t7 = (q + HEIGHT_OFFSET) as usize;
 let t8 = self.cur_val;
 self.mem[t7].set_int(t8);
 continue 'reswitch_again1;
 }
-if self.scan_keyword(734) {
+if self.scan_keyword(743) {
 self.scan_dimen(false, false, false);
-let t9 = (q + DEPTH_OFFSET - self.size.mem_min) as usize;
+let t9 = (q + DEPTH_OFFSET) as usize;
 let t10 = self.cur_val;
 self.mem[t9].set_int(t10);
 continue 'reswitch_again1;
@@ -9198,10 +11829,10 @@ let mut q: i32 = Default::default();
 let mut t: i32 = Default::default();
 let mut k: i32 = Default::default();
 if (self.pool_ptr + 1) > self.size.pool_size {
-self.overflow(257, self.size.pool_size - self.init_pool_ptr);
+self.overflow(258, self.size.pool_size - self.init_pool_ptr);
 }
 p = self.size.mem_top - 3;
-self.mem[(p - self.size.mem_min) as usize].set_rh(0);
+self.mem[p as usize].set_rh(0);
 k = b;
 while k < self.pool_ptr {
 t = self.str_pool[k as usize];
@@ -9214,12 +11845,12 @@ q = self.avail;
 if q == 0 {
 q = self.get_avail();
 } else {
-self.avail = self.mem[(q - self.size.mem_min) as usize].rh();
-self.mem[(q - self.size.mem_min) as usize].set_rh(0);
+self.avail = self.mem[q as usize].rh();
+self.mem[q as usize].set_rh(0);
 self.dyn_used = self.dyn_used + 1;
 }
-self.mem[(p - self.size.mem_min) as usize].set_rh(q);
-self.mem[(q - self.size.mem_min) as usize].set_lh(t);
+self.mem[p as usize].set_rh(q);
+self.mem[q as usize].set_lh(t);
 p = q;
 k = k + 1;
 }
@@ -9234,36 +11865,58 @@ let mut p: i32 = Default::default();
 let mut q: i32 = Default::default();
 let mut r: i32 = Default::default();
 let mut b: i32 = Default::default();
+let mut c: i32 = Default::default();
+'exit_on1: {
+if (self.cur_chr & 1 != 0) {
+c = self.cur_chr;
+self.scan_general_text();
+if c == 1 {
+result = self.cur_val;
+} else {
+old_setting = self.selector;
+self.selector = NEW_STRING;
+b = self.pool_ptr;
+p = self.get_avail();
+let t2 = p as usize;
+let t3 = self.mem[(self.size.mem_top - 3) as usize].rh();
+self.mem[t2].set_rh(t3);
+self.token_show(p);
+self.flush_list(p);
+self.selector = old_setting;
+result = self.str_toks(b);
+}
+break 'exit_on1;
+}
 self.get_x_token();
 self.scan_something_internal(TOK_VAL, false);
 if self.cur_val_level >= IDENT_VAL {
 p = self.size.mem_top - 3;
-self.mem[(p - self.size.mem_min) as usize].set_rh(0);
+self.mem[p as usize].set_rh(0);
 if self.cur_val_level == IDENT_VAL {
 q = self.get_avail();
-self.mem[(p - self.size.mem_min) as usize].set_rh(q);
-let t3 = (q - self.size.mem_min) as usize;
-let t4 = 4095 + self.cur_val;
-self.mem[t3].set_lh(t4);
+self.mem[p as usize].set_rh(q);
+let t6 = q as usize;
+let t7 = 4095 + self.cur_val;
+self.mem[t6].set_lh(t7);
 p = q;
 } else {
 if self.cur_val != 0 {
-r = self.mem[(self.cur_val - self.size.mem_min) as usize].rh();
+r = self.mem[self.cur_val as usize].rh();
 while r != 0 {
 q = self.avail;
 if q == 0 {
 q = self.get_avail();
 } else {
-self.avail = self.mem[(q - self.size.mem_min) as usize].rh();
-self.mem[(q - self.size.mem_min) as usize].set_rh(0);
+self.avail = self.mem[q as usize].rh();
+self.mem[q as usize].set_rh(0);
 self.dyn_used = self.dyn_used + 1;
 }
-self.mem[(p - self.size.mem_min) as usize].set_rh(q);
-let t7 = (q - self.size.mem_min) as usize;
-let t8 = self.mem[(r - self.size.mem_min) as usize].lh();
-self.mem[t7].set_lh(t8);
+self.mem[p as usize].set_rh(q);
+let t10 = q as usize;
+let t11 = self.mem[r as usize].lh();
+self.mem[t10].set_lh(t11);
 p = q;
-r = self.mem[(r - self.size.mem_min) as usize].rh();
+r = self.mem[r as usize].rh();
 }
 }
 }
@@ -9278,14 +11931,14 @@ self.print_int(self.cur_val);
 }
 1 => { // dimen_val
 self.print_scaled(self.cur_val);
-self.print(397);
+self.print(402);
 }
 2 => { // glue_val
-self.print_spec(self.cur_val, 397);
+self.print_spec(self.cur_val, 402);
 self.delete_glue_ref(self.cur_val);
 }
 3 => { // mu_val
-self.print_spec(self.cur_val, 337);
+self.print_spec(self.cur_val, 338);
 self.delete_glue_ref(self.cur_val);
 }
 _ => {
@@ -9293,6 +11946,7 @@ _ => {
 }
 self.selector = old_setting;
 result = self.str_toks(b);
+}
 }
 result }
 
@@ -9311,7 +11965,7 @@ self.scanner_status = ABSORBING;
 }
 self.warning_index = self.cur_cs;
 self.def_ref = self.get_avail();
-let t2 = (self.def_ref - self.size.mem_min) as usize;
+let t2 = self.def_ref as usize;
 self.mem[t2].set_lh(0);
 p = self.def_ref;
 hash_brace = 0;
@@ -9332,25 +11986,25 @@ self.get_token();
 if self.cur_tok < LEFT_BRACE_LIMIT {
 hash_brace = self.cur_tok;
 q = self.get_avail();
-self.mem[(p - self.size.mem_min) as usize].set_rh(q);
-let t6 = (q - self.size.mem_min) as usize;
+self.mem[p as usize].set_rh(q);
+let t6 = q as usize;
 let t7 = self.cur_tok;
 self.mem[t6].set_lh(t7);
 p = q;
 q = self.get_avail();
-self.mem[(p - self.size.mem_min) as usize].set_rh(q);
-self.mem[(q - self.size.mem_min) as usize].set_lh(END_MATCH_TOKEN);
+self.mem[p as usize].set_rh(q);
+self.mem[q as usize].set_lh(END_MATCH_TOKEN);
 p = q;
 break 'done_on3;
 }
 if t == (ZERO_TOKEN + 9) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(744);
+self.print_nl(263);
+self.print(754);
 self.help_ptr = 2;
-self.help_line[1] = 745;
-self.help_line[0] = 746;
+self.help_line[1] = 755;
+self.help_line[0] = 756;
 self.error();
 continue 'continue_again4;
 } else {
@@ -9358,11 +12012,11 @@ t = t + 1;
 if self.cur_tok != t {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(747);
+self.print_nl(263);
+self.print(757);
 self.help_ptr = 2;
-self.help_line[1] = 748;
-self.help_line[0] = 749;
+self.help_line[1] = 758;
+self.help_line[0] = 759;
 self.back_error();
 }
 self.cur_tok = s;
@@ -9370,26 +12024,26 @@ self.cur_tok = s;
 }
 break; }
 q = self.get_avail();
-self.mem[(p - self.size.mem_min) as usize].set_rh(q);
-let t15 = (q - self.size.mem_min) as usize;
+self.mem[p as usize].set_rh(q);
+let t15 = q as usize;
 let t16 = self.cur_tok;
 self.mem[t15].set_lh(t16);
 p = q;
 }
 }
 q = self.get_avail();
-self.mem[(p - self.size.mem_min) as usize].set_rh(q);
-self.mem[(q - self.size.mem_min) as usize].set_lh(END_MATCH_TOKEN);
+self.mem[p as usize].set_rh(q);
+self.mem[q as usize].set_lh(END_MATCH_TOKEN);
 p = q;
 if self.cur_cmd == RIGHT_BRACE {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(657);
+self.print_nl(263);
+self.print(666);
 self.align_state = self.align_state + 1;
 self.help_ptr = 2;
-self.help_line[1] = 742;
-self.help_line[0] = 743;
+self.help_line[1] = 752;
+self.help_line[0] = 753;
 self.error();
 break 'found_on1;
 }
@@ -9403,6 +12057,12 @@ if xpand {
 'done2_on21: {
 loop {
 self.get_next();
+if self.cur_cmd >= CALL {
+if self.mem[self.mem[self.cur_chr as usize].rh() as usize].lh() == PROTECTED_TOKEN {
+self.cur_cmd = RELAX;
+self.cur_chr = NO_EXPAND_FLAG;
+}
+}
 if self.cur_cmd <= MAX_COMMAND {
 break 'done2_on21;
 }
@@ -9410,9 +12070,9 @@ if self.cur_cmd != THE {
 self.expand();
 } else {
 q = self.the_toks();
-if self.mem[(self.size.mem_top - 3 - self.size.mem_min) as usize].rh() != 0 {
-let t22 = (p - self.size.mem_min) as usize;
-let t23 = self.mem[(self.size.mem_top - 3 - self.size.mem_min) as usize].rh();
+if self.mem[(self.size.mem_top - 3) as usize].rh() != 0 {
+let t22 = p as usize;
+let t23 = self.mem[(self.size.mem_top - 3) as usize].rh();
 self.mem[t22].set_rh(t23);
 p = q;
 }
@@ -9445,13 +12105,13 @@ if self.cur_cmd != MAC_PARAM {
 if (self.cur_tok <= ZERO_TOKEN) || (self.cur_tok > t) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(750);
+self.print_nl(263);
+self.print(760);
 self.sprint_cs(self.warning_index);
 self.help_ptr = 3;
-self.help_line[2] = 751;
-self.help_line[1] = 752;
-self.help_line[0] = 753;
+self.help_line[2] = 761;
+self.help_line[1] = 762;
+self.help_line[0] = 763;
 self.back_error();
 self.cur_tok = s;
 } else {
@@ -9462,8 +12122,8 @@ self.cur_tok = (OUT_PARAM_TOKEN - 48) + self.cur_chr;
 }
 }
 q = self.get_avail();
-self.mem[(p - self.size.mem_min) as usize].set_rh(q);
-let t28 = (q - self.size.mem_min) as usize;
+self.mem[p as usize].set_rh(q);
+let t28 = q as usize;
 let t29 = self.cur_tok;
 self.mem[t28].set_lh(t29);
 p = q;
@@ -9472,14 +12132,14 @@ p = q;
 self.scanner_status = NORMAL;
 if hash_brace != 0 {
 q = self.get_avail();
-self.mem[(p - self.size.mem_min) as usize].set_rh(q);
-self.mem[(q - self.size.mem_min) as usize].set_lh(hash_brace);
+self.mem[p as usize].set_rh(q);
+self.mem[q as usize].set_lh(hash_brace);
 p = q;
 }
 result = p;
 result }
 
-pub fn read_toks(&mut self, mut n: i32, mut r: i32) {
+pub fn read_toks(&mut self, mut n: i32, mut r: i32, mut j: i32) {
 let mut p: i32 = Default::default();
 let mut q: i32 = Default::default();
 let mut s: i32 = Default::default();
@@ -9487,12 +12147,12 @@ let mut m: i32 = Default::default();
 self.scanner_status = DEFINING;
 self.warning_index = r;
 self.def_ref = self.get_avail();
-let t1 = (self.def_ref - self.size.mem_min) as usize;
+let t1 = self.def_ref as usize;
 self.mem[t1].set_lh(0);
 p = self.def_ref;
 q = self.get_avail();
-self.mem[(p - self.size.mem_min) as usize].set_rh(q);
-self.mem[(q - self.size.mem_min) as usize].set_lh(END_MATCH_TOKEN);
+self.mem[p as usize].set_rh(q);
+self.mem[q as usize].set_lh(END_MATCH_TOKEN);
 p = q;
 if (n < 0) || (n > 15) {
 m = 16;
@@ -9507,7 +12167,7 @@ self.cur_input.name_field = m + 1;
 if self.read_open[m as usize] == CLOSED {
 if self.interaction > NONSTOP_MODE {
 if n < 0 {
-self.print(338);
+self.print(339);
 self.term_input();
 } else {
 self.print_ln();
@@ -9517,7 +12177,7 @@ self.term_input();
 n = -1;
 }
 } else {
-self.fatal_error(754);
+self.fatal_error(764);
 }
 } else {
 if self.read_open[m as usize] == JUST_OPEN {
@@ -9535,11 +12195,11 @@ if self.align_state != 1000000 {
 self.runaway();
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(755);
-self.print_esc(534);
+self.print_nl(263);
+self.print(765);
+self.print_esc(538);
 self.help_ptr = 1;
-self.help_line[0] = 756;
+self.help_line[0] = 766;
 self.align_state = 1000000;
 self.cur_input.limit_field = 0;
 self.error();
@@ -9559,6 +12219,24 @@ self.first = self.cur_input.limit_field + 1;
 self.cur_input.loc_field = self.cur_input.start_field;
 self.cur_input.state_field = NEW_LINE;
 'done_on4: {
+if j == 1 {
+while self.cur_input.loc_field <= self.cur_input.limit_field {
+self.cur_chr = self.buffer[self.cur_input.loc_field as usize];
+self.cur_input.loc_field = self.cur_input.loc_field + 1;
+if self.cur_chr == 32 {
+self.cur_tok = SPACE_TOKEN;
+} else {
+self.cur_tok = self.cur_chr + OTHER_TOKEN;
+}
+q = self.get_avail();
+self.mem[p as usize].set_rh(q);
+let t12 = q as usize;
+let t13 = self.cur_tok;
+self.mem[t12].set_lh(t13);
+p = q;
+}
+break 'done_on4;
+}
 loop {
 self.get_token();
 if self.cur_tok == 0 {
@@ -9572,10 +12250,10 @@ self.align_state = 1000000;
 break 'done_on4;
 }
 q = self.get_avail();
-self.mem[(p - self.size.mem_min) as usize].set_rh(q);
-let t12 = (q - self.size.mem_min) as usize;
-let t13 = self.cur_tok;
-self.mem[t12].set_lh(t13);
+self.mem[p as usize].set_rh(q);
+let t15 = q as usize;
+let t16 = self.cur_tok;
+self.mem[t15].set_lh(t16);
 p = q;
 }
 }
@@ -9595,13 +12273,13 @@ self.if_limit = l;
 q = self.cond_ptr;
 loop {
 if q == 0 {
-self.confusion(757);
+self.confusion(767);
 }
-if self.mem[(q - self.size.mem_min) as usize].rh() == p {
-self.mem[(q - self.size.mem_min) as usize].set_b0(l);
+if self.mem[q as usize].rh() == p {
+self.mem[q as usize].set_b0(l);
 break 'exit_on1;
 }
-q = self.mem[(q - self.size.mem_min) as usize].rh();
+q = self.mem[q as usize].rh();
 }
 }
 }
@@ -9618,7 +12296,7 @@ if c == 32 {
 result = false;
 } else {
 if (self.pool_ptr + 1) > self.size.pool_size {
-self.overflow(257, self.size.pool_size - self.init_pool_ptr);
+self.overflow(258, self.size.pool_size - self.init_pool_ptr);
 }
 let t1 = self.pool_ptr as usize;
 self.str_pool[t1] = c;
@@ -9637,10 +12315,10 @@ result }
 
 pub fn end_name(&mut self) {
 if (self.str_ptr + 3) > self.size.max_strings {
-self.overflow(258, self.size.max_strings - self.init_str_ptr);
+self.overflow(259, self.size.max_strings - self.init_str_ptr);
 }
 if self.area_delimiter == 0 {
-self.cur_area = 338;
+self.cur_area = 339;
 } else {
 self.cur_area = self.str_ptr;
 let t1 = (self.str_ptr + 1) as usize;
@@ -9649,7 +12327,7 @@ self.str_start[t1] = t2;
 self.str_ptr = self.str_ptr + 1;
 }
 if self.ext_delimiter == 0 {
-self.cur_ext = 338;
+self.cur_ext = 339;
 self.cur_name = self.make_string();
 } else {
 self.cur_name = self.str_ptr;
@@ -9766,7 +12444,11 @@ result }
 
 pub fn a_make_name_string(&mut self, mut f: Stream) -> i32 {
 let mut result: i32 = Default::default();
+if self.ltx_on {
+result = self.ltx_found_name();
+} else {
 result = self.make_name_string();
+}
 result }
 
 pub fn b_make_name_string(&mut self, mut f: Stream) -> i32 {
@@ -9780,6 +12462,11 @@ result = self.make_name_string();
 result }
 
 pub fn scan_file_name(&mut self) {
+'exit_on1: {
+if self.ltx_on {
+self.ltx_scan_file_name();
+break 'exit_on1;
+}
 self.name_in_progress = true;
 self.begin_name();
 loop {
@@ -9800,9 +12487,10 @@ self.get_x_token();
 self.end_name();
 self.name_in_progress = false;
 }
+}
 
 pub fn pack_job_name(&mut self, mut s: i32) {
-self.cur_area = 338;
+self.cur_area = 339;
 self.cur_ext = s;
 self.cur_name = self.job_name;
 self.pack_file_name(self.cur_name, self.cur_area, self.cur_ext);
@@ -9812,28 +12500,28 @@ pub fn prompt_file_name(&mut self, mut s: i32, mut e: i32) {
 let mut k: i32 = Default::default();
 if self.interaction == SCROLL_MODE {
 }
-if s == 787 {
+if s == 798 {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(788);
+self.print_nl(263);
+self.print(799);
 } else {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(789);
+self.print_nl(263);
+self.print(800);
 }
 self.print_file_name(self.cur_name, self.cur_area, self.cur_ext);
-self.print(790);
-if e == 791 {
+self.print(801);
+if e == 802 {
 self.show_context();
 }
-self.print_nl(792);
+self.print_nl(803);
 self.print(s);
 if self.interaction < SCROLL_MODE {
-self.fatal_error(793);
+self.fatal_error(804);
 }
-self.print(568);
+self.print(575);
 self.term_input();
 self.begin_name();
 k = self.first;
@@ -9852,7 +12540,7 @@ k = k + 1;
 }
 }
 self.end_name();
-if self.cur_ext == 338 {
+if self.cur_ext == 339 {
 self.cur_ext = e;
 }
 self.pack_file_name(self.cur_name, self.cur_area, self.cur_ext);
@@ -9889,10 +12577,10 @@ let mut alpha: i32 = Default::default();
 let mut beta: i32 = Default::default();
 g = FONT_BASE;
 file_opened = false;
-if aire == 338 {
-self.pack_file_name(nom, 785, 811);
+if aire == 339 {
+self.pack_file_name(nom, 796, 822);
 } else {
-self.pack_file_name(nom, aire, 811);
+self.pack_file_name(nom, aire, 822);
 }
 'done_on1: {
 'bad_tfm_on1: {
@@ -10003,27 +12691,27 @@ lf = (lf + 7) - np;
 if (self.font_ptr == self.size.font_max) || ((self.fmem_ptr + lf) > self.size.font_mem_size) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(802);
+self.print_nl(263);
+self.print(813);
 self.sprint_cs(u);
 self.print_char(61);
-self.print_file_name(nom, aire, 338);
+self.print_file_name(nom, aire, 339);
 if s >= 0 {
-self.print(741);
+self.print(751);
 self.print_scaled(s);
-self.print(397);
+self.print(402);
 } else {
 if s != (-1000) {
-self.print(803);
+self.print(814);
 self.print_int(-s);
 }
 }
-self.print(812);
+self.print(823);
 self.help_ptr = 4;
-self.help_line[3] = 813;
-self.help_line[2] = 814;
-self.help_line[1] = 815;
-self.help_line[0] = 816;
+self.help_line[3] = 824;
+self.help_line[2] = 825;
+self.help_line[1] = 826;
+self.help_line[0] = 827;
 self.error();
 break 'done_on1;
 }
@@ -10439,32 +13127,32 @@ break 'done_on1;
 }
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(802);
+self.print_nl(263);
+self.print(813);
 self.sprint_cs(u);
 self.print_char(61);
-self.print_file_name(nom, aire, 338);
+self.print_file_name(nom, aire, 339);
 if s >= 0 {
-self.print(741);
+self.print(751);
 self.print_scaled(s);
-self.print(397);
+self.print(402);
 } else {
 if s != (-1000) {
-self.print(803);
+self.print(814);
 self.print_int(-s);
 }
 }
 if file_opened {
-self.print(804);
+self.print(815);
 } else {
-self.print(805);
+self.print(816);
 }
 self.help_ptr = 5;
-self.help_line[4] = 806;
-self.help_line[3] = 807;
-self.help_line[2] = 808;
-self.help_line[1] = 809;
-self.help_line[0] = 810;
+self.help_line[4] = 817;
+self.help_line[3] = 818;
+self.help_line[2] = 819;
+self.help_line[1] = 820;
+self.help_line[0] = 821;
 self.error();
 }
 if file_opened {
@@ -10474,14 +13162,21 @@ result = g;
 result }
 
 pub fn char_warning(&mut self, mut f: i32, mut c: i32) {
+let mut old_setting: i32 = Default::default();
 if self.eqtb[(INT_BASE + TRACING_LOST_CHARS_CODE - ACTIVE_BASE) as usize].int() > 0 {
+old_setting = self.eqtb[(INT_BASE + TRACING_ONLINE_CODE - ACTIVE_BASE) as usize].int();
+if (self.etex_mode == 1) && (self.eqtb[(INT_BASE + TRACING_LOST_CHARS_CODE - ACTIVE_BASE) as usize].int() > 1) {
+self.eqtb[(INT_BASE + TRACING_ONLINE_CODE - ACTIVE_BASE) as usize].set_int(1);
+}
 self.begin_diagnostic();
-self.print_nl(825);
+self.print_nl(836);
 self.print(c);
-self.print(826);
+self.print(837);
 self.slow_print(self.font_name[(f - FONT_BASE) as usize]);
 self.print_char(33);
 self.end_diagnostic(false);
+let t2 = (INT_BASE + TRACING_ONLINE_CODE - ACTIVE_BASE) as usize;
+self.eqtb[t2].set_int(old_setting);
 }
 }
 
@@ -10493,9 +13188,9 @@ if self.font_bc[(f - FONT_BASE) as usize] <= c {
 if self.font_ec[(f - FONT_BASE) as usize] >= c {
 if self.font_info[((self.char_base[(f - FONT_BASE) as usize] + c) + MIN_QUARTERWORD) as usize].b0() > MIN_QUARTERWORD {
 p = self.get_avail();
-let t2 = (p - self.size.mem_min) as usize;
+let t2 = p as usize;
 self.mem[t2].set_b0(f);
-let t3 = (p - self.size.mem_min) as usize;
+let t3 = p as usize;
 let t4 = c + MIN_QUARTERWORD;
 self.mem[t3].set_b1(t4);
 result = p;
@@ -10664,56 +13359,56 @@ let mut p: i32 = Default::default();
 let mut q: i32 = Default::default();
 let mut k: i32 = Default::default();
 q = self.get_node(MOVEMENT_NODE_SIZE);
-self.mem[(q + WIDTH_OFFSET - self.size.mem_min) as usize].set_int(w);
-let t3 = (q + 2 - self.size.mem_min) as usize;
+self.mem[(q + WIDTH_OFFSET) as usize].set_int(w);
+let t3 = (q + 2) as usize;
 let t4 = self.dvi_offset + self.dvi_ptr;
 self.mem[t3].set_int(t4);
 if o == DOWN1 {
-let t5 = (q - self.size.mem_min) as usize;
+let t5 = q as usize;
 let t6 = self.down_ptr;
 self.mem[t5].set_rh(t6);
 self.down_ptr = q;
 } else {
-let t7 = (q - self.size.mem_min) as usize;
+let t7 = q as usize;
 let t8 = self.right_ptr;
 self.mem[t7].set_rh(t8);
 self.right_ptr = q;
 }
-p = self.mem[(q - self.size.mem_min) as usize].rh();
+p = self.mem[q as usize].rh();
 mstate = NONE_SEEN;
 'exit_on1: {
 'found_on1: {
 'not_found_on1: {
 while p != 0 {
-if self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].int() == w {
-match mstate + self.mem[(p - self.size.mem_min) as usize].lh() {
+if self.mem[(p + WIDTH_OFFSET) as usize].int() == w {
+match mstate + self.mem[p as usize].lh() {
 3 | 4 | 15 | 16 => { // none_seen+yz_ok, none_seen+y_ok, z_seen+yz_ok, z_seen+y_ok
-if self.mem[(p + 2 - self.size.mem_min) as usize].int() < self.dvi_gone {
+if self.mem[(p + 2) as usize].int() < self.dvi_gone {
 break 'not_found_on1;
 } else {
-k = self.mem[(p + 2 - self.size.mem_min) as usize].int() - self.dvi_offset;
+k = self.mem[(p + 2) as usize].int() - self.dvi_offset;
 if k < 0 {
 k = k + self.size.dvi_buf_size;
 }
 let t9 = k as usize;
 let t10 = (self.dvi_buf[k as usize] + Y1) - DOWN1;
 self.dvi_buf[t9] = t10;
-self.mem[(p - self.size.mem_min) as usize].set_lh(Y_HERE);
+self.mem[p as usize].set_lh(Y_HERE);
 break 'found_on1;
 }
 }
 5 | 9 | 11 => { // none_seen+z_ok, y_seen+yz_ok, y_seen+z_ok
-if self.mem[(p + 2 - self.size.mem_min) as usize].int() < self.dvi_gone {
+if self.mem[(p + 2) as usize].int() < self.dvi_gone {
 break 'not_found_on1;
 } else {
-k = self.mem[(p + 2 - self.size.mem_min) as usize].int() - self.dvi_offset;
+k = self.mem[(p + 2) as usize].int() - self.dvi_offset;
 if k < 0 {
 k = k + self.size.dvi_buf_size;
 }
 let t12 = k as usize;
 let t13 = (self.dvi_buf[k as usize] + Z1) - DOWN1;
 self.dvi_buf[t12] = t13;
-self.mem[(p - self.size.mem_min) as usize].set_lh(Z_HERE);
+self.mem[p as usize].set_lh(Z_HERE);
 break 'found_on1;
 }
 }
@@ -10724,7 +13419,7 @@ _ => {
 }
 }
 } else {
-match mstate + self.mem[(p - self.size.mem_min) as usize].lh() {
+match mstate + self.mem[p as usize].lh() {
 1 => { // none_seen+y_here
 mstate = Y_SEEN;
 }
@@ -10738,10 +13433,10 @@ _ => {
 }
 }
 }
-p = self.mem[(p - self.size.mem_min) as usize].rh();
+p = self.mem[p as usize].rh();
 }
 }
-self.mem[(q - self.size.mem_min) as usize].set_lh(YZ_OK);
+self.mem[q as usize].set_lh(YZ_OK);
 if w.abs() >= 8388608 {
 let t16 = self.dvi_ptr as usize;
 let t17 = o + 3;
@@ -10817,10 +13512,10 @@ self.dvi_swap();
 }
 break 'exit_on1;
 }
-let t29 = (q - self.size.mem_min) as usize;
-let t30 = self.mem[(p - self.size.mem_min) as usize].lh();
+let t29 = q as usize;
+let t30 = self.mem[p as usize].lh();
 self.mem[t29].set_lh(t30);
-if self.mem[(q - self.size.mem_min) as usize].lh() == Y_HERE {
+if self.mem[q as usize].lh() == Y_HERE {
 let t31 = self.dvi_ptr as usize;
 let t32 = (o + Y0) - DOWN1;
 self.dvi_buf[t31] = t32;
@@ -10828,14 +13523,14 @@ self.dvi_ptr = self.dvi_ptr + 1;
 if self.dvi_ptr == self.dvi_limit {
 self.dvi_swap();
 }
-while self.mem[(q - self.size.mem_min) as usize].rh() != p {
-q = self.mem[(q - self.size.mem_min) as usize].rh();
-match self.mem[(q - self.size.mem_min) as usize].lh() {
+while self.mem[q as usize].rh() != p {
+q = self.mem[q as usize].rh();
+match self.mem[q as usize].lh() {
 3 => { // yz_ok
-self.mem[(q - self.size.mem_min) as usize].set_lh(Z_OK);
+self.mem[q as usize].set_lh(Z_OK);
 }
 4 => { // y_ok
-self.mem[(q - self.size.mem_min) as usize].set_lh(D_FIXED);
+self.mem[q as usize].set_lh(D_FIXED);
 }
 _ => {
 }
@@ -10849,14 +13544,14 @@ self.dvi_ptr = self.dvi_ptr + 1;
 if self.dvi_ptr == self.dvi_limit {
 self.dvi_swap();
 }
-while self.mem[(q - self.size.mem_min) as usize].rh() != p {
-q = self.mem[(q - self.size.mem_min) as usize].rh();
-match self.mem[(q - self.size.mem_min) as usize].lh() {
+while self.mem[q as usize].rh() != p {
+q = self.mem[q as usize].rh();
+match self.mem[q as usize].lh() {
 3 => { // yz_ok
-self.mem[(q - self.size.mem_min) as usize].set_lh(Y_OK);
+self.mem[q as usize].set_lh(Y_OK);
 }
 5 => { // z_ok
-self.mem[(q - self.size.mem_min) as usize].set_lh(D_FIXED);
+self.mem[q as usize].set_lh(D_FIXED);
 }
 _ => {
 }
@@ -10870,21 +13565,21 @@ pub fn prune_movements(&mut self, mut l: i32) {
 let mut p: i32 = Default::default();
 'done_on1: {
 while self.down_ptr != 0 {
-if self.mem[(self.down_ptr + 2 - self.size.mem_min) as usize].int() < l {
+if self.mem[(self.down_ptr + 2) as usize].int() < l {
 break 'done_on1;
 }
 p = self.down_ptr;
-self.down_ptr = self.mem[(p - self.size.mem_min) as usize].rh();
+self.down_ptr = self.mem[p as usize].rh();
 self.free_node(p, MOVEMENT_NODE_SIZE);
 }
 }
 'exit_on1: {
 while self.right_ptr != 0 {
-if self.mem[(self.right_ptr + 2 - self.size.mem_min) as usize].int() < l {
+if self.mem[(self.right_ptr + 2) as usize].int() < l {
 break 'exit_on1;
 }
 p = self.right_ptr;
-self.right_ptr = self.mem[(p - self.size.mem_min) as usize].rh();
+self.right_ptr = self.mem[p as usize].rh();
 self.free_node(p, MOVEMENT_NODE_SIZE);
 }
 }
@@ -10911,9 +13606,9 @@ let mut cur_g: i32 = Default::default();
 cur_g = 0;
 cur_glue = 0.0;
 this_box = self.temp_ptr;
-g_order = self.mem[(this_box + LIST_OFFSET - self.size.mem_min) as usize].b1();
-g_sign = self.mem[(this_box + LIST_OFFSET - self.size.mem_min) as usize].b0();
-p = self.mem[(this_box + LIST_OFFSET - self.size.mem_min) as usize].rh();
+g_order = self.mem[(this_box + LIST_OFFSET) as usize].b1();
+g_sign = self.mem[(this_box + LIST_OFFSET) as usize].b0();
+p = self.mem[(this_box + LIST_OFFSET) as usize].rh();
 self.cur_s = self.cur_s + 1;
 if self.cur_s > 0 {
 let t1 = self.dvi_ptr as usize;
@@ -10928,57 +13623,64 @@ self.max_push = self.cur_s;
 }
 save_loc = self.dvi_offset + self.dvi_ptr;
 left_edge = self.cur_h;
-self.cur_v = self.cur_v - self.mem[(this_box + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+self.cur_v = self.cur_v - self.mem[(this_box + HEIGHT_OFFSET) as usize].int();
 top_edge = self.cur_v;
 while p != 0 {
 'next_p_on2: {
 if p >= self.hi_mem_min {
-self.confusion(828);
+self.confusion(839);
 } else {
 'move_past_on3: {
 'fin_rule_on3: {
-match self.mem[(p - self.size.mem_min) as usize].b0() {
+match self.mem[p as usize].b0() {
 0 | 1 => { // hlist_node, vlist_node
-if self.mem[(p + LIST_OFFSET - self.size.mem_min) as usize].rh() == 0 {
-self.cur_v = (self.cur_v + self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].int()) + self.mem[(p + DEPTH_OFFSET - self.size.mem_min) as usize].int();
+if self.mem[(p + LIST_OFFSET) as usize].rh() == 0 {
+self.cur_v = (self.cur_v + self.mem[(p + HEIGHT_OFFSET) as usize].int()) + self.mem[(p + DEPTH_OFFSET) as usize].int();
 } else {
-self.cur_v = self.cur_v + self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+self.cur_v = self.cur_v + self.mem[(p + HEIGHT_OFFSET) as usize].int();
 if self.cur_v != self.dvi_v {
 self.movement(self.cur_v - self.dvi_v, DOWN1);
 self.dvi_v = self.cur_v;
 }
 save_h = self.dvi_h;
 save_v = self.dvi_v;
-self.cur_h = left_edge + self.mem[(p + 4 - self.size.mem_min) as usize].int();
+if self.cur_dir == RIGHT_TO_LEFT {
+self.cur_h = left_edge - self.mem[(p + 4) as usize].int();
+} else {
+self.cur_h = left_edge + self.mem[(p + 4) as usize].int();
+}
 self.temp_ptr = p;
-if self.mem[(p - self.size.mem_min) as usize].b0() == VLIST_NODE {
+if self.mem[p as usize].b0() == VLIST_NODE {
 self.vlist_out();
 } else {
 self.hlist_out();
 }
 self.dvi_h = save_h;
 self.dvi_v = save_v;
-self.cur_v = save_v + self.mem[(p + DEPTH_OFFSET - self.size.mem_min) as usize].int();
+self.cur_v = save_v + self.mem[(p + DEPTH_OFFSET) as usize].int();
 self.cur_h = left_edge;
 }
 }
 2 => { // rule_node
-self.rule_ht = self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
-self.rule_dp = self.mem[(p + DEPTH_OFFSET - self.size.mem_min) as usize].int();
-self.rule_wd = self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+self.rule_ht = self.mem[(p + HEIGHT_OFFSET) as usize].int();
+self.rule_dp = self.mem[(p + DEPTH_OFFSET) as usize].int();
+self.rule_wd = self.mem[(p + WIDTH_OFFSET) as usize].int();
 break 'fin_rule_on3;
 }
 8 => { // whatsit_node
 self.out_what(p);
+if (self.mem[p as usize].b1() >= LTX_BASE) && (self.mem[p as usize].b1() < (LTX_BASE + 2)) {
+self.cur_v = (self.cur_v + self.mem[(p + HEIGHT_OFFSET) as usize].int()) + self.mem[(p + DEPTH_OFFSET) as usize].int();
+}
 }
 10 => { // glue_node
-self.g = self.mem[(p + 1 - self.size.mem_min) as usize].lh();
-self.rule_ht = self.mem[(self.g + WIDTH_OFFSET - self.size.mem_min) as usize].int() - cur_g;
+self.g = self.mem[(p + 1) as usize].lh();
+self.rule_ht = self.mem[(self.g + WIDTH_OFFSET) as usize].int() - cur_g;
 if g_sign != NORMAL {
 if g_sign == STRETCHING {
-if self.mem[(self.g - self.size.mem_min) as usize].b0() == g_order {
-cur_glue = cur_glue + f64::from(self.mem[(self.g + 2 - self.size.mem_min) as usize].int());
-glue_temp = self.mem[(this_box + GLUE_OFFSET - self.size.mem_min) as usize].gr() * cur_glue;
+if self.mem[self.g as usize].b0() == g_order {
+cur_glue = cur_glue + f64::from(self.mem[(self.g + 2) as usize].int());
+glue_temp = self.mem[(this_box + GLUE_OFFSET) as usize].gr() * cur_glue;
 if glue_temp > 1000000000.0 {
 glue_temp = 1000000000.0;
 } else {
@@ -10989,9 +13691,9 @@ glue_temp = -1000000000.0;
 cur_g = round(glue_temp);
 }
 } else {
-if self.mem[(self.g - self.size.mem_min) as usize].b1() == g_order {
-cur_glue = cur_glue - f64::from(self.mem[(self.g + 3 - self.size.mem_min) as usize].int());
-glue_temp = self.mem[(this_box + GLUE_OFFSET - self.size.mem_min) as usize].gr() * cur_glue;
+if self.mem[self.g as usize].b1() == g_order {
+cur_glue = cur_glue - f64::from(self.mem[(self.g + 3) as usize].int());
+glue_temp = self.mem[(this_box + GLUE_OFFSET) as usize].gr() * cur_glue;
 if glue_temp > 1000000000.0 {
 glue_temp = 1000000000.0;
 } else {
@@ -11004,19 +13706,19 @@ cur_g = round(glue_temp);
 }
 }
 self.rule_ht = self.rule_ht + cur_g;
-if self.mem[(p - self.size.mem_min) as usize].b1() >= A_LEADERS {
-leader_box = self.mem[(p + 1 - self.size.mem_min) as usize].rh();
-if self.mem[(leader_box - self.size.mem_min) as usize].b0() == RULE_NODE {
-self.rule_wd = self.mem[(leader_box + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+if self.mem[p as usize].b1() >= A_LEADERS {
+leader_box = self.mem[(p + 1) as usize].rh();
+if self.mem[leader_box as usize].b0() == RULE_NODE {
+self.rule_wd = self.mem[(leader_box + WIDTH_OFFSET) as usize].int();
 self.rule_dp = 0;
 break 'fin_rule_on3;
 }
-leader_ht = self.mem[(leader_box + HEIGHT_OFFSET - self.size.mem_min) as usize].int() + self.mem[(leader_box + DEPTH_OFFSET - self.size.mem_min) as usize].int();
+leader_ht = self.mem[(leader_box + HEIGHT_OFFSET) as usize].int() + self.mem[(leader_box + DEPTH_OFFSET) as usize].int();
 if (leader_ht > 0) && (self.rule_ht > 0) {
 self.rule_ht = self.rule_ht + 10;
 edge = self.cur_v + self.rule_ht;
 lx = 0;
-if self.mem[(p - self.size.mem_min) as usize].b1() == A_LEADERS {
+if self.mem[p as usize].b1() == A_LEADERS {
 save_v = self.cur_v;
 self.cur_v = top_edge + (leader_ht * ((self.cur_v - top_edge) / leader_ht));
 if self.cur_v < save_v {
@@ -11025,7 +13727,7 @@ self.cur_v = self.cur_v + leader_ht;
 } else {
 self.lq = self.rule_ht / leader_ht;
 self.lr = self.rule_ht % leader_ht;
-if self.mem[(p - self.size.mem_min) as usize].b1() == C_LEADERS {
+if self.mem[p as usize].b1() == C_LEADERS {
 self.cur_v = self.cur_v + (self.lr / 2);
 } else {
 lx = self.lr / (self.lq + 1);
@@ -11033,13 +13735,17 @@ self.cur_v = self.cur_v + ((self.lr - ((self.lq - 1) * lx)) / 2);
 }
 }
 while (self.cur_v + leader_ht) <= edge {
-self.cur_h = left_edge + self.mem[(leader_box + 4 - self.size.mem_min) as usize].int();
+if self.cur_dir == RIGHT_TO_LEFT {
+self.cur_h = left_edge - self.mem[(leader_box + 4) as usize].int();
+} else {
+self.cur_h = left_edge + self.mem[(leader_box + 4) as usize].int();
+}
 if self.cur_h != self.dvi_h {
 self.movement(self.cur_h - self.dvi_h, RIGHT1);
 self.dvi_h = self.cur_h;
 }
 save_h = self.dvi_h;
-self.cur_v = self.cur_v + self.mem[(leader_box + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+self.cur_v = self.cur_v + self.mem[(leader_box + HEIGHT_OFFSET) as usize].int();
 if self.cur_v != self.dvi_v {
 self.movement(self.cur_v - self.dvi_v, DOWN1);
 self.dvi_v = self.cur_v;
@@ -11048,7 +13754,7 @@ save_v = self.dvi_v;
 self.temp_ptr = leader_box;
 outer_doing_leaders = self.doing_leaders;
 self.doing_leaders = true;
-if self.mem[(leader_box - self.size.mem_min) as usize].b0() == VLIST_NODE {
+if self.mem[leader_box as usize].b0() == VLIST_NODE {
 self.vlist_out();
 } else {
 self.hlist_out();
@@ -11057,7 +13763,7 @@ self.doing_leaders = outer_doing_leaders;
 self.dvi_v = save_v;
 self.dvi_h = save_h;
 self.cur_h = left_edge;
-self.cur_v = ((save_v - self.mem[(leader_box + HEIGHT_OFFSET - self.size.mem_min) as usize].int()) + leader_ht) + lx;
+self.cur_v = ((save_v - self.mem[(leader_box + HEIGHT_OFFSET) as usize].int()) + leader_ht) + lx;
 }
 self.cur_v = edge - 10;
 break 'next_p_on2;
@@ -11066,7 +13772,7 @@ break 'next_p_on2;
 break 'move_past_on3;
 }
 11 => { // kern_node
-self.cur_v = self.cur_v + self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+self.cur_v = self.cur_v + self.mem[(p + WIDTH_OFFSET) as usize].int();
 }
 _ => {
 }
@@ -11074,11 +13780,14 @@ _ => {
 break 'next_p_on2;
 }
 if self.rule_wd == (-1073741824) {
-self.rule_wd = self.mem[(this_box + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+self.rule_wd = self.mem[(this_box + WIDTH_OFFSET) as usize].int();
 }
 self.rule_ht = self.rule_ht + self.rule_dp;
 self.cur_v = self.cur_v + self.rule_ht;
 if (self.rule_ht > 0) && (self.rule_wd > 0) {
+if self.cur_dir == RIGHT_TO_LEFT {
+self.cur_h = self.cur_h - self.rule_wd;
+}
 if self.cur_h != self.dvi_h {
 self.movement(self.cur_h - self.dvi_h, RIGHT1);
 self.dvi_h = self.cur_h;
@@ -11095,13 +13804,14 @@ self.dvi_swap();
 }
 self.dvi_four(self.rule_ht);
 self.dvi_four(self.rule_wd);
+self.cur_h = left_edge;
 }
 break 'next_p_on2;
 }
 self.cur_v = self.cur_v + self.rule_ht;
 }
 }
-p = self.mem[(p - self.size.mem_min) as usize].rh();
+p = self.mem[p as usize].rh();
 }
 self.prune_movements(save_loc);
 if self.cur_s > 0 {
@@ -11123,10 +13833,10 @@ self.dvi_v = self.cur_v;
 }
 old_setting = self.selector;
 self.selector = NEW_STRING;
-self.show_token_list(self.mem[(self.mem[(p + 1 - self.size.mem_min) as usize].rh() - self.size.mem_min) as usize].rh(), 0, self.size.pool_size - self.pool_ptr);
+self.show_token_list(self.mem[self.mem[(p + 1) as usize].rh() as usize].rh(), 0, self.size.pool_size - self.pool_ptr);
 self.selector = old_setting;
 if (self.pool_ptr + 1) > self.size.pool_size {
-self.overflow(257, self.size.pool_size - self.init_pool_ptr);
+self.overflow(258, self.size.pool_size - self.init_pool_ptr);
 }
 if (self.pool_ptr - self.str_start[self.str_ptr as usize]) < 256 {
 let t1 = self.dvi_ptr as usize;
@@ -11170,14 +13880,14 @@ let mut j: i32 = Default::default();
 let mut q: i32 = Default::default();
 let mut r: i32 = Default::default();
 q = self.get_avail();
-self.mem[(q - self.size.mem_min) as usize].set_lh(RIGHT_BRACE_TOKEN + 125);
+self.mem[q as usize].set_lh(RIGHT_BRACE_TOKEN + 125);
 r = self.get_avail();
-self.mem[(q - self.size.mem_min) as usize].set_rh(r);
-self.mem[(r - self.size.mem_min) as usize].set_lh(4095 + END_WRITE);
+self.mem[q as usize].set_rh(r);
+self.mem[r as usize].set_lh(4095 + END_WRITE);
 self.begin_token_list(q, INSERTED);
-self.begin_token_list(self.mem[(p + 1 - self.size.mem_min) as usize].rh(), WRITE_TEXT);
+self.begin_token_list(self.mem[(p + 1) as usize].rh(), WRITE_TEXT);
 q = self.get_avail();
-self.mem[(q - self.size.mem_min) as usize].set_lh(LEFT_BRACE_TOKEN + 123);
+self.mem[q as usize].set_lh(LEFT_BRACE_TOKEN + 123);
 self.begin_token_list(q, INSERTED);
 old_mode = self.cur_list.mode_field;
 self.cur_list.mode_field = 0;
@@ -11187,11 +13897,11 @@ self.get_token();
 if self.cur_tok != (4095 + END_WRITE) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1297);
+self.print_nl(263);
+self.print(1306);
 self.help_ptr = 2;
-self.help_line[1] = 1298;
-self.help_line[0] = 1012;
+self.help_line[1] = 1307;
+self.help_line[0] = 1024;
 self.error();
 loop {
 self.get_token();
@@ -11200,14 +13910,14 @@ if self.cur_tok == (4095 + END_WRITE) { break; } }
 self.cur_list.mode_field = old_mode;
 self.end_token_list();
 old_setting = self.selector;
-j = self.mem[(p + 1 - self.size.mem_min) as usize].lh();
+j = self.mem[(p + 1) as usize].lh();
 if self.write_open[j as usize] {
 self.selector = j;
 } else {
 if (j == 17) && (self.selector == TERM_AND_LOG) {
 self.selector = LOG_ONLY;
 }
-self.print_nl(338);
+self.print_nl(339);
 }
 self.token_show(self.def_ref);
 self.print_ln();
@@ -11217,29 +13927,29 @@ self.selector = old_setting;
 
 pub fn out_what(&mut self, mut p: i32) {
 let mut j: i32 = Default::default();
-match self.mem[(p - self.size.mem_min) as usize].b1() {
+match self.mem[p as usize].b1() {
 0 | 1 | 2 => { // open_node, write_node, close_node
 if !self.doing_leaders {
-j = self.mem[(p + 1 - self.size.mem_min) as usize].lh();
-if self.mem[(p - self.size.mem_min) as usize].b1() == WRITE_NODE {
+j = self.mem[(p + 1) as usize].lh();
+if self.mem[p as usize].b1() == WRITE_NODE {
 self.write_out(p);
 } else {
 if self.write_open[j as usize] {
 self.a_close(Stream::WriteFile(j));
 }
-if self.mem[(p - self.size.mem_min) as usize].b1() == CLOSE_NODE {
+if self.mem[p as usize].b1() == CLOSE_NODE {
 self.write_open[j as usize] = false;
 } else {
 if j < 16 {
-self.cur_name = self.mem[(p + 1 - self.size.mem_min) as usize].rh();
-self.cur_area = self.mem[(p + 2 - self.size.mem_min) as usize].lh();
-self.cur_ext = self.mem[(p + 2 - self.size.mem_min) as usize].rh();
-if self.cur_ext == 338 {
-self.cur_ext = 791;
+self.cur_name = self.mem[(p + 1) as usize].rh();
+self.cur_area = self.mem[(p + 2) as usize].lh();
+self.cur_ext = self.mem[(p + 2) as usize].rh();
+if self.cur_ext == 339 {
+self.cur_ext = 802;
 }
 self.pack_file_name(self.cur_name, self.cur_area, self.cur_ext);
 while !self.a_open_out(Stream::WriteFile(j)) {
-self.prompt_file_name(1300, 791);
+self.prompt_file_name(1308, 802);
 }
 self.write_open[j as usize] = true;
 }
@@ -11253,10 +13963,223 @@ self.special_out(p);
 4 => { // language_node
 }
 _ => {
-self.confusion(1299);
+self.ltx_out_node(p);
 }
 }
 }
+
+pub fn new_edge(&mut self, mut s: i32, mut w: i32) -> i32 {
+let mut result: i32 = Default::default();
+let mut p: i32 = Default::default();
+p = self.get_node(EDGE_NODE_SIZE);
+self.mem[p as usize].set_b0(EDGE_NODE);
+self.mem[p as usize].set_b1(s);
+self.mem[(p + WIDTH_OFFSET) as usize].set_int(w);
+self.mem[(p + DEPTH_OFFSET) as usize].set_int(0);
+result = p;
+result }
+
+pub fn reverse(&mut self, mut this_box: i32, mut t: i32, mut cur_g: i32, mut cur_glue: f64) -> i32 {
+let mut result: i32 = Default::default();
+let mut l: i32 = Default::default();
+let mut p: i32 = Default::default();
+let mut q: i32 = Default::default();
+let mut g_order: i32 = Default::default();
+let mut g_sign: i32 = Default::default();
+let mut glue_temp: f64 = Default::default();
+let mut m: i32 = Default::default();
+let mut n: i32 = Default::default();
+g_order = self.mem[(this_box + LIST_OFFSET) as usize].b1();
+g_sign = self.mem[(this_box + LIST_OFFSET) as usize].b0();
+l = t;
+p = self.temp_ptr;
+m = 0;
+n = 0;
+'done_on1: {
+loop {
+while p != 0 {
+'reswitch_again2: loop {
+if p >= self.hi_mem_min {
+loop {
+self.f = self.mem[p as usize].b0();
+self.c = self.mem[p as usize].b1();
+self.cur_h = self.cur_h + self.font_info[(self.width_base[(self.f - FONT_BASE) as usize] + self.font_info[(self.char_base[(self.f - FONT_BASE) as usize] + self.c) as usize].b0()) as usize].int();
+q = self.mem[p as usize].rh();
+self.mem[p as usize].set_rh(l);
+l = p;
+p = q;
+if !(p >= self.hi_mem_min) { break; } }
+} else {
+q = self.mem[p as usize].rh();
+'next_p_on4: {
+match self.mem[p as usize].b0() {
+0 | 1 | 2 | 11 => { // hlist_node, vlist_node, rule_node, kern_node
+self.rule_wd = self.mem[(p + WIDTH_OFFSET) as usize].int();
+}
+10 => { // glue_node
+self.g = self.mem[(p + 1) as usize].lh();
+self.rule_wd = self.mem[(self.g + WIDTH_OFFSET) as usize].int() - cur_g;
+if g_sign != NORMAL {
+if g_sign == STRETCHING {
+if self.mem[self.g as usize].b0() == g_order {
+cur_glue = cur_glue + f64::from(self.mem[(self.g + 2) as usize].int());
+glue_temp = self.mem[(this_box + GLUE_OFFSET) as usize].gr() * cur_glue;
+if glue_temp > 1000000000.0 {
+glue_temp = 1000000000.0;
+} else {
+if glue_temp < (-1000000000.0) {
+glue_temp = -1000000000.0;
+}
+}
+cur_g = round(glue_temp);
+}
+} else {
+if self.mem[self.g as usize].b1() == g_order {
+cur_glue = cur_glue - f64::from(self.mem[(self.g + 3) as usize].int());
+glue_temp = self.mem[(this_box + GLUE_OFFSET) as usize].gr() * cur_glue;
+if glue_temp > 1000000000.0 {
+glue_temp = 1000000000.0;
+} else {
+if glue_temp < (-1000000000.0) {
+glue_temp = -1000000000.0;
+}
+}
+cur_g = round(glue_temp);
+}
+}
+}
+self.rule_wd = self.rule_wd + cur_g;
+if ((g_sign == STRETCHING) && (self.mem[self.g as usize].b0() == g_order)) || ((g_sign == SHRINKING) && (self.mem[self.g as usize].b1() == g_order)) {
+if self.mem[self.g as usize].rh() == 0 {
+self.free_node(self.g, GLUE_SPEC_SIZE);
+} else {
+let t5 = self.g as usize;
+let t6 = self.mem[self.g as usize].rh() - 1;
+self.mem[t5].set_rh(t6);
+}
+if self.mem[p as usize].b1() < A_LEADERS {
+self.mem[p as usize].set_b0(KERN_NODE);
+let t8 = (p + WIDTH_OFFSET) as usize;
+let t9 = self.rule_wd;
+self.mem[t8].set_int(t9);
+} else {
+self.g = self.get_node(GLUE_SPEC_SIZE);
+let t10 = self.g as usize;
+let t11 = FILLL + 1;
+self.mem[t10].set_b0(t11);
+let t12 = self.g as usize;
+let t13 = FILLL + 1;
+self.mem[t12].set_b1(t13);
+let t14 = (self.g + WIDTH_OFFSET) as usize;
+let t15 = self.rule_wd;
+self.mem[t14].set_int(t15);
+let t16 = (self.g + 2) as usize;
+self.mem[t16].set_int(0);
+let t17 = (self.g + 3) as usize;
+self.mem[t17].set_int(0);
+let t18 = (p + 1) as usize;
+let t19 = self.g;
+self.mem[t18].set_lh(t19);
+}
+}
+}
+6 => { // ligature_node
+self.flush_node_list(self.mem[(p + 1) as usize].rh());
+self.temp_ptr = p;
+p = self.get_avail();
+let t20 = p as usize;
+let t21 = self.mem[(self.temp_ptr + 1) as usize];
+self.mem[t20] = t21;
+self.mem[p as usize].set_rh(q);
+self.free_node(self.temp_ptr, SMALL_NODE_SIZE);
+continue 'reswitch_again2;
+}
+9 => { // math_node
+self.rule_wd = self.mem[(p + WIDTH_OFFSET) as usize].int();
+if (self.mem[p as usize].b1() & 1 != 0) {
+if self.mem[self.lr_ptr as usize].lh() != ((L_CODE * (self.mem[p as usize].b1() / L_CODE)) + END_M_CODE) {
+self.mem[p as usize].set_b0(KERN_NODE);
+self.lr_problems = self.lr_problems + 1;
+} else {
+self.temp_ptr = self.lr_ptr;
+self.lr_ptr = self.mem[self.temp_ptr as usize].rh();
+let t24 = self.temp_ptr as usize;
+let t25 = self.avail;
+self.mem[t24].set_rh(t25);
+self.avail = self.temp_ptr;
+self.dyn_used = self.dyn_used - 1;
+if n > 0 {
+n = n - 1;
+let t26 = p as usize;
+let t27 = self.mem[p as usize].b1() - 1;
+self.mem[t26].set_b1(t27);
+} else {
+self.mem[p as usize].set_b0(KERN_NODE);
+if m > 0 {
+m = m - 1;
+} else {
+self.free_node(p, SMALL_NODE_SIZE);
+self.mem[t as usize].set_rh(q);
+let t30 = (t + WIDTH_OFFSET) as usize;
+let t31 = self.rule_wd;
+self.mem[t30].set_int(t31);
+let t32 = (t + DEPTH_OFFSET) as usize;
+let t33 = (-self.cur_h) - self.rule_wd;
+self.mem[t32].set_int(t33);
+break 'done_on1;
+}
+}
+}
+} else {
+self.temp_ptr = self.get_avail();
+let t34 = self.temp_ptr as usize;
+let t35 = (L_CODE * (self.mem[p as usize].b1() / L_CODE)) + END_M_CODE;
+self.mem[t34].set_lh(t35);
+let t36 = self.temp_ptr as usize;
+let t37 = self.lr_ptr;
+self.mem[t36].set_rh(t37);
+self.lr_ptr = self.temp_ptr;
+if (n > 0) || ((self.mem[p as usize].b1() / R_CODE) != self.cur_dir) {
+n = n + 1;
+let t38 = p as usize;
+let t39 = self.mem[p as usize].b1() + 1;
+self.mem[t38].set_b1(t39);
+} else {
+self.mem[p as usize].set_b0(KERN_NODE);
+m = m + 1;
+}
+}
+}
+14 => { // edge_node
+self.confusion(1370);
+}
+_ => {
+break 'next_p_on4;
+}
+}
+self.cur_h = self.cur_h + self.rule_wd;
+}
+self.mem[p as usize].set_rh(l);
+if self.mem[p as usize].b0() == KERN_NODE {
+if (self.rule_wd == 0) || (l == 0) {
+self.free_node(p, SMALL_NODE_SIZE);
+p = l;
+}
+}
+l = p;
+p = q;
+}
+break; }
+}
+if ((t == 0) && (m == 0)) && (n == 0) {
+break 'done_on1;
+}
+p = self.new_math(0, self.mem[self.lr_ptr as usize].lh());
+self.lr_problems = self.lr_problems + 10000;
+}
+}
+result = l;
+result }
 
 pub fn hlist_out(&mut self) {
 let mut base_line: i32 = Default::default();
@@ -11273,15 +14196,16 @@ let mut leader_wd: i32 = Default::default();
 let mut lx: i32 = Default::default();
 let mut outer_doing_leaders: bool = Default::default();
 let mut edge: i32 = Default::default();
+let mut prev_p: i32 = Default::default();
 let mut glue_temp: f64 = Default::default();
 let mut cur_glue: f64 = Default::default();
 let mut cur_g: i32 = Default::default();
 cur_g = 0;
 cur_glue = 0.0;
 this_box = self.temp_ptr;
-g_order = self.mem[(this_box + LIST_OFFSET - self.size.mem_min) as usize].b1();
-g_sign = self.mem[(this_box + LIST_OFFSET - self.size.mem_min) as usize].b0();
-p = self.mem[(this_box + LIST_OFFSET - self.size.mem_min) as usize].rh();
+g_order = self.mem[(this_box + LIST_OFFSET) as usize].b1();
+g_sign = self.mem[(this_box + LIST_OFFSET) as usize].b0();
+p = self.mem[(this_box + LIST_OFFSET) as usize].rh();
 self.cur_s = self.cur_s + 1;
 if self.cur_s > 0 {
 let t1 = self.dvi_ptr as usize;
@@ -11296,9 +14220,46 @@ self.max_push = self.cur_s;
 }
 save_loc = self.dvi_offset + self.dvi_ptr;
 base_line = self.cur_v;
+prev_p = this_box + LIST_OFFSET;
+if self.etex_mode == 1 {
+self.temp_ptr = self.get_avail();
+let t2 = self.temp_ptr as usize;
+self.mem[t2].set_lh(BEFORE);
+let t3 = self.temp_ptr as usize;
+let t4 = self.lr_ptr;
+self.mem[t3].set_rh(t4);
+self.lr_ptr = self.temp_ptr;
+if (self.mem[this_box as usize].b1() - MIN_QUARTERWORD) == DLIST {
+if self.cur_dir == RIGHT_TO_LEFT {
+self.cur_dir = LEFT_TO_RIGHT;
+self.cur_h = self.cur_h - self.mem[(this_box + WIDTH_OFFSET) as usize].int();
+} else {
+self.mem[this_box as usize].set_b1(0 + MIN_QUARTERWORD);
+}
+}
+if (self.cur_dir == RIGHT_TO_LEFT) && ((self.mem[this_box as usize].b1() - MIN_QUARTERWORD) != REVERSED) {
+save_h = self.cur_h;
+self.temp_ptr = p;
+p = self.new_kern(0);
+let t6 = prev_p as usize;
+self.mem[t6].set_rh(p);
+self.cur_h = 0;
+let t7 = self.reverse(this_box, 0, cur_g, cur_glue);
+let t8 = p as usize;
+self.mem[t8].set_rh(t7);
+let t9 = (p + WIDTH_OFFSET) as usize;
+let t10 = -self.cur_h;
+self.mem[t9].set_int(t10);
+self.cur_h = save_h;
+self.mem[this_box as usize].set_b1(REVERSED + MIN_QUARTERWORD);
+}
+}
 left_edge = self.cur_h;
+if self.open_links > 0 {
+self.ltx_line(this_box);
+}
 while p != 0 {
-'reswitch_again2: loop {
+'reswitch_again12: loop {
 if p >= self.hi_mem_min {
 if self.cur_h != self.dvi_h {
 self.movement(self.cur_h - self.dvi_h, RIGHT1);
@@ -11309,32 +14270,32 @@ self.movement(self.cur_v - self.dvi_v, DOWN1);
 self.dvi_v = self.cur_v;
 }
 loop {
-self.f = self.mem[(p - self.size.mem_min) as usize].b0();
-self.c = self.mem[(p - self.size.mem_min) as usize].b1();
+self.f = self.mem[p as usize].b0();
+self.c = self.mem[p as usize].b1();
 if self.f != self.dvi_f {
 if !self.font_used[(self.f - FONT_BASE) as usize] {
 self.dvi_font_def(self.f);
-let t3 = (self.f - FONT_BASE) as usize;
-self.font_used[t3] = true;
+let t13 = (self.f - FONT_BASE) as usize;
+self.font_used[t13] = true;
 }
 if self.f <= (64 + FONT_BASE) {
-let t4 = self.dvi_ptr as usize;
-let t5 = ((self.f - FONT_BASE) - 1) + FNT_NUM_0;
-self.dvi_buf[t4] = t5;
+let t14 = self.dvi_ptr as usize;
+let t15 = ((self.f - FONT_BASE) - 1) + FNT_NUM_0;
+self.dvi_buf[t14] = t15;
 self.dvi_ptr = self.dvi_ptr + 1;
 if self.dvi_ptr == self.dvi_limit {
 self.dvi_swap();
 }
 } else {
-let t6 = self.dvi_ptr as usize;
-self.dvi_buf[t6] = FNT1;
+let t16 = self.dvi_ptr as usize;
+self.dvi_buf[t16] = FNT1;
 self.dvi_ptr = self.dvi_ptr + 1;
 if self.dvi_ptr == self.dvi_limit {
 self.dvi_swap();
 }
-let t7 = self.dvi_ptr as usize;
-let t8 = (self.f - FONT_BASE) - 1;
-self.dvi_buf[t7] = t8;
+let t17 = self.dvi_ptr as usize;
+let t18 = (self.f - FONT_BASE) - 1;
+self.dvi_buf[t17] = t18;
 self.dvi_ptr = self.dvi_ptr + 1;
 if self.dvi_ptr == self.dvi_limit {
 self.dvi_swap();
@@ -11343,66 +14304,73 @@ self.dvi_swap();
 self.dvi_f = self.f;
 }
 if self.c >= (128 + MIN_QUARTERWORD) {
-let t9 = self.dvi_ptr as usize;
-self.dvi_buf[t9] = SET1;
+let t19 = self.dvi_ptr as usize;
+self.dvi_buf[t19] = SET1;
 self.dvi_ptr = self.dvi_ptr + 1;
 if self.dvi_ptr == self.dvi_limit {
 self.dvi_swap();
 }
 }
-let t10 = self.dvi_ptr as usize;
-let t11 = self.c - MIN_QUARTERWORD;
-self.dvi_buf[t10] = t11;
+let t20 = self.dvi_ptr as usize;
+let t21 = self.c - MIN_QUARTERWORD;
+self.dvi_buf[t20] = t21;
 self.dvi_ptr = self.dvi_ptr + 1;
 if self.dvi_ptr == self.dvi_limit {
 self.dvi_swap();
 }
 self.cur_h = self.cur_h + self.font_info[(self.width_base[(self.f - FONT_BASE) as usize] + self.font_info[(self.char_base[(self.f - FONT_BASE) as usize] + self.c) as usize].b0()) as usize].int();
-p = self.mem[(p - self.size.mem_min) as usize].rh();
+prev_p = self.mem[prev_p as usize].rh();
+p = self.mem[p as usize].rh();
 if !(p >= self.hi_mem_min) { break; } }
 self.dvi_h = self.cur_h;
 } else {
-'next_p_on12: {
-'move_past_on12: {
-'fin_rule_on12: {
-match self.mem[(p - self.size.mem_min) as usize].b0() {
+'next_p_on22: {
+'move_past_on22: {
+'fin_rule_on22: {
+match self.mem[p as usize].b0() {
 0 | 1 => { // hlist_node, vlist_node
-if self.mem[(p + LIST_OFFSET - self.size.mem_min) as usize].rh() == 0 {
-self.cur_h = self.cur_h + self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+if self.mem[(p + LIST_OFFSET) as usize].rh() == 0 {
+self.cur_h = self.cur_h + self.mem[(p + WIDTH_OFFSET) as usize].int();
 } else {
 save_h = self.dvi_h;
 save_v = self.dvi_v;
-self.cur_v = base_line + self.mem[(p + 4 - self.size.mem_min) as usize].int();
+self.cur_v = base_line + self.mem[(p + 4) as usize].int();
 self.temp_ptr = p;
-edge = self.cur_h;
-if self.mem[(p - self.size.mem_min) as usize].b0() == VLIST_NODE {
+edge = self.cur_h + self.mem[(p + WIDTH_OFFSET) as usize].int();
+if self.cur_dir == RIGHT_TO_LEFT {
+self.cur_h = edge;
+}
+if self.mem[p as usize].b0() == VLIST_NODE {
 self.vlist_out();
 } else {
 self.hlist_out();
 }
 self.dvi_h = save_h;
 self.dvi_v = save_v;
-self.cur_h = edge + self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+self.cur_h = edge;
 self.cur_v = base_line;
 }
 }
 2 => { // rule_node
-self.rule_ht = self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
-self.rule_dp = self.mem[(p + DEPTH_OFFSET - self.size.mem_min) as usize].int();
-self.rule_wd = self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].int();
-break 'fin_rule_on12;
+self.rule_ht = self.mem[(p + HEIGHT_OFFSET) as usize].int();
+self.rule_dp = self.mem[(p + DEPTH_OFFSET) as usize].int();
+self.rule_wd = self.mem[(p + WIDTH_OFFSET) as usize].int();
+break 'fin_rule_on22;
 }
 8 => { // whatsit_node
 self.out_what(p);
+if (self.mem[p as usize].b1() >= LTX_BASE) && (self.mem[p as usize].b1() < (LTX_BASE + 2)) {
+self.cur_h = self.cur_h + self.mem[(p + WIDTH_OFFSET) as usize].int();
+}
 }
 10 => { // glue_node
-self.g = self.mem[(p + 1 - self.size.mem_min) as usize].lh();
-self.rule_wd = self.mem[(self.g + WIDTH_OFFSET - self.size.mem_min) as usize].int() - cur_g;
+self.g = self.mem[(p + 1) as usize].lh();
+self.rule_wd = self.mem[(self.g + WIDTH_OFFSET) as usize].int() - cur_g;
 if g_sign != NORMAL {
 if g_sign == STRETCHING {
-if self.mem[(self.g - self.size.mem_min) as usize].b0() == g_order {
-cur_glue = cur_glue + f64::from(self.mem[(self.g + 2 - self.size.mem_min) as usize].int());
-glue_temp = self.mem[(this_box + GLUE_OFFSET - self.size.mem_min) as usize].gr() * cur_glue;
+if self.mem[self.g as usize].b0() == g_order {
+cur_glue = cur_glue + f64::from(self.mem[(self.g + 2) as usize].int());
+glue_temp = self.mem[(this_box + GLUE_OFFSET) as usize].gr() * cur_glue;
 if glue_temp > 1000000000.0 {
 glue_temp = 1000000000.0;
 } else {
@@ -11413,9 +14381,9 @@ glue_temp = -1000000000.0;
 cur_g = round(glue_temp);
 }
 } else {
-if self.mem[(self.g - self.size.mem_min) as usize].b1() == g_order {
-cur_glue = cur_glue - f64::from(self.mem[(self.g + 3 - self.size.mem_min) as usize].int());
-glue_temp = self.mem[(this_box + GLUE_OFFSET - self.size.mem_min) as usize].gr() * cur_glue;
+if self.mem[self.g as usize].b1() == g_order {
+cur_glue = cur_glue - f64::from(self.mem[(self.g + 3) as usize].int());
+glue_temp = self.mem[(this_box + GLUE_OFFSET) as usize].gr() * cur_glue;
 if glue_temp > 1000000000.0 {
 glue_temp = 1000000000.0;
 } else {
@@ -11428,19 +14396,57 @@ cur_g = round(glue_temp);
 }
 }
 self.rule_wd = self.rule_wd + cur_g;
-if self.mem[(p - self.size.mem_min) as usize].b1() >= A_LEADERS {
-leader_box = self.mem[(p + 1 - self.size.mem_min) as usize].rh();
-if self.mem[(leader_box - self.size.mem_min) as usize].b0() == RULE_NODE {
-self.rule_ht = self.mem[(leader_box + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
-self.rule_dp = self.mem[(leader_box + DEPTH_OFFSET - self.size.mem_min) as usize].int();
-break 'fin_rule_on12;
+if self.etex_mode == 1 {
+if ((g_sign == STRETCHING) && (self.mem[self.g as usize].b0() == g_order)) || ((g_sign == SHRINKING) && (self.mem[self.g as usize].b1() == g_order)) {
+if self.mem[self.g as usize].rh() == 0 {
+self.free_node(self.g, GLUE_SPEC_SIZE);
+} else {
+let t23 = self.g as usize;
+let t24 = self.mem[self.g as usize].rh() - 1;
+self.mem[t23].set_rh(t24);
 }
-leader_wd = self.mem[(leader_box + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+if self.mem[p as usize].b1() < A_LEADERS {
+self.mem[p as usize].set_b0(KERN_NODE);
+let t26 = (p + WIDTH_OFFSET) as usize;
+let t27 = self.rule_wd;
+self.mem[t26].set_int(t27);
+} else {
+self.g = self.get_node(GLUE_SPEC_SIZE);
+let t28 = self.g as usize;
+let t29 = FILLL + 1;
+self.mem[t28].set_b0(t29);
+let t30 = self.g as usize;
+let t31 = FILLL + 1;
+self.mem[t30].set_b1(t31);
+let t32 = (self.g + WIDTH_OFFSET) as usize;
+let t33 = self.rule_wd;
+self.mem[t32].set_int(t33);
+let t34 = (self.g + 2) as usize;
+self.mem[t34].set_int(0);
+let t35 = (self.g + 3) as usize;
+self.mem[t35].set_int(0);
+let t36 = (p + 1) as usize;
+let t37 = self.g;
+self.mem[t36].set_lh(t37);
+}
+}
+}
+if self.mem[p as usize].b1() >= A_LEADERS {
+leader_box = self.mem[(p + 1) as usize].rh();
+if self.mem[leader_box as usize].b0() == RULE_NODE {
+self.rule_ht = self.mem[(leader_box + HEIGHT_OFFSET) as usize].int();
+self.rule_dp = self.mem[(leader_box + DEPTH_OFFSET) as usize].int();
+break 'fin_rule_on22;
+}
+leader_wd = self.mem[(leader_box + WIDTH_OFFSET) as usize].int();
 if (leader_wd > 0) && (self.rule_wd > 0) {
 self.rule_wd = self.rule_wd + 10;
+if self.cur_dir == RIGHT_TO_LEFT {
+self.cur_h = self.cur_h - 10;
+}
 edge = self.cur_h + self.rule_wd;
 lx = 0;
-if self.mem[(p - self.size.mem_min) as usize].b1() == A_LEADERS {
+if self.mem[p as usize].b1() == A_LEADERS {
 save_h = self.cur_h;
 self.cur_h = left_edge + (leader_wd * ((self.cur_h - left_edge) / leader_wd));
 if self.cur_h < save_h {
@@ -11449,7 +14455,7 @@ self.cur_h = self.cur_h + leader_wd;
 } else {
 self.lq = self.rule_wd / leader_wd;
 self.lr = self.rule_wd % leader_wd;
-if self.mem[(p - self.size.mem_min) as usize].b1() == C_LEADERS {
+if self.mem[p as usize].b1() == C_LEADERS {
 self.cur_h = self.cur_h + (self.lr / 2);
 } else {
 lx = self.lr / (self.lq + 1);
@@ -11457,7 +14463,7 @@ self.cur_h = self.cur_h + ((self.lr - ((self.lq - 1) * lx)) / 2);
 }
 }
 while (self.cur_h + leader_wd) <= edge {
-self.cur_v = base_line + self.mem[(leader_box + 4 - self.size.mem_min) as usize].int();
+self.cur_v = base_line + self.mem[(leader_box + 4) as usize].int();
 if self.cur_v != self.dvi_v {
 self.movement(self.cur_v - self.dvi_v, DOWN1);
 self.dvi_v = self.cur_v;
@@ -11469,9 +14475,12 @@ self.dvi_h = self.cur_h;
 }
 save_h = self.dvi_h;
 self.temp_ptr = leader_box;
+if self.cur_dir == RIGHT_TO_LEFT {
+self.cur_h = self.cur_h + leader_wd;
+}
 outer_doing_leaders = self.doing_leaders;
 self.doing_leaders = true;
-if self.mem[(leader_box - self.size.mem_min) as usize].b0() == VLIST_NODE {
+if self.mem[leader_box as usize].b0() == VLIST_NODE {
 self.vlist_out();
 } else {
 self.hlist_out();
@@ -11482,35 +14491,94 @@ self.dvi_h = save_h;
 self.cur_v = base_line;
 self.cur_h = (save_h + leader_wd) + lx;
 }
+if self.cur_dir == RIGHT_TO_LEFT {
+self.cur_h = edge;
+} else {
 self.cur_h = edge - 10;
-break 'next_p_on12;
+}
+break 'next_p_on22;
 }
 }
-break 'move_past_on12;
+break 'move_past_on22;
 }
-11 | 9 => { // kern_node, math_node
-self.cur_h = self.cur_h + self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+11 => { // kern_node
+self.cur_h = self.cur_h + self.mem[(p + WIDTH_OFFSET) as usize].int();
+}
+9 => { // math_node
+if self.etex_mode == 1 {
+if (self.mem[p as usize].b1() & 1 != 0) {
+if self.mem[self.lr_ptr as usize].lh() == ((L_CODE * (self.mem[p as usize].b1() / L_CODE)) + END_M_CODE) {
+self.temp_ptr = self.lr_ptr;
+self.lr_ptr = self.mem[self.temp_ptr as usize].rh();
+let t38 = self.temp_ptr as usize;
+let t39 = self.avail;
+self.mem[t38].set_rh(t39);
+self.avail = self.temp_ptr;
+self.dyn_used = self.dyn_used - 1;
+} else {
+if self.mem[p as usize].b1() > L_CODE {
+self.lr_problems = self.lr_problems + 1;
+}
+}
+} else {
+self.temp_ptr = self.get_avail();
+let t40 = self.temp_ptr as usize;
+let t41 = (L_CODE * (self.mem[p as usize].b1() / L_CODE)) + END_M_CODE;
+self.mem[t40].set_lh(t41);
+let t42 = self.temp_ptr as usize;
+let t43 = self.lr_ptr;
+self.mem[t42].set_rh(t43);
+self.lr_ptr = self.temp_ptr;
+if (self.mem[p as usize].b1() / R_CODE) != self.cur_dir {
+save_h = self.cur_h;
+self.temp_ptr = self.mem[p as usize].rh();
+self.rule_wd = self.mem[(p + WIDTH_OFFSET) as usize].int();
+self.free_node(p, SMALL_NODE_SIZE);
+self.cur_dir = 1 - self.cur_dir;
+p = self.new_edge(self.cur_dir, self.rule_wd);
+let t44 = prev_p as usize;
+self.mem[t44].set_rh(p);
+self.cur_h = (self.cur_h - left_edge) + self.rule_wd;
+let t49 = { let t45 = this_box; let t46 = self.new_edge(1 - self.cur_dir, 0); let t47 = cur_g; let t48 = cur_glue; self.reverse(t45, t46, t47, t48) };
+let t50 = p as usize;
+self.mem[t50].set_rh(t49);
+let t51 = (p + DEPTH_OFFSET) as usize;
+let t52 = self.cur_h;
+self.mem[t51].set_int(t52);
+self.cur_dir = 1 - self.cur_dir;
+self.cur_h = save_h;
+continue 'reswitch_again12;
+}
+}
+self.mem[p as usize].set_b0(KERN_NODE);
+}
+self.cur_h = self.cur_h + self.mem[(p + WIDTH_OFFSET) as usize].int();
 }
 6 => { // ligature_node
-let t13 = (self.size.mem_top - 12 - self.size.mem_min) as usize;
-let t14 = self.mem[(p + 1 - self.size.mem_min) as usize];
-self.mem[t13] = t14;
-let t15 = (self.size.mem_top - 12 - self.size.mem_min) as usize;
-let t16 = self.mem[(p - self.size.mem_min) as usize].rh();
-self.mem[t15].set_rh(t16);
+let t54 = (self.size.mem_top - 12) as usize;
+let t55 = self.mem[(p + 1) as usize];
+self.mem[t54] = t55;
+let t56 = (self.size.mem_top - 12) as usize;
+let t57 = self.mem[p as usize].rh();
+self.mem[t56].set_rh(t57);
 p = self.size.mem_top - 12;
-continue 'reswitch_again2;
+continue 'reswitch_again12;
+}
+14 => { // edge_node
+self.cur_h = self.cur_h + self.mem[(p + WIDTH_OFFSET) as usize].int();
+left_edge = self.cur_h + self.mem[(p + DEPTH_OFFSET) as usize].int();
+self.cur_dir = self.mem[p as usize].b1();
 }
 _ => {
 }
 }
-break 'next_p_on12;
+break 'next_p_on22;
 }
 if self.rule_ht == (-1073741824) {
-self.rule_ht = self.mem[(this_box + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+self.rule_ht = self.mem[(this_box + HEIGHT_OFFSET) as usize].int();
 }
 if self.rule_dp == (-1073741824) {
-self.rule_dp = self.mem[(this_box + DEPTH_OFFSET - self.size.mem_min) as usize].int();
+self.rule_dp = self.mem[(this_box + DEPTH_OFFSET) as usize].int();
 }
 self.rule_ht = self.rule_ht + self.rule_dp;
 if (self.rule_ht > 0) && (self.rule_wd > 0) {
@@ -11523,8 +14591,8 @@ if self.cur_v != self.dvi_v {
 self.movement(self.cur_v - self.dvi_v, DOWN1);
 self.dvi_v = self.cur_v;
 }
-let t17 = self.dvi_ptr as usize;
-self.dvi_buf[t17] = SET_RULE;
+let t58 = self.dvi_ptr as usize;
+self.dvi_buf[t58] = SET_RULE;
 self.dvi_ptr = self.dvi_ptr + 1;
 if self.dvi_ptr == self.dvi_limit {
 self.dvi_swap();
@@ -11537,9 +14605,34 @@ self.dvi_h = self.dvi_h + self.rule_wd;
 }
 self.cur_h = self.cur_h + self.rule_wd;
 }
-p = self.mem[(p - self.size.mem_min) as usize].rh();
+prev_p = p;
+p = self.mem[p as usize].rh();
 }
 break; }
+}
+if self.etex_mode == 1 {
+while self.mem[self.lr_ptr as usize].lh() != BEFORE {
+if self.mem[self.lr_ptr as usize].lh() > L_CODE {
+self.lr_problems = self.lr_problems + 10000;
+}
+self.temp_ptr = self.lr_ptr;
+self.lr_ptr = self.mem[self.temp_ptr as usize].rh();
+let t59 = self.temp_ptr as usize;
+let t60 = self.avail;
+self.mem[t59].set_rh(t60);
+self.avail = self.temp_ptr;
+self.dyn_used = self.dyn_used - 1;
+}
+self.temp_ptr = self.lr_ptr;
+self.lr_ptr = self.mem[self.temp_ptr as usize].rh();
+let t61 = self.temp_ptr as usize;
+let t62 = self.avail;
+self.mem[t61].set_rh(t62);
+self.avail = self.temp_ptr;
+self.dyn_used = self.dyn_used - 1;
+if (self.mem[this_box as usize].b1() - MIN_QUARTERWORD) == DLIST {
+self.cur_dir = RIGHT_TO_LEFT;
+}
 }
 self.prune_movements(save_loc);
 if self.cur_s > 0 {
@@ -11555,9 +14648,9 @@ let mut k: i32 = Default::default();
 let mut s: i32 = Default::default();
 let mut old_setting: i32 = Default::default();
 if self.eqtb[(INT_BASE + TRACING_OUTPUT_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.print_nl(338);
+self.print_nl(339);
 self.print_ln();
-self.print(829);
+self.print(840);
 }
 if self.term_offset > (self.size.max_print_line - 9) {
 self.print_ln();
@@ -11585,28 +14678,28 @@ self.show_box(p);
 self.end_diagnostic(true);
 }
 'done_on1: {
-if (((self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].int() > 1073741823) || (self.mem[(p + DEPTH_OFFSET - self.size.mem_min) as usize].int() > 1073741823)) || (((self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].int() + self.mem[(p + DEPTH_OFFSET - self.size.mem_min) as usize].int()) + self.eqtb[(DIMEN_BASE + V_OFFSET_CODE - ACTIVE_BASE) as usize].int()) > 1073741823)) || ((self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].int() + self.eqtb[(DIMEN_BASE + H_OFFSET_CODE - ACTIVE_BASE) as usize].int()) > 1073741823) {
+if (((self.mem[(p + HEIGHT_OFFSET) as usize].int() > 1073741823) || (self.mem[(p + DEPTH_OFFSET) as usize].int() > 1073741823)) || (((self.mem[(p + HEIGHT_OFFSET) as usize].int() + self.mem[(p + DEPTH_OFFSET) as usize].int()) + self.eqtb[(DIMEN_BASE + V_OFFSET_CODE - ACTIVE_BASE) as usize].int()) > 1073741823)) || ((self.mem[(p + WIDTH_OFFSET) as usize].int() + self.eqtb[(DIMEN_BASE + H_OFFSET_CODE - ACTIVE_BASE) as usize].int()) > 1073741823) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(833);
+self.print_nl(263);
+self.print(844);
 self.help_ptr = 2;
-self.help_line[1] = 834;
-self.help_line[0] = 835;
+self.help_line[1] = 845;
+self.help_line[0] = 846;
 self.error();
 if self.eqtb[(INT_BASE + TRACING_OUTPUT_CODE - ACTIVE_BASE) as usize].int() <= 0 {
 self.begin_diagnostic();
-self.print_nl(836);
+self.print_nl(847);
 self.show_box(p);
 self.end_diagnostic(true);
 }
 break 'done_on1;
 }
-if ((self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].int() + self.mem[(p + DEPTH_OFFSET - self.size.mem_min) as usize].int()) + self.eqtb[(DIMEN_BASE + V_OFFSET_CODE - ACTIVE_BASE) as usize].int()) > self.max_v {
-self.max_v = (self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].int() + self.mem[(p + DEPTH_OFFSET - self.size.mem_min) as usize].int()) + self.eqtb[(DIMEN_BASE + V_OFFSET_CODE - ACTIVE_BASE) as usize].int();
+if ((self.mem[(p + HEIGHT_OFFSET) as usize].int() + self.mem[(p + DEPTH_OFFSET) as usize].int()) + self.eqtb[(DIMEN_BASE + V_OFFSET_CODE - ACTIVE_BASE) as usize].int()) > self.max_v {
+self.max_v = (self.mem[(p + HEIGHT_OFFSET) as usize].int() + self.mem[(p + DEPTH_OFFSET) as usize].int()) + self.eqtb[(DIMEN_BASE + V_OFFSET_CODE - ACTIVE_BASE) as usize].int();
 }
-if (self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].int() + self.eqtb[(DIMEN_BASE + H_OFFSET_CODE - ACTIVE_BASE) as usize].int()) > self.max_h {
-self.max_h = self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].int() + self.eqtb[(DIMEN_BASE + H_OFFSET_CODE - ACTIVE_BASE) as usize].int();
+if (self.mem[(p + WIDTH_OFFSET) as usize].int() + self.eqtb[(DIMEN_BASE + H_OFFSET_CODE - ACTIVE_BASE) as usize].int()) > self.max_h {
+self.max_h = self.mem[(p + WIDTH_OFFSET) as usize].int() + self.eqtb[(DIMEN_BASE + H_OFFSET_CODE - ACTIVE_BASE) as usize].int();
 }
 self.dvi_h = 0;
 self.dvi_v = 0;
@@ -11616,9 +14709,9 @@ if self.output_file_name == 0 {
 if self.job_name == 0 {
 self.open_log_file();
 }
-self.pack_job_name(794);
+self.pack_job_name(805);
 while !self.b_open_out(Stream::DviFile) {
-self.prompt_file_name(795, 794);
+self.prompt_file_name(806, 805);
 }
 self.output_file_name = self.b_make_name_string(Stream::DviFile);
 }
@@ -11641,7 +14734,7 @@ self.prepare_mag();
 self.dvi_four(self.eqtb[(INT_BASE + MAG_CODE - ACTIVE_BASE) as usize].int());
 old_setting = self.selector;
 self.selector = NEW_STRING;
-self.print(827);
+self.print(838);
 self.print_int(self.eqtb[(INT_BASE + YEAR_CODE - ACTIVE_BASE) as usize].int());
 self.print_char(46);
 self.print_two(self.eqtb[(INT_BASE + MONTH_CODE - ACTIVE_BASE) as usize].int());
@@ -11681,9 +14774,12 @@ self.dvi_four(self.eqtb[(COUNT_BASE + k - ACTIVE_BASE) as usize].int());
 }
 self.dvi_four(self.last_bop);
 self.last_bop = page_loc;
-self.cur_v = self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].int() + self.eqtb[(DIMEN_BASE + V_OFFSET_CODE - ACTIVE_BASE) as usize].int();
+if self.ltx_on {
+self.ltx_begin_page();
+}
+self.cur_v = self.mem[(p + HEIGHT_OFFSET) as usize].int() + self.eqtb[(DIMEN_BASE + V_OFFSET_CODE - ACTIVE_BASE) as usize].int();
 self.temp_ptr = p;
-if self.mem[(p - self.size.mem_min) as usize].b0() == VLIST_NODE {
+if self.mem[p as usize].b0() == VLIST_NODE {
 self.vlist_out();
 } else {
 self.hlist_out();
@@ -11697,13 +14793,32 @@ self.dvi_swap();
 self.total_pages = self.total_pages + 1;
 self.cur_s = -1;
 }
+if self.ltx_on {
+self.ltx_ship_page(p);
+}
+if self.etex_mode == 1 {
+if self.lr_problems > 0 {
+self.print_ln();
+self.print_nl(1367);
+self.print_int(self.lr_problems / 10000);
+self.print(1368);
+self.print_int(self.lr_problems % 10000);
+self.print(1369);
+self.lr_problems = 0;
+self.print_char(41);
+self.print_ln();
+}
+if (self.lr_ptr != 0) || (self.cur_dir != LEFT_TO_RIGHT) {
+self.confusion(1371);
+}
+}
 if self.eqtb[(INT_BASE + TRACING_OUTPUT_CODE - ACTIVE_BASE) as usize].int() <= 0 {
 self.print_char(93);
 }
 self.dead_cycles = 0;
 self.flush_terminal();
 if self.eqtb[(INT_BASE + TRACING_STATS_CODE - ACTIVE_BASE) as usize].int() > 1 {
-self.print_nl(830);
+self.print_nl(841);
 self.print_int(self.var_used);
 self.print_char(38);
 self.print_int(self.dyn_used);
@@ -11711,11 +14826,11 @@ self.print_char(59);
 }
 self.flush_node_list(p);
 if self.eqtb[(INT_BASE + TRACING_STATS_CODE - ACTIVE_BASE) as usize].int() > 1 {
-self.print(831);
+self.print(842);
 self.print_int(self.var_used);
 self.print_char(38);
 self.print_int(self.dyn_used);
-self.print(832);
+self.print(843);
 self.print_int((self.hi_mem_min - self.lo_mem_max) - 1);
 self.print_ln();
 }
@@ -11728,10 +14843,10 @@ if three_codes {
 s = self.save_stack[(self.save_ptr + 0) as usize].int();
 }
 'found_on1: {
-if self.scan_keyword(842) {
+if self.scan_keyword(853) {
 spec_code = EXACTLY;
 } else {
-if self.scan_keyword(843) {
+if self.scan_keyword(854) {
 spec_code = ADDITIONAL;
 } else {
 spec_code = ADDITIONAL;
@@ -11769,13 +14884,15 @@ let mut o: i32 = Default::default();
 let mut f: i32 = Default::default();
 let mut i: Word = Default::default();
 let mut hd: i32 = Default::default();
+let mut state1 = 0; 'go1: loop { match state1 {
+0 => {
 self.last_badness = 0;
 r = self.get_node(BOX_NODE_SIZE);
-self.mem[(r - self.size.mem_min) as usize].set_b0(HLIST_NODE);
-self.mem[(r - self.size.mem_min) as usize].set_b1(MIN_QUARTERWORD);
-self.mem[(r + 4 - self.size.mem_min) as usize].set_int(0);
+self.mem[r as usize].set_b0(HLIST_NODE);
+self.mem[r as usize].set_b1(MIN_QUARTERWORD);
+self.mem[(r + 4) as usize].set_int(0);
 q = r + LIST_OFFSET;
-self.mem[(q - self.size.mem_min) as usize].set_rh(p);
+self.mem[q as usize].set_rh(p);
 h = 0;
 d = 0;
 x = 0;
@@ -11787,11 +14904,20 @@ self.total_stretch[(FILL - NORMAL) as usize] = 0;
 self.total_shrink[(FILL - NORMAL) as usize] = 0;
 self.total_stretch[(FILLL - NORMAL) as usize] = 0;
 self.total_shrink[(FILLL - NORMAL) as usize] = 0;
+if self.eqtb[(ETEX_STATE_BASE + TEXXET_CODE - ACTIVE_BASE) as usize].int() > 0 {
+self.temp_ptr = self.get_avail();
+let t14 = self.temp_ptr as usize;
+self.mem[t14].set_lh(BEFORE);
+let t15 = self.temp_ptr as usize;
+let t16 = self.lr_ptr;
+self.mem[t15].set_rh(t16);
+self.lr_ptr = self.temp_ptr;
+}
 while p != 0 {
-'reswitch_again14: loop {
+'reswitch_again17: loop {
 while p >= self.hi_mem_min {
-f = self.mem[(p - self.size.mem_min) as usize].b0();
-i = self.font_info[(self.char_base[(f - FONT_BASE) as usize] + self.mem[(p - self.size.mem_min) as usize].b1()) as usize];
+f = self.mem[p as usize].b0();
+i = self.font_info[(self.char_base[(f - FONT_BASE) as usize] + self.mem[p as usize].b1()) as usize];
 hd = i.b1() - MIN_QUARTERWORD;
 x = x + self.font_info[(self.width_base[(f - FONT_BASE) as usize] + i.b0()) as usize].int();
 s = self.font_info[(self.height_base[(f - FONT_BASE) as usize] + (hd / 16)) as usize].int();
@@ -11802,109 +14928,145 @@ s = self.font_info[(self.depth_base[(f - FONT_BASE) as usize] + (hd % 16)) as us
 if s > d {
 d = s;
 }
-p = self.mem[(p - self.size.mem_min) as usize].rh();
+p = self.mem[p as usize].rh();
 }
 if p != 0 {
-match self.mem[(p - self.size.mem_min) as usize].b0() {
+match self.mem[p as usize].b0() {
 0 | 1 | 2 | 13 => { // hlist_node, vlist_node, rule_node, unset_node
-x = x + self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].int();
-if self.mem[(p - self.size.mem_min) as usize].b0() >= RULE_NODE {
+x = x + self.mem[(p + WIDTH_OFFSET) as usize].int();
+if self.mem[p as usize].b0() >= RULE_NODE {
 s = 0;
 } else {
-s = self.mem[(p + 4 - self.size.mem_min) as usize].int();
+s = self.mem[(p + 4) as usize].int();
 }
-if (self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].int() - s) > h {
-h = self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].int() - s;
+if (self.mem[(p + HEIGHT_OFFSET) as usize].int() - s) > h {
+h = self.mem[(p + HEIGHT_OFFSET) as usize].int() - s;
 }
-if (self.mem[(p + DEPTH_OFFSET - self.size.mem_min) as usize].int() + s) > d {
-d = self.mem[(p + DEPTH_OFFSET - self.size.mem_min) as usize].int() + s;
+if (self.mem[(p + DEPTH_OFFSET) as usize].int() + s) > d {
+d = self.mem[(p + DEPTH_OFFSET) as usize].int() + s;
 }
 }
 3 | 4 | 5 => { // ins_node, mark_node, adjust_node
 if self.adjust_tail != 0 {
-while self.mem[(q - self.size.mem_min) as usize].rh() != p {
-q = self.mem[(q - self.size.mem_min) as usize].rh();
+while self.mem[q as usize].rh() != p {
+q = self.mem[q as usize].rh();
 }
-if self.mem[(p - self.size.mem_min) as usize].b0() == ADJUST_NODE {
-let t15 = (self.adjust_tail - self.size.mem_min) as usize;
-let t16 = self.mem[(p + 1 - self.size.mem_min) as usize].int();
-self.mem[t15].set_rh(t16);
-while self.mem[(self.adjust_tail - self.size.mem_min) as usize].rh() != 0 {
-self.adjust_tail = self.mem[(self.adjust_tail - self.size.mem_min) as usize].rh();
+if self.mem[p as usize].b0() == ADJUST_NODE {
+let t18 = self.adjust_tail as usize;
+let t19 = self.mem[(p + 1) as usize].int();
+self.mem[t18].set_rh(t19);
+while self.mem[self.adjust_tail as usize].rh() != 0 {
+self.adjust_tail = self.mem[self.adjust_tail as usize].rh();
 }
-p = self.mem[(p - self.size.mem_min) as usize].rh();
-self.free_node(self.mem[(q - self.size.mem_min) as usize].rh(), SMALL_NODE_SIZE);
+p = self.mem[p as usize].rh();
+self.free_node(self.mem[q as usize].rh(), SMALL_NODE_SIZE);
 } else {
-let t17 = (self.adjust_tail - self.size.mem_min) as usize;
-self.mem[t17].set_rh(p);
+let t20 = self.adjust_tail as usize;
+self.mem[t20].set_rh(p);
 self.adjust_tail = p;
-p = self.mem[(p - self.size.mem_min) as usize].rh();
+p = self.mem[p as usize].rh();
 }
-self.mem[(q - self.size.mem_min) as usize].set_rh(p);
+self.mem[q as usize].set_rh(p);
 p = q;
 }
 }
 8 => { // whatsit_node
+if (self.mem[p as usize].b1() >= LTX_BASE) && (self.mem[p as usize].b1() < (LTX_BASE + 2)) {
+x = x + self.mem[(p + WIDTH_OFFSET) as usize].int();
+if self.mem[(p + HEIGHT_OFFSET) as usize].int() > h {
+h = self.mem[(p + HEIGHT_OFFSET) as usize].int();
+}
+if self.mem[(p + DEPTH_OFFSET) as usize].int() > d {
+d = self.mem[(p + DEPTH_OFFSET) as usize].int();
+}
+}
 }
 10 => { // glue_node
-g = self.mem[(p + 1 - self.size.mem_min) as usize].lh();
-x = x + self.mem[(g + WIDTH_OFFSET - self.size.mem_min) as usize].int();
-o = self.mem[(g - self.size.mem_min) as usize].b0();
-let t19 = (o - NORMAL) as usize;
-let t20 = self.total_stretch[(o - NORMAL) as usize] + self.mem[(g + 2 - self.size.mem_min) as usize].int();
-self.total_stretch[t19] = t20;
-o = self.mem[(g - self.size.mem_min) as usize].b1();
-let t21 = (o - NORMAL) as usize;
-let t22 = self.total_shrink[(o - NORMAL) as usize] + self.mem[(g + 3 - self.size.mem_min) as usize].int();
-self.total_shrink[t21] = t22;
-if self.mem[(p - self.size.mem_min) as usize].b1() >= A_LEADERS {
-g = self.mem[(p + 1 - self.size.mem_min) as usize].rh();
-if self.mem[(g + HEIGHT_OFFSET - self.size.mem_min) as usize].int() > h {
-h = self.mem[(g + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+g = self.mem[(p + 1) as usize].lh();
+x = x + self.mem[(g + WIDTH_OFFSET) as usize].int();
+o = self.mem[g as usize].b0();
+let t22 = (o - NORMAL) as usize;
+let t23 = self.total_stretch[(o - NORMAL) as usize] + self.mem[(g + 2) as usize].int();
+self.total_stretch[t22] = t23;
+o = self.mem[g as usize].b1();
+let t24 = (o - NORMAL) as usize;
+let t25 = self.total_shrink[(o - NORMAL) as usize] + self.mem[(g + 3) as usize].int();
+self.total_shrink[t24] = t25;
+if self.mem[p as usize].b1() >= A_LEADERS {
+g = self.mem[(p + 1) as usize].rh();
+if self.mem[(g + HEIGHT_OFFSET) as usize].int() > h {
+h = self.mem[(g + HEIGHT_OFFSET) as usize].int();
 }
-if self.mem[(g + DEPTH_OFFSET - self.size.mem_min) as usize].int() > d {
-d = self.mem[(g + DEPTH_OFFSET - self.size.mem_min) as usize].int();
+if self.mem[(g + DEPTH_OFFSET) as usize].int() > d {
+d = self.mem[(g + DEPTH_OFFSET) as usize].int();
 }
 }
 }
-11 | 9 => { // kern_node, math_node
-x = x + self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+11 => { // kern_node
+x = x + self.mem[(p + WIDTH_OFFSET) as usize].int();
+}
+9 => { // math_node
+x = x + self.mem[(p + WIDTH_OFFSET) as usize].int();
+if self.eqtb[(ETEX_STATE_BASE + TEXXET_CODE - ACTIVE_BASE) as usize].int() > 0 {
+if (self.mem[p as usize].b1() & 1 != 0) {
+if self.mem[self.lr_ptr as usize].lh() == ((L_CODE * (self.mem[p as usize].b1() / L_CODE)) + END_M_CODE) {
+self.temp_ptr = self.lr_ptr;
+self.lr_ptr = self.mem[self.temp_ptr as usize].rh();
+let t26 = self.temp_ptr as usize;
+let t27 = self.avail;
+self.mem[t26].set_rh(t27);
+self.avail = self.temp_ptr;
+self.dyn_used = self.dyn_used - 1;
+} else {
+self.lr_problems = self.lr_problems + 1;
+self.mem[p as usize].set_b0(KERN_NODE);
+self.mem[p as usize].set_b1(EXPLICIT);
+}
+} else {
+self.temp_ptr = self.get_avail();
+let t30 = self.temp_ptr as usize;
+let t31 = (L_CODE * (self.mem[p as usize].b1() / L_CODE)) + END_M_CODE;
+self.mem[t30].set_lh(t31);
+let t32 = self.temp_ptr as usize;
+let t33 = self.lr_ptr;
+self.mem[t32].set_rh(t33);
+self.lr_ptr = self.temp_ptr;
+}
+}
 }
 6 => { // ligature_node
-let t23 = (self.size.mem_top - 12 - self.size.mem_min) as usize;
-let t24 = self.mem[(p + 1 - self.size.mem_min) as usize];
-self.mem[t23] = t24;
-let t25 = (self.size.mem_top - 12 - self.size.mem_min) as usize;
-let t26 = self.mem[(p - self.size.mem_min) as usize].rh();
-self.mem[t25].set_rh(t26);
+let t34 = (self.size.mem_top - 12) as usize;
+let t35 = self.mem[(p + 1) as usize];
+self.mem[t34] = t35;
+let t36 = (self.size.mem_top - 12) as usize;
+let t37 = self.mem[p as usize].rh();
+self.mem[t36].set_rh(t37);
 p = self.size.mem_top - 12;
-continue 'reswitch_again14;
+continue 'reswitch_again17;
 }
 _ => {
 }
 }
-p = self.mem[(p - self.size.mem_min) as usize].rh();
+p = self.mem[p as usize].rh();
 }
 break; }
 }
 if self.adjust_tail != 0 {
-let t27 = (self.adjust_tail - self.size.mem_min) as usize;
-self.mem[t27].set_rh(0);
+let t38 = self.adjust_tail as usize;
+self.mem[t38].set_rh(0);
 }
-self.mem[(r + HEIGHT_OFFSET - self.size.mem_min) as usize].set_int(h);
-self.mem[(r + DEPTH_OFFSET - self.size.mem_min) as usize].set_int(d);
+self.mem[(r + HEIGHT_OFFSET) as usize].set_int(h);
+self.mem[(r + DEPTH_OFFSET) as usize].set_int(d);
 if m == ADDITIONAL {
 w = x + w;
 }
-self.mem[(r + WIDTH_OFFSET - self.size.mem_min) as usize].set_int(w);
+self.mem[(r + WIDTH_OFFSET) as usize].set_int(w);
 x = w - x;
-'exit_on1: {
-'common_ending_on1: {
 if x == 0 {
-self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].set_b0(NORMAL);
-self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].set_b1(NORMAL);
-self.mem[(r + GLUE_OFFSET - self.size.mem_min) as usize].set_gr(0.0);
-break 'exit_on1;
+self.mem[(r + LIST_OFFSET) as usize].set_b0(NORMAL);
+self.mem[(r + LIST_OFFSET) as usize].set_b1(NORMAL);
+self.mem[(r + GLUE_OFFSET) as usize].set_gr(0.0);
+{ state1 = 2; continue 'go1; };
 } else {
 if x > 0 {
 if self.total_stretch[(FILLL - NORMAL) as usize] != 0 {
@@ -11920,33 +15082,33 @@ o = NORMAL;
 }
 }
 }
-self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].set_b1(o);
-self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].set_b0(STRETCHING);
+self.mem[(r + LIST_OFFSET) as usize].set_b1(o);
+self.mem[(r + LIST_OFFSET) as usize].set_b0(STRETCHING);
 if self.total_stretch[(o - NORMAL) as usize] != 0 {
-let t36 = (r + GLUE_OFFSET - self.size.mem_min) as usize;
-let t37 = f64::from(x) / f64::from(self.total_stretch[(o - NORMAL) as usize]);
-self.mem[t36].set_gr(t37);
+let t47 = (r + GLUE_OFFSET) as usize;
+let t48 = f64::from(x) / f64::from(self.total_stretch[(o - NORMAL) as usize]);
+self.mem[t47].set_gr(t48);
 } else {
-self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].set_b0(NORMAL);
-self.mem[(r + GLUE_OFFSET - self.size.mem_min) as usize].set_gr(0.0);
+self.mem[(r + LIST_OFFSET) as usize].set_b0(NORMAL);
+self.mem[(r + GLUE_OFFSET) as usize].set_gr(0.0);
 }
 if o == NORMAL {
-if self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].rh() != 0 {
+if self.mem[(r + LIST_OFFSET) as usize].rh() != 0 {
 self.last_badness = self.badness(x, self.total_stretch[(NORMAL - NORMAL) as usize]);
 if self.last_badness > self.eqtb[(INT_BASE + HBADNESS_CODE - ACTIVE_BASE) as usize].int() {
 self.print_ln();
 if self.last_badness > 100 {
-self.print_nl(844);
+self.print_nl(855);
 } else {
-self.print_nl(845);
+self.print_nl(856);
 }
-self.print(846);
+self.print(857);
 self.print_int(self.last_badness);
-break 'common_ending_on1;
+{ state1 = 1; continue 'go1; };
 }
 }
 }
-break 'exit_on1;
+{ state1 = 2; continue 'go1; };
 } else {
 if self.total_shrink[(FILLL - NORMAL) as usize] != 0 {
 o = FILLL;
@@ -11961,79 +15123,124 @@ o = NORMAL;
 }
 }
 }
-self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].set_b1(o);
-self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].set_b0(SHRINKING);
+self.mem[(r + LIST_OFFSET) as usize].set_b1(o);
+self.mem[(r + LIST_OFFSET) as usize].set_b0(SHRINKING);
 if self.total_shrink[(o - NORMAL) as usize] != 0 {
-let t42 = (r + GLUE_OFFSET - self.size.mem_min) as usize;
-let t43 = f64::from(-x) / f64::from(self.total_shrink[(o - NORMAL) as usize]);
-self.mem[t42].set_gr(t43);
+let t53 = (r + GLUE_OFFSET) as usize;
+let t54 = f64::from(-x) / f64::from(self.total_shrink[(o - NORMAL) as usize]);
+self.mem[t53].set_gr(t54);
 } else {
-self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].set_b0(NORMAL);
-self.mem[(r + GLUE_OFFSET - self.size.mem_min) as usize].set_gr(0.0);
+self.mem[(r + LIST_OFFSET) as usize].set_b0(NORMAL);
+self.mem[(r + GLUE_OFFSET) as usize].set_gr(0.0);
 }
-if ((self.total_shrink[(o - NORMAL) as usize] < (-x)) && (o == NORMAL)) && (self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].rh() != 0) {
+if ((self.total_shrink[(o - NORMAL) as usize] < (-x)) && (o == NORMAL)) && (self.mem[(r + LIST_OFFSET) as usize].rh() != 0) {
 self.last_badness = 1000000;
-self.mem[(r + GLUE_OFFSET - self.size.mem_min) as usize].set_gr(1.0);
+self.mem[(r + GLUE_OFFSET) as usize].set_gr(1.0);
 if (((-x) - self.total_shrink[(NORMAL - NORMAL) as usize]) > self.eqtb[(DIMEN_BASE + HFUZZ_CODE - ACTIVE_BASE) as usize].int()) || (self.eqtb[(INT_BASE + HBADNESS_CODE - ACTIVE_BASE) as usize].int() < 100) {
 if (self.eqtb[(DIMEN_BASE + OVERFULL_RULE_CODE - ACTIVE_BASE) as usize].int() > 0) && (((-x) - self.total_shrink[(NORMAL - NORMAL) as usize]) > self.eqtb[(DIMEN_BASE + HFUZZ_CODE - ACTIVE_BASE) as usize].int()) {
-while self.mem[(q - self.size.mem_min) as usize].rh() != 0 {
-q = self.mem[(q - self.size.mem_min) as usize].rh();
+while self.mem[q as usize].rh() != 0 {
+q = self.mem[q as usize].rh();
 }
-let t47 = self.new_rule();
-let t48 = (q - self.size.mem_min) as usize;
-self.mem[t48].set_rh(t47);
-let t49 = (self.mem[(q - self.size.mem_min) as usize].rh() + WIDTH_OFFSET - self.size.mem_min) as usize;
-let t50 = self.eqtb[(DIMEN_BASE + OVERFULL_RULE_CODE - ACTIVE_BASE) as usize].int();
-self.mem[t49].set_int(t50);
+let t58 = self.new_rule();
+let t59 = q as usize;
+self.mem[t59].set_rh(t58);
+let t60 = (self.mem[q as usize].rh() + WIDTH_OFFSET) as usize;
+let t61 = self.eqtb[(DIMEN_BASE + OVERFULL_RULE_CODE - ACTIVE_BASE) as usize].int();
+self.mem[t60].set_int(t61);
 }
 self.print_ln();
-self.print_nl(852);
+self.print_nl(863);
 self.print_scaled((-x) - self.total_shrink[(NORMAL - NORMAL) as usize]);
-self.print(853);
-break 'common_ending_on1;
+self.print(864);
+{ state1 = 1; continue 'go1; };
 }
 } else {
 if o == NORMAL {
-if self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].rh() != 0 {
+if self.mem[(r + LIST_OFFSET) as usize].rh() != 0 {
 self.last_badness = self.badness(-x, self.total_shrink[(NORMAL - NORMAL) as usize]);
 if self.last_badness > self.eqtb[(INT_BASE + HBADNESS_CODE - ACTIVE_BASE) as usize].int() {
 self.print_ln();
-self.print_nl(854);
+self.print_nl(865);
 self.print_int(self.last_badness);
-break 'common_ending_on1;
+{ state1 = 1; continue 'go1; };
 }
 }
 }
 }
-break 'exit_on1;
+{ state1 = 2; continue 'go1; };
 }
 }
-}
+state1 = 1; }
+1 => {
 if self.output_active {
-self.print(847);
+self.print(858);
 } else {
 if self.pack_begin_line != 0 {
 if self.pack_begin_line > 0 {
-self.print(848);
+self.print(859);
 } else {
-self.print(849);
+self.print(860);
 }
 self.print_int(self.pack_begin_line.abs());
-self.print(850);
+self.print(861);
 } else {
-self.print(851);
+self.print(862);
 }
 self.print_int(self.line);
 }
 self.print_ln();
 self.font_in_short_display = FONT_BASE;
-self.short_display(self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].rh());
+self.short_display(self.mem[(r + LIST_OFFSET) as usize].rh());
 self.print_ln();
 self.begin_diagnostic();
 self.show_box(r);
 self.end_diagnostic(true);
+state1 = 2; }
+_ => {
+if self.eqtb[(ETEX_STATE_BASE + TEXXET_CODE - ACTIVE_BASE) as usize].int() > 0 {
+if self.mem[self.lr_ptr as usize].lh() != BEFORE {
+while self.mem[q as usize].rh() != 0 {
+q = self.mem[q as usize].rh();
+}
+loop {
+self.temp_ptr = q;
+q = self.new_math(0, self.mem[self.lr_ptr as usize].lh());
+let t62 = self.temp_ptr as usize;
+self.mem[t62].set_rh(q);
+self.lr_problems = self.lr_problems + 10000;
+self.temp_ptr = self.lr_ptr;
+self.lr_ptr = self.mem[self.temp_ptr as usize].rh();
+let t63 = self.temp_ptr as usize;
+let t64 = self.avail;
+self.mem[t63].set_rh(t64);
+self.avail = self.temp_ptr;
+self.dyn_used = self.dyn_used - 1;
+if self.mem[self.lr_ptr as usize].lh() == BEFORE { break; } }
+}
+if self.lr_problems > 0 {
+self.print_ln();
+self.print_nl(1367);
+self.print_int(self.lr_problems / 10000);
+self.print(1368);
+self.print_int(self.lr_problems % 10000);
+self.print(1369);
+self.lr_problems = 0;
+{ state1 = 1; continue 'go1; };
+}
+self.temp_ptr = self.lr_ptr;
+self.lr_ptr = self.mem[self.temp_ptr as usize].rh();
+let t65 = self.temp_ptr as usize;
+let t66 = self.avail;
+self.mem[t65].set_rh(t66);
+self.avail = self.temp_ptr;
+self.dyn_used = self.dyn_used - 1;
+if self.lr_ptr != 0 {
+self.confusion(1366);
+}
 }
 result = r;
+break; }
+} }
 result }
 
 pub fn vpackage(&mut self, mut p: i32, mut h: i32, mut m: i32, mut l: i32) -> i32 {
@@ -12047,10 +15254,10 @@ let mut g: i32 = Default::default();
 let mut o: i32 = Default::default();
 self.last_badness = 0;
 r = self.get_node(BOX_NODE_SIZE);
-self.mem[(r - self.size.mem_min) as usize].set_b0(VLIST_NODE);
-self.mem[(r - self.size.mem_min) as usize].set_b1(MIN_QUARTERWORD);
-self.mem[(r + 4 - self.size.mem_min) as usize].set_int(0);
-self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].set_rh(p);
+self.mem[r as usize].set_b0(VLIST_NODE);
+self.mem[r as usize].set_b1(MIN_QUARTERWORD);
+self.mem[(r + 4) as usize].set_int(0);
+self.mem[(r + LIST_OFFSET) as usize].set_rh(p);
 w = 0;
 d = 0;
 x = 0;
@@ -12064,71 +15271,78 @@ self.total_stretch[(FILLL - NORMAL) as usize] = 0;
 self.total_shrink[(FILLL - NORMAL) as usize] = 0;
 while p != 0 {
 if p >= self.hi_mem_min {
-self.confusion(855);
+self.confusion(866);
 } else {
-match self.mem[(p - self.size.mem_min) as usize].b0() {
+match self.mem[p as usize].b0() {
 0 | 1 | 2 | 13 => { // hlist_node, vlist_node, rule_node, unset_node
-x = (x + d) + self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
-d = self.mem[(p + DEPTH_OFFSET - self.size.mem_min) as usize].int();
-if self.mem[(p - self.size.mem_min) as usize].b0() >= RULE_NODE {
+x = (x + d) + self.mem[(p + HEIGHT_OFFSET) as usize].int();
+d = self.mem[(p + DEPTH_OFFSET) as usize].int();
+if self.mem[p as usize].b0() >= RULE_NODE {
 s = 0;
 } else {
-s = self.mem[(p + 4 - self.size.mem_min) as usize].int();
+s = self.mem[(p + 4) as usize].int();
 }
-if (self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].int() + s) > w {
-w = self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].int() + s;
+if (self.mem[(p + WIDTH_OFFSET) as usize].int() + s) > w {
+w = self.mem[(p + WIDTH_OFFSET) as usize].int() + s;
 }
 }
 8 => { // whatsit_node
+if (self.mem[p as usize].b1() >= LTX_BASE) && (self.mem[p as usize].b1() < (LTX_BASE + 2)) {
+x = (x + d) + self.mem[(p + HEIGHT_OFFSET) as usize].int();
+d = self.mem[(p + DEPTH_OFFSET) as usize].int();
+if self.mem[(p + WIDTH_OFFSET) as usize].int() > w {
+w = self.mem[(p + WIDTH_OFFSET) as usize].int();
+}
+}
 }
 10 => { // glue_node
 x = x + d;
 d = 0;
-g = self.mem[(p + 1 - self.size.mem_min) as usize].lh();
-x = x + self.mem[(g + WIDTH_OFFSET - self.size.mem_min) as usize].int();
-o = self.mem[(g - self.size.mem_min) as usize].b0();
+g = self.mem[(p + 1) as usize].lh();
+x = x + self.mem[(g + WIDTH_OFFSET) as usize].int();
+o = self.mem[g as usize].b0();
 let t14 = (o - NORMAL) as usize;
-let t15 = self.total_stretch[(o - NORMAL) as usize] + self.mem[(g + 2 - self.size.mem_min) as usize].int();
+let t15 = self.total_stretch[(o - NORMAL) as usize] + self.mem[(g + 2) as usize].int();
 self.total_stretch[t14] = t15;
-o = self.mem[(g - self.size.mem_min) as usize].b1();
+o = self.mem[g as usize].b1();
 let t16 = (o - NORMAL) as usize;
-let t17 = self.total_shrink[(o - NORMAL) as usize] + self.mem[(g + 3 - self.size.mem_min) as usize].int();
+let t17 = self.total_shrink[(o - NORMAL) as usize] + self.mem[(g + 3) as usize].int();
 self.total_shrink[t16] = t17;
-if self.mem[(p - self.size.mem_min) as usize].b1() >= A_LEADERS {
-g = self.mem[(p + 1 - self.size.mem_min) as usize].rh();
-if self.mem[(g + WIDTH_OFFSET - self.size.mem_min) as usize].int() > w {
-w = self.mem[(g + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+if self.mem[p as usize].b1() >= A_LEADERS {
+g = self.mem[(p + 1) as usize].rh();
+if self.mem[(g + WIDTH_OFFSET) as usize].int() > w {
+w = self.mem[(g + WIDTH_OFFSET) as usize].int();
 }
 }
 }
 11 => { // kern_node
-x = (x + d) + self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+x = (x + d) + self.mem[(p + WIDTH_OFFSET) as usize].int();
 d = 0;
 }
 _ => {
 }
 }
 }
-p = self.mem[(p - self.size.mem_min) as usize].rh();
+p = self.mem[p as usize].rh();
 }
-self.mem[(r + WIDTH_OFFSET - self.size.mem_min) as usize].set_int(w);
+self.mem[(r + WIDTH_OFFSET) as usize].set_int(w);
 if d > l {
 x = (x + d) - l;
-self.mem[(r + DEPTH_OFFSET - self.size.mem_min) as usize].set_int(l);
+self.mem[(r + DEPTH_OFFSET) as usize].set_int(l);
 } else {
-self.mem[(r + DEPTH_OFFSET - self.size.mem_min) as usize].set_int(d);
+self.mem[(r + DEPTH_OFFSET) as usize].set_int(d);
 }
 if m == ADDITIONAL {
 h = x + h;
 }
-self.mem[(r + HEIGHT_OFFSET - self.size.mem_min) as usize].set_int(h);
+self.mem[(r + HEIGHT_OFFSET) as usize].set_int(h);
 x = h - x;
 'exit_on1: {
 'common_ending_on1: {
 if x == 0 {
-self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].set_b0(NORMAL);
-self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].set_b1(NORMAL);
-self.mem[(r + GLUE_OFFSET - self.size.mem_min) as usize].set_gr(0.0);
+self.mem[(r + LIST_OFFSET) as usize].set_b0(NORMAL);
+self.mem[(r + LIST_OFFSET) as usize].set_b1(NORMAL);
+self.mem[(r + GLUE_OFFSET) as usize].set_gr(0.0);
 break 'exit_on1;
 } else {
 if x > 0 {
@@ -12145,27 +15359,27 @@ o = NORMAL;
 }
 }
 }
-self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].set_b1(o);
-self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].set_b0(STRETCHING);
+self.mem[(r + LIST_OFFSET) as usize].set_b1(o);
+self.mem[(r + LIST_OFFSET) as usize].set_b0(STRETCHING);
 if self.total_stretch[(o - NORMAL) as usize] != 0 {
-let t27 = (r + GLUE_OFFSET - self.size.mem_min) as usize;
+let t27 = (r + GLUE_OFFSET) as usize;
 let t28 = f64::from(x) / f64::from(self.total_stretch[(o - NORMAL) as usize]);
 self.mem[t27].set_gr(t28);
 } else {
-self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].set_b0(NORMAL);
-self.mem[(r + GLUE_OFFSET - self.size.mem_min) as usize].set_gr(0.0);
+self.mem[(r + LIST_OFFSET) as usize].set_b0(NORMAL);
+self.mem[(r + GLUE_OFFSET) as usize].set_gr(0.0);
 }
 if o == NORMAL {
-if self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].rh() != 0 {
+if self.mem[(r + LIST_OFFSET) as usize].rh() != 0 {
 self.last_badness = self.badness(x, self.total_stretch[(NORMAL - NORMAL) as usize]);
 if self.last_badness > self.eqtb[(INT_BASE + VBADNESS_CODE - ACTIVE_BASE) as usize].int() {
 self.print_ln();
 if self.last_badness > 100 {
-self.print_nl(844);
+self.print_nl(855);
 } else {
-self.print_nl(845);
+self.print_nl(856);
 }
-self.print(856);
+self.print(867);
 self.print_int(self.last_badness);
 break 'common_ending_on1;
 }
@@ -12186,33 +15400,33 @@ o = NORMAL;
 }
 }
 }
-self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].set_b1(o);
-self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].set_b0(SHRINKING);
+self.mem[(r + LIST_OFFSET) as usize].set_b1(o);
+self.mem[(r + LIST_OFFSET) as usize].set_b0(SHRINKING);
 if self.total_shrink[(o - NORMAL) as usize] != 0 {
-let t33 = (r + GLUE_OFFSET - self.size.mem_min) as usize;
+let t33 = (r + GLUE_OFFSET) as usize;
 let t34 = f64::from(-x) / f64::from(self.total_shrink[(o - NORMAL) as usize]);
 self.mem[t33].set_gr(t34);
 } else {
-self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].set_b0(NORMAL);
-self.mem[(r + GLUE_OFFSET - self.size.mem_min) as usize].set_gr(0.0);
+self.mem[(r + LIST_OFFSET) as usize].set_b0(NORMAL);
+self.mem[(r + GLUE_OFFSET) as usize].set_gr(0.0);
 }
-if ((self.total_shrink[(o - NORMAL) as usize] < (-x)) && (o == NORMAL)) && (self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].rh() != 0) {
+if ((self.total_shrink[(o - NORMAL) as usize] < (-x)) && (o == NORMAL)) && (self.mem[(r + LIST_OFFSET) as usize].rh() != 0) {
 self.last_badness = 1000000;
-self.mem[(r + GLUE_OFFSET - self.size.mem_min) as usize].set_gr(1.0);
+self.mem[(r + GLUE_OFFSET) as usize].set_gr(1.0);
 if (((-x) - self.total_shrink[(NORMAL - NORMAL) as usize]) > self.eqtb[(DIMEN_BASE + VFUZZ_CODE - ACTIVE_BASE) as usize].int()) || (self.eqtb[(INT_BASE + VBADNESS_CODE - ACTIVE_BASE) as usize].int() < 100) {
 self.print_ln();
-self.print_nl(857);
+self.print_nl(868);
 self.print_scaled((-x) - self.total_shrink[(NORMAL - NORMAL) as usize]);
-self.print(858);
+self.print(869);
 break 'common_ending_on1;
 }
 } else {
 if o == NORMAL {
-if self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].rh() != 0 {
+if self.mem[(r + LIST_OFFSET) as usize].rh() != 0 {
 self.last_badness = self.badness(-x, self.total_shrink[(NORMAL - NORMAL) as usize]);
 if self.last_badness > self.eqtb[(INT_BASE + VBADNESS_CODE - ACTIVE_BASE) as usize].int() {
 self.print_ln();
-self.print_nl(859);
+self.print_nl(870);
 self.print_int(self.last_badness);
 break 'common_ending_on1;
 }
@@ -12224,14 +15438,14 @@ break 'exit_on1;
 }
 }
 if self.output_active {
-self.print(847);
+self.print(858);
 } else {
 if self.pack_begin_line != 0 {
-self.print(849);
+self.print(860);
 self.print_int(self.pack_begin_line.abs());
-self.print(850);
+self.print(861);
 } else {
-self.print(851);
+self.print(862);
 }
 self.print_int(self.line);
 self.print_ln();
@@ -12247,37 +15461,37 @@ pub fn append_to_vlist(&mut self, mut b: i32) {
 let mut d: i32 = Default::default();
 let mut p: i32 = Default::default();
 if self.cur_list.aux_field.int() > (-65536000) {
-d = (self.mem[(self.eqtb[(GLUE_BASE + BASELINE_SKIP_CODE - ACTIVE_BASE) as usize].rh() + WIDTH_OFFSET - self.size.mem_min) as usize].int() - self.cur_list.aux_field.int()) - self.mem[(b + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+d = (self.mem[(self.eqtb[(GLUE_BASE + BASELINE_SKIP_CODE - ACTIVE_BASE) as usize].rh() + WIDTH_OFFSET) as usize].int() - self.cur_list.aux_field.int()) - self.mem[(b + HEIGHT_OFFSET) as usize].int();
 if d < self.eqtb[(DIMEN_BASE + LINE_SKIP_LIMIT_CODE - ACTIVE_BASE) as usize].int() {
 p = self.new_param_glue(LINE_SKIP_CODE);
 } else {
 p = self.new_skip_param(BASELINE_SKIP_CODE);
-let t1 = (self.temp_ptr + WIDTH_OFFSET - self.size.mem_min) as usize;
+let t1 = (self.temp_ptr + WIDTH_OFFSET) as usize;
 self.mem[t1].set_int(d);
 }
-let t2 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t2 = self.cur_list.tail_field as usize;
 self.mem[t2].set_rh(p);
 self.cur_list.tail_field = p;
 }
-let t3 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t3 = self.cur_list.tail_field as usize;
 self.mem[t3].set_rh(b);
 self.cur_list.tail_field = b;
-self.cur_list.aux_field.set_int(self.mem[(b + DEPTH_OFFSET - self.size.mem_min) as usize].int());
+self.cur_list.aux_field.set_int(self.mem[(b + DEPTH_OFFSET) as usize].int());
 }
 
 pub fn new_noad(&mut self) -> i32 {
 let mut result: i32 = Default::default();
 let mut p: i32 = Default::default();
 p = self.get_node(NOAD_SIZE);
-self.mem[(p - self.size.mem_min) as usize].set_b0(ORD_NOAD);
-self.mem[(p - self.size.mem_min) as usize].set_b1(NORMAL);
-let t3 = (p + 1 - self.size.mem_min) as usize;
+self.mem[p as usize].set_b0(ORD_NOAD);
+self.mem[p as usize].set_b1(NORMAL);
+let t3 = (p + 1) as usize;
 let t4 = self.empty_field;
 self.mem[t3] = t4;
-let t5 = (p + 3 - self.size.mem_min) as usize;
+let t5 = (p + 3) as usize;
 let t6 = self.empty_field;
 self.mem[t5] = t6;
-let t7 = (p + 2 - self.size.mem_min) as usize;
+let t7 = (p + 2) as usize;
 let t8 = self.empty_field;
 self.mem[t7] = t8;
 result = p;
@@ -12287,10 +15501,10 @@ pub fn new_style(&mut self, mut s: i32) -> i32 {
 let mut result: i32 = Default::default();
 let mut p: i32 = Default::default();
 p = self.get_node(STYLE_NODE_SIZE);
-self.mem[(p - self.size.mem_min) as usize].set_b0(STYLE_NODE);
-self.mem[(p - self.size.mem_min) as usize].set_b1(s);
-self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].set_int(0);
-self.mem[(p + DEPTH_OFFSET - self.size.mem_min) as usize].set_int(0);
+self.mem[p as usize].set_b0(STYLE_NODE);
+self.mem[p as usize].set_b1(s);
+self.mem[(p + WIDTH_OFFSET) as usize].set_int(0);
+self.mem[(p + DEPTH_OFFSET) as usize].set_int(0);
 result = p;
 result }
 
@@ -12298,12 +15512,12 @@ pub fn new_choice(&mut self) -> i32 {
 let mut result: i32 = Default::default();
 let mut p: i32 = Default::default();
 p = self.get_node(STYLE_NODE_SIZE);
-self.mem[(p - self.size.mem_min) as usize].set_b0(CHOICE_NODE);
-self.mem[(p - self.size.mem_min) as usize].set_b1(0);
-self.mem[(p + 1 - self.size.mem_min) as usize].set_lh(0);
-self.mem[(p + 1 - self.size.mem_min) as usize].set_rh(0);
-self.mem[(p + 2 - self.size.mem_min) as usize].set_lh(0);
-self.mem[(p + 2 - self.size.mem_min) as usize].set_rh(0);
+self.mem[p as usize].set_b0(CHOICE_NODE);
+self.mem[p as usize].set_b1(0);
+self.mem[(p + 1) as usize].set_lh(0);
+self.mem[(p + 1) as usize].set_rh(0);
+self.mem[(p + 2) as usize].set_lh(0);
+self.mem[(p + 2) as usize].set_rh(0);
 result = p;
 result }
 
@@ -12311,8 +15525,8 @@ pub fn fraction_rule(&mut self, mut t: i32) -> i32 {
 let mut result: i32 = Default::default();
 let mut p: i32 = Default::default();
 p = self.new_rule();
-self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].set_int(t);
-self.mem[(p + DEPTH_OFFSET - self.size.mem_min) as usize].set_int(0);
+self.mem[(p + HEIGHT_OFFSET) as usize].set_int(t);
+self.mem[(p + DEPTH_OFFSET) as usize].set_int(0);
 result = p;
 result }
 
@@ -12321,11 +15535,11 @@ let mut result: i32 = Default::default();
 let mut p: i32 = Default::default();
 let mut q: i32 = Default::default();
 p = self.new_kern(k);
-self.mem[(p - self.size.mem_min) as usize].set_rh(b);
+self.mem[p as usize].set_rh(b);
 q = self.fraction_rule(t);
-self.mem[(q - self.size.mem_min) as usize].set_rh(p);
+self.mem[q as usize].set_rh(p);
 p = self.new_kern(t);
-self.mem[(p - self.size.mem_min) as usize].set_rh(q);
+self.mem[p as usize].set_rh(q);
 result = self.vpackage(p, 0, ADDITIONAL, 1073741823);
 result }
 
@@ -12338,33 +15552,33 @@ let mut p: i32 = Default::default();
 q = self.font_info[(self.char_base[(f - FONT_BASE) as usize] + c) as usize];
 hd = q.b1() - MIN_QUARTERWORD;
 b = self.new_null_box();
-let t1 = (b + WIDTH_OFFSET - self.size.mem_min) as usize;
+let t1 = (b + WIDTH_OFFSET) as usize;
 let t2 = self.font_info[(self.width_base[(f - FONT_BASE) as usize] + q.b0()) as usize].int() + self.font_info[(self.italic_base[(f - FONT_BASE) as usize] + ((q.b2() - MIN_QUARTERWORD) / 4)) as usize].int();
 self.mem[t1].set_int(t2);
-let t3 = (b + HEIGHT_OFFSET - self.size.mem_min) as usize;
+let t3 = (b + HEIGHT_OFFSET) as usize;
 let t4 = self.font_info[(self.height_base[(f - FONT_BASE) as usize] + (hd / 16)) as usize].int();
 self.mem[t3].set_int(t4);
-let t5 = (b + DEPTH_OFFSET - self.size.mem_min) as usize;
+let t5 = (b + DEPTH_OFFSET) as usize;
 let t6 = self.font_info[(self.depth_base[(f - FONT_BASE) as usize] + (hd % 16)) as usize].int();
 self.mem[t5].set_int(t6);
 p = self.get_avail();
-let t7 = (p - self.size.mem_min) as usize;
+let t7 = p as usize;
 self.mem[t7].set_b1(c);
-let t8 = (p - self.size.mem_min) as usize;
+let t8 = p as usize;
 self.mem[t8].set_b0(f);
-self.mem[(b + LIST_OFFSET - self.size.mem_min) as usize].set_rh(p);
+self.mem[(b + LIST_OFFSET) as usize].set_rh(p);
 result = b;
 result }
 
 pub fn stack_into_box(&mut self, mut b: i32, mut f: i32, mut c: i32) {
 let mut p: i32 = Default::default();
 p = self.char_box(f, c);
-let t1 = (p - self.size.mem_min) as usize;
-let t2 = self.mem[(b + LIST_OFFSET - self.size.mem_min) as usize].rh();
+let t1 = p as usize;
+let t2 = self.mem[(b + LIST_OFFSET) as usize].rh();
 self.mem[t1].set_rh(t2);
-self.mem[(b + LIST_OFFSET - self.size.mem_min) as usize].set_rh(p);
-let t4 = (b + HEIGHT_OFFSET - self.size.mem_min) as usize;
-let t5 = self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+self.mem[(b + LIST_OFFSET) as usize].set_rh(p);
+let t4 = (b + HEIGHT_OFFSET) as usize;
+let t5 = self.mem[(p + HEIGHT_OFFSET) as usize].int();
 self.mem[t4].set_int(t5);
 }
 
@@ -12397,8 +15611,8 @@ let mut large_attempt: bool = Default::default();
 f = FONT_BASE;
 w = 0;
 large_attempt = false;
-z = self.mem[(d - self.size.mem_min) as usize].b0();
-x = self.mem[(d - self.size.mem_min) as usize].b1();
+z = self.mem[d as usize].b0();
+x = self.mem[d as usize].b1();
 'found_on1: {
 loop {
 if (z != 0) || (x != MIN_QUARTERWORD) {
@@ -12441,20 +15655,20 @@ if large_attempt {
 break 'found_on1;
 }
 large_attempt = true;
-z = self.mem[(d - self.size.mem_min) as usize].b2();
-x = self.mem[(d - self.size.mem_min) as usize].b3();
+z = self.mem[d as usize].b2();
+x = self.mem[d as usize].b3();
 }
 }
 if f != FONT_BASE {
 if ((q.b2() - MIN_QUARTERWORD) % 4) == EXT_TAG {
 b = self.new_null_box();
-self.mem[(b - self.size.mem_min) as usize].set_b0(VLIST_NODE);
+self.mem[b as usize].set_b0(VLIST_NODE);
 r = self.font_info[(self.exten_base[(f - FONT_BASE) as usize] + q.b3()) as usize];
 c = r.b3();
 u = self.height_plus_depth(f, c);
 w = 0;
 q = self.font_info[(self.char_base[(f - FONT_BASE) as usize] + c) as usize];
-let t4 = (b + WIDTH_OFFSET - self.size.mem_min) as usize;
+let t4 = (b + WIDTH_OFFSET) as usize;
 let t5 = self.font_info[(self.width_base[(f - FONT_BASE) as usize] + q.b0()) as usize].int() + self.font_info[(self.italic_base[(f - FONT_BASE) as usize] + ((q.b2() - MIN_QUARTERWORD) / 4)) as usize].int();
 self.mem[t4].set_int(t5);
 c = r.b2();
@@ -12499,20 +15713,20 @@ c = r.b0();
 if c != MIN_QUARTERWORD {
 self.stack_into_box(b, f, c);
 }
-let t8 = (b + DEPTH_OFFSET - self.size.mem_min) as usize;
-let t9 = w - self.mem[(b + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+let t8 = (b + DEPTH_OFFSET) as usize;
+let t9 = w - self.mem[(b + HEIGHT_OFFSET) as usize].int();
 self.mem[t8].set_int(t9);
 } else {
 b = self.char_box(f, c);
 }
 } else {
 b = self.new_null_box();
-let t10 = (b + WIDTH_OFFSET - self.size.mem_min) as usize;
+let t10 = (b + WIDTH_OFFSET) as usize;
 let t11 = self.eqtb[(DIMEN_BASE + NULL_DELIMITER_SPACE_CODE - ACTIVE_BASE) as usize].int();
 self.mem[t10].set_int(t11);
 }
-let t12 = self.half(self.mem[(b + HEIGHT_OFFSET - self.size.mem_min) as usize].int() - self.mem[(b + DEPTH_OFFSET - self.size.mem_min) as usize].int()) - self.font_info[(22 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + s - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
-let t13 = (b + 4 - self.size.mem_min) as usize;
+let t12 = self.half(self.mem[(b + HEIGHT_OFFSET) as usize].int() - self.mem[(b + DEPTH_OFFSET) as usize].int()) - self.font_info[(22 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + s - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
+let t13 = (b + 4) as usize;
 self.mem[t13].set_int(t12);
 result = b;
 result }
@@ -12522,32 +15736,32 @@ let mut result: i32 = Default::default();
 let mut p: i32 = Default::default();
 let mut f: i32 = Default::default();
 let mut v: i32 = Default::default();
-if (self.mem[(b + WIDTH_OFFSET - self.size.mem_min) as usize].int() != w) && (self.mem[(b + LIST_OFFSET - self.size.mem_min) as usize].rh() != 0) {
-if self.mem[(b - self.size.mem_min) as usize].b0() == VLIST_NODE {
+if (self.mem[(b + WIDTH_OFFSET) as usize].int() != w) && (self.mem[(b + LIST_OFFSET) as usize].rh() != 0) {
+if self.mem[b as usize].b0() == VLIST_NODE {
 b = self.hpack(b, 0, ADDITIONAL);
 }
-p = self.mem[(b + LIST_OFFSET - self.size.mem_min) as usize].rh();
-if (p >= self.hi_mem_min) && (self.mem[(p - self.size.mem_min) as usize].rh() == 0) {
-f = self.mem[(p - self.size.mem_min) as usize].b0();
-v = self.font_info[(self.width_base[(f - FONT_BASE) as usize] + self.font_info[(self.char_base[(f - FONT_BASE) as usize] + self.mem[(p - self.size.mem_min) as usize].b1()) as usize].b0()) as usize].int();
-if v != self.mem[(b + WIDTH_OFFSET - self.size.mem_min) as usize].int() {
-let t1 = self.new_kern(self.mem[(b + WIDTH_OFFSET - self.size.mem_min) as usize].int() - v);
-let t2 = (p - self.size.mem_min) as usize;
+p = self.mem[(b + LIST_OFFSET) as usize].rh();
+if (p >= self.hi_mem_min) && (self.mem[p as usize].rh() == 0) {
+f = self.mem[p as usize].b0();
+v = self.font_info[(self.width_base[(f - FONT_BASE) as usize] + self.font_info[(self.char_base[(f - FONT_BASE) as usize] + self.mem[p as usize].b1()) as usize].b0()) as usize].int();
+if v != self.mem[(b + WIDTH_OFFSET) as usize].int() {
+let t1 = self.new_kern(self.mem[(b + WIDTH_OFFSET) as usize].int() - v);
+let t2 = p as usize;
 self.mem[t2].set_rh(t1);
 }
 }
 self.free_node(b, BOX_NODE_SIZE);
 b = self.new_glue(((self.size.mem_bot + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE);
-self.mem[(b - self.size.mem_min) as usize].set_rh(p);
-while self.mem[(p - self.size.mem_min) as usize].rh() != 0 {
-p = self.mem[(p - self.size.mem_min) as usize].rh();
+self.mem[b as usize].set_rh(p);
+while self.mem[p as usize].rh() != 0 {
+p = self.mem[p as usize].rh();
 }
 let t4 = self.new_glue(((self.size.mem_bot + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE);
-let t5 = (p - self.size.mem_min) as usize;
+let t5 = p as usize;
 self.mem[t5].set_rh(t4);
 result = self.hpack(b, w, EXACTLY);
 } else {
-self.mem[(b + WIDTH_OFFSET - self.size.mem_min) as usize].set_int(w);
+self.mem[(b + WIDTH_OFFSET) as usize].set_int(w);
 result = b;
 }
 result }
@@ -12564,31 +15778,31 @@ n = n - 1;
 f = f + 65536;
 }
 p = self.get_node(GLUE_SPEC_SIZE);
-let t5 = { let t1 = n; let t2 = self.mem[(g + WIDTH_OFFSET - self.size.mem_min) as usize].int(); let t3 = self.xn_over_d(self.mem[(g + WIDTH_OFFSET - self.size.mem_min) as usize].int(), f, 65536); let t4 = 1073741823; self.mult_and_add(t1, t2, t3, t4) };
-let t6 = (p + WIDTH_OFFSET - self.size.mem_min) as usize;
+let t5 = { let t1 = n; let t2 = self.mem[(g + WIDTH_OFFSET) as usize].int(); let t3 = self.xn_over_d(self.mem[(g + WIDTH_OFFSET) as usize].int(), f, 65536); let t4 = 1073741823; self.mult_and_add(t1, t2, t3, t4) };
+let t6 = (p + WIDTH_OFFSET) as usize;
 self.mem[t6].set_int(t5);
-let t7 = (p - self.size.mem_min) as usize;
-let t8 = self.mem[(g - self.size.mem_min) as usize].b0();
+let t7 = p as usize;
+let t8 = self.mem[g as usize].b0();
 self.mem[t7].set_b0(t8);
-if self.mem[(p - self.size.mem_min) as usize].b0() == NORMAL {
-let t13 = { let t9 = n; let t10 = self.mem[(g + 2 - self.size.mem_min) as usize].int(); let t11 = self.xn_over_d(self.mem[(g + 2 - self.size.mem_min) as usize].int(), f, 65536); let t12 = 1073741823; self.mult_and_add(t9, t10, t11, t12) };
-let t14 = (p + 2 - self.size.mem_min) as usize;
+if self.mem[p as usize].b0() == NORMAL {
+let t13 = { let t9 = n; let t10 = self.mem[(g + 2) as usize].int(); let t11 = self.xn_over_d(self.mem[(g + 2) as usize].int(), f, 65536); let t12 = 1073741823; self.mult_and_add(t9, t10, t11, t12) };
+let t14 = (p + 2) as usize;
 self.mem[t14].set_int(t13);
 } else {
-let t15 = (p + 2 - self.size.mem_min) as usize;
-let t16 = self.mem[(g + 2 - self.size.mem_min) as usize].int();
+let t15 = (p + 2) as usize;
+let t16 = self.mem[(g + 2) as usize].int();
 self.mem[t15].set_int(t16);
 }
-let t17 = (p - self.size.mem_min) as usize;
-let t18 = self.mem[(g - self.size.mem_min) as usize].b1();
+let t17 = p as usize;
+let t18 = self.mem[g as usize].b1();
 self.mem[t17].set_b1(t18);
-if self.mem[(p - self.size.mem_min) as usize].b1() == NORMAL {
-let t23 = { let t19 = n; let t20 = self.mem[(g + 3 - self.size.mem_min) as usize].int(); let t21 = self.xn_over_d(self.mem[(g + 3 - self.size.mem_min) as usize].int(), f, 65536); let t22 = 1073741823; self.mult_and_add(t19, t20, t21, t22) };
-let t24 = (p + 3 - self.size.mem_min) as usize;
+if self.mem[p as usize].b1() == NORMAL {
+let t23 = { let t19 = n; let t20 = self.mem[(g + 3) as usize].int(); let t21 = self.xn_over_d(self.mem[(g + 3) as usize].int(), f, 65536); let t22 = 1073741823; self.mult_and_add(t19, t20, t21, t22) };
+let t24 = (p + 3) as usize;
 self.mem[t24].set_int(t23);
 } else {
-let t25 = (p + 3 - self.size.mem_min) as usize;
-let t26 = self.mem[(g + 3 - self.size.mem_min) as usize].int();
+let t25 = (p + 3) as usize;
+let t26 = self.mem[(g + 3) as usize].int();
 self.mem[t25].set_int(t26);
 }
 result = p;
@@ -12597,24 +15811,24 @@ result }
 pub fn math_kern(&mut self, mut p: i32, mut m: i32) {
 let mut n: i32 = Default::default();
 let mut f: i32 = Default::default();
-if self.mem[(p - self.size.mem_min) as usize].b1() == MU_GLUE {
+if self.mem[p as usize].b1() == MU_GLUE {
 n = self.x_over_n(m, 65536);
 f = self.remainder;
 if f < 0 {
 n = n - 1;
 f = f + 65536;
 }
-let t5 = { let t1 = n; let t2 = self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].int(); let t3 = self.xn_over_d(self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].int(), f, 65536); let t4 = 1073741823; self.mult_and_add(t1, t2, t3, t4) };
-let t6 = (p + WIDTH_OFFSET - self.size.mem_min) as usize;
+let t5 = { let t1 = n; let t2 = self.mem[(p + WIDTH_OFFSET) as usize].int(); let t3 = self.xn_over_d(self.mem[(p + WIDTH_OFFSET) as usize].int(), f, 65536); let t4 = 1073741823; self.mult_and_add(t1, t2, t3, t4) };
+let t6 = (p + WIDTH_OFFSET) as usize;
 self.mem[t6].set_int(t5);
-self.mem[(p - self.size.mem_min) as usize].set_b1(EXPLICIT);
+self.mem[p as usize].set_b1(EXPLICIT);
 }
 }
 
 pub fn flush_math(&mut self) {
-self.flush_node_list(self.mem[(self.cur_list.head_field - self.size.mem_min) as usize].rh());
+self.flush_node_list(self.mem[self.cur_list.head_field as usize].rh());
 self.flush_node_list(self.cur_list.aux_field.int());
-let t1 = (self.cur_list.head_field - self.size.mem_min) as usize;
+let t1 = self.cur_list.head_field as usize;
 self.mem[t1].set_rh(0);
 self.cur_list.tail_field = self.cur_list.head_field;
 self.cur_list.aux_field.set_int(0);
@@ -12658,11 +15872,11 @@ while q != 0 {
 'check_dimensions_on1: {
 'reswitch_again1: loop {
 delta = 0;
-match self.mem[(q - self.size.mem_min) as usize].b0() {
+match self.mem[q as usize].b0() {
 18 => { // bin_noad
 match r_type {
 18 | 17 | 19 | 20 | 22 | 30 => { // bin_noad, op_noad, rel_noad, open_noad, punct_noad, left_noad
-self.mem[(q - self.size.mem_min) as usize].set_b0(ORD_NOAD);
+self.mem[q as usize].set_b0(ORD_NOAD);
 continue 'reswitch_again1;
 }
 _ => {
@@ -12671,9 +15885,9 @@ _ => {
 }
 19 | 21 | 22 | 31 => { // rel_noad, close_noad, punct_noad, right_noad
 if r_type == BIN_NOAD {
-self.mem[(r - self.size.mem_min) as usize].set_b0(ORD_NOAD);
+self.mem[r as usize].set_b0(ORD_NOAD);
 }
-if self.mem[(q - self.size.mem_min) as usize].b0() == RIGHT_NOAD {
+if self.mem[q as usize].b0() == RIGHT_NOAD {
 break 'done_with_noad_on1;
 }
 }
@@ -12686,7 +15900,7 @@ break 'check_dimensions_on1;
 }
 17 => { // op_noad
 delta = self.make_op(q);
-if self.mem[(q - self.size.mem_min) as usize].b1() == LIMITS {
+if self.mem[q as usize].b1() == LIMITS {
 break 'check_dimensions_on1;
 }
 }
@@ -12711,7 +15925,7 @@ self.make_math_accent(q);
 self.make_vcenter(q);
 }
 14 => { // style_node
-self.cur_style = self.mem[(q - self.size.mem_min) as usize].b1();
+self.cur_style = self.mem[q as usize].b1();
 if self.cur_style < SCRIPT_STYLE {
 self.cur_size = TEXT_SIZE;
 } else {
@@ -12723,41 +15937,41 @@ break 'done_with_node_on1;
 15 => { // choice_node
 match self.cur_style / 2 {
 0 => { // 0
-p = self.mem[(q + 1 - self.size.mem_min) as usize].lh();
-self.mem[(q + 1 - self.size.mem_min) as usize].set_lh(0);
+p = self.mem[(q + 1) as usize].lh();
+self.mem[(q + 1) as usize].set_lh(0);
 }
 1 => { // 1
-p = self.mem[(q + 1 - self.size.mem_min) as usize].rh();
-self.mem[(q + 1 - self.size.mem_min) as usize].set_rh(0);
+p = self.mem[(q + 1) as usize].rh();
+self.mem[(q + 1) as usize].set_rh(0);
 }
 2 => { // 2
-p = self.mem[(q + 2 - self.size.mem_min) as usize].lh();
-self.mem[(q + 2 - self.size.mem_min) as usize].set_lh(0);
+p = self.mem[(q + 2) as usize].lh();
+self.mem[(q + 2) as usize].set_lh(0);
 }
 3 => { // 3
-p = self.mem[(q + 2 - self.size.mem_min) as usize].rh();
-self.mem[(q + 2 - self.size.mem_min) as usize].set_rh(0);
+p = self.mem[(q + 2) as usize].rh();
+self.mem[(q + 2) as usize].set_rh(0);
 }
 _ => {
 }
 }
-self.flush_node_list(self.mem[(q + 1 - self.size.mem_min) as usize].lh());
-self.flush_node_list(self.mem[(q + 1 - self.size.mem_min) as usize].rh());
-self.flush_node_list(self.mem[(q + 2 - self.size.mem_min) as usize].lh());
-self.flush_node_list(self.mem[(q + 2 - self.size.mem_min) as usize].rh());
-self.mem[(q - self.size.mem_min) as usize].set_b0(STYLE_NODE);
-let t9 = (q - self.size.mem_min) as usize;
+self.flush_node_list(self.mem[(q + 1) as usize].lh());
+self.flush_node_list(self.mem[(q + 1) as usize].rh());
+self.flush_node_list(self.mem[(q + 2) as usize].lh());
+self.flush_node_list(self.mem[(q + 2) as usize].rh());
+self.mem[q as usize].set_b0(STYLE_NODE);
+let t9 = q as usize;
 let t10 = self.cur_style;
 self.mem[t9].set_b1(t10);
-self.mem[(q + WIDTH_OFFSET - self.size.mem_min) as usize].set_int(0);
-self.mem[(q + DEPTH_OFFSET - self.size.mem_min) as usize].set_int(0);
+self.mem[(q + WIDTH_OFFSET) as usize].set_int(0);
+self.mem[(q + DEPTH_OFFSET) as usize].set_int(0);
 if p != 0 {
-z = self.mem[(q - self.size.mem_min) as usize].rh();
-self.mem[(q - self.size.mem_min) as usize].set_rh(p);
-while self.mem[(p - self.size.mem_min) as usize].rh() != 0 {
-p = self.mem[(p - self.size.mem_min) as usize].rh();
+z = self.mem[q as usize].rh();
+self.mem[q as usize].set_rh(p);
+while self.mem[p as usize].rh() != 0 {
+p = self.mem[p as usize].rh();
 }
-self.mem[(p - self.size.mem_min) as usize].set_rh(z);
+self.mem[p as usize].set_rh(z);
 }
 break 'done_with_node_on1;
 }
@@ -12765,30 +15979,30 @@ break 'done_with_node_on1;
 break 'done_with_node_on1;
 }
 2 => { // rule_node
-if self.mem[(q + HEIGHT_OFFSET - self.size.mem_min) as usize].int() > max_h {
-max_h = self.mem[(q + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+if self.mem[(q + HEIGHT_OFFSET) as usize].int() > max_h {
+max_h = self.mem[(q + HEIGHT_OFFSET) as usize].int();
 }
-if self.mem[(q + DEPTH_OFFSET - self.size.mem_min) as usize].int() > max_d {
-max_d = self.mem[(q + DEPTH_OFFSET - self.size.mem_min) as usize].int();
+if self.mem[(q + DEPTH_OFFSET) as usize].int() > max_d {
+max_d = self.mem[(q + DEPTH_OFFSET) as usize].int();
 }
 break 'done_with_node_on1;
 }
 10 => { // glue_node
-if self.mem[(q - self.size.mem_min) as usize].b1() == MU_GLUE {
-x = self.mem[(q + 1 - self.size.mem_min) as usize].lh();
+if self.mem[q as usize].b1() == MU_GLUE {
+x = self.mem[(q + 1) as usize].lh();
 y = self.math_glue(x, self.cur_mu);
 self.delete_glue_ref(x);
-self.mem[(q + 1 - self.size.mem_min) as usize].set_lh(y);
-self.mem[(q - self.size.mem_min) as usize].set_b1(NORMAL);
+self.mem[(q + 1) as usize].set_lh(y);
+self.mem[q as usize].set_b1(NORMAL);
 } else {
-if (self.cur_size != TEXT_SIZE) && (self.mem[(q - self.size.mem_min) as usize].b1() == COND_MATH_GLUE) {
-p = self.mem[(q - self.size.mem_min) as usize].rh();
+if (self.cur_size != TEXT_SIZE) && (self.mem[q as usize].b1() == COND_MATH_GLUE) {
+p = self.mem[q as usize].rh();
 if p != 0 {
-if (self.mem[(p - self.size.mem_min) as usize].b0() == GLUE_NODE) || (self.mem[(p - self.size.mem_min) as usize].b0() == KERN_NODE) {
-let t17 = (q - self.size.mem_min) as usize;
-let t18 = self.mem[(p - self.size.mem_min) as usize].rh();
+if (self.mem[p as usize].b0() == GLUE_NODE) || (self.mem[p as usize].b0() == KERN_NODE) {
+let t17 = q as usize;
+let t18 = self.mem[p as usize].rh();
 self.mem[t17].set_rh(t18);
-self.mem[(p - self.size.mem_min) as usize].set_rh(0);
+self.mem[p as usize].set_rh(0);
 self.flush_node_list(p);
 }
 }
@@ -12801,22 +16015,22 @@ self.math_kern(q, self.cur_mu);
 break 'done_with_node_on1;
 }
 _ => {
-self.confusion(889);
+self.confusion(901);
 }
 }
 break; }
-match self.mem[(q + 1 - self.size.mem_min) as usize].rh() {
+match self.mem[(q + 1) as usize].rh() {
 1 | 4 => { // math_char, math_text_char
 self.fetch(q + 1);
 if self.cur_i.b0() > MIN_QUARTERWORD {
 delta = self.font_info[(self.italic_base[(self.cur_f - FONT_BASE) as usize] + ((self.cur_i.b2() - MIN_QUARTERWORD) / 4)) as usize].int();
 p = self.new_character(self.cur_f, self.cur_c - MIN_QUARTERWORD);
-if (self.mem[(q + 1 - self.size.mem_min) as usize].rh() == MATH_TEXT_CHAR) && (self.font_info[(SPACE_CODE + self.param_base[(self.cur_f - FONT_BASE) as usize]) as usize].int() != 0) {
+if (self.mem[(q + 1) as usize].rh() == MATH_TEXT_CHAR) && (self.font_info[(SPACE_CODE + self.param_base[(self.cur_f - FONT_BASE) as usize]) as usize].int() != 0) {
 delta = 0;
 }
-if (self.mem[(q + 3 - self.size.mem_min) as usize].rh() == EMPTY) && (delta != 0) {
+if (self.mem[(q + 3) as usize].rh() == EMPTY) && (delta != 0) {
 let t20 = self.new_kern(delta);
-let t21 = (p - self.size.mem_min) as usize;
+let t21 = p as usize;
 self.mem[t21].set_rh(t20);
 delta = 0;
 }
@@ -12828,10 +16042,10 @@ p = 0;
 p = 0;
 }
 2 => { // sub_box
-p = self.mem[(q + 1 - self.size.mem_min) as usize].lh();
+p = self.mem[(q + 1) as usize].lh();
 }
 3 => { // sub_mlist
-self.cur_mlist = self.mem[(q + 1 - self.size.mem_min) as usize].lh();
+self.cur_mlist = self.mem[(q + 1) as usize].lh();
 save_style = self.cur_style;
 self.mlist_penalties = false;
 self.mlist_to_hlist();
@@ -12842,37 +16056,47 @@ self.cur_size = TEXT_SIZE;
 self.cur_size = 16 * ((self.cur_style - TEXT_STYLE) / 2);
 }
 self.cur_mu = self.x_over_n(self.font_info[(6 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int(), 18);
-p = self.hpack(self.mem[(self.size.mem_top - 3 - self.size.mem_min) as usize].rh(), 0, ADDITIONAL);
+p = self.hpack(self.mem[(self.size.mem_top - 3) as usize].rh(), 0, ADDITIONAL);
 }
 _ => {
-self.confusion(890);
+self.confusion(902);
 }
 }
-self.mem[(q + 1 - self.size.mem_min) as usize].set_int(p);
-if (self.mem[(q + 3 - self.size.mem_min) as usize].rh() == EMPTY) && (self.mem[(q + 2 - self.size.mem_min) as usize].rh() == EMPTY) {
+self.mem[(q + 1) as usize].set_int(p);
+if (self.mem[(q + 3) as usize].rh() == EMPTY) && (self.mem[(q + 2) as usize].rh() == EMPTY) {
 break 'check_dimensions_on1;
 }
 self.make_scripts(q, delta);
 }
-z = self.hpack(self.mem[(q + 1 - self.size.mem_min) as usize].int(), 0, ADDITIONAL);
-if self.mem[(z + HEIGHT_OFFSET - self.size.mem_min) as usize].int() > max_h {
-max_h = self.mem[(z + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+z = self.hpack(self.mem[(q + 1) as usize].int(), 0, ADDITIONAL);
+if self.mem[(z + HEIGHT_OFFSET) as usize].int() > max_h {
+max_h = self.mem[(z + HEIGHT_OFFSET) as usize].int();
 }
-if self.mem[(z + DEPTH_OFFSET - self.size.mem_min) as usize].int() > max_d {
-max_d = self.mem[(z + DEPTH_OFFSET - self.size.mem_min) as usize].int();
+if self.mem[(z + DEPTH_OFFSET) as usize].int() > max_d {
+max_d = self.mem[(z + DEPTH_OFFSET) as usize].int();
 }
 self.free_node(z, BOX_NODE_SIZE);
 }
 r = q;
-r_type = self.mem[(r - self.size.mem_min) as usize].b0();
+r_type = self.mem[r as usize].b0();
+if r_type == RIGHT_NOAD {
+r_type = LEFT_NOAD;
+self.cur_style = style;
+if self.cur_style < SCRIPT_STYLE {
+self.cur_size = TEXT_SIZE;
+} else {
+self.cur_size = 16 * ((self.cur_style - TEXT_STYLE) / 2);
 }
-q = self.mem[(q - self.size.mem_min) as usize].rh();
+self.cur_mu = self.x_over_n(self.font_info[(6 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int(), 18);
+}
+}
+q = self.mem[q as usize].rh();
 }
 if r_type == BIN_NOAD {
-self.mem[(r - self.size.mem_min) as usize].set_b0(ORD_NOAD);
+self.mem[r as usize].set_b0(ORD_NOAD);
 }
 p = self.size.mem_top - 3;
-self.mem[(p - self.size.mem_min) as usize].set_rh(0);
+self.mem[p as usize].set_rh(0);
 q = mlist;
 r_type = 0;
 self.cur_style = style;
@@ -12888,9 +16112,9 @@ s = NOAD_SIZE;
 pen = INF_PENALTY;
 'done_on25: {
 'delete_q_on25: {
-match self.mem[(q - self.size.mem_min) as usize].b0() {
+match self.mem[q as usize].b0() {
 17 | 20 | 21 | 22 | 23 => { // op_noad, open_noad, close_noad, punct_noad, inner_noad
-t = self.mem[(q - self.size.mem_min) as usize].b0();
+t = self.mem[q as usize].b0();
 }
 18 => { // bin_noad
 t = BIN_NOAD;
@@ -12915,7 +16139,7 @@ s = FRACTION_NOAD_SIZE;
 t = self.make_left_right(q, style, max_d, max_h);
 }
 14 => { // style_node
-self.cur_style = self.mem[(q - self.size.mem_min) as usize].b1();
+self.cur_style = self.mem[q as usize].b1();
 s = STYLE_NODE_SIZE;
 if self.cur_style < SCRIPT_STYLE {
 self.cur_size = TEXT_SIZE;
@@ -12926,14 +16150,14 @@ self.cur_mu = self.x_over_n(self.font_info[(6 + self.param_base[(self.eqtb[((MAT
 break 'delete_q_on25;
 }
 8 | 12 | 2 | 7 | 5 | 3 | 4 | 10 | 11 => { // whatsit_node, penalty_node, rule_node, disc_node, adjust_node, ins_node, mark_node, glue_node, kern_node
-self.mem[(p - self.size.mem_min) as usize].set_rh(q);
+self.mem[p as usize].set_rh(q);
 p = q;
-q = self.mem[(q - self.size.mem_min) as usize].rh();
-self.mem[(p - self.size.mem_min) as usize].set_rh(0);
+q = self.mem[q as usize].rh();
+self.mem[p as usize].set_rh(0);
 break 'done_on25;
 }
 _ => {
-self.confusion(891);
+self.confusion(903);
 }
 }
 if r_type > 0 {
@@ -12966,44 +16190,47 @@ x = 0;
 }
 }
 _ => {
-self.confusion(893);
+self.confusion(905);
 }
 }
 if x != 0 {
 y = self.math_glue(self.eqtb[(GLUE_BASE + x - ACTIVE_BASE) as usize].rh(), self.cur_mu);
 z = self.new_glue(y);
-self.mem[(y - self.size.mem_min) as usize].set_rh(0);
-self.mem[(p - self.size.mem_min) as usize].set_rh(z);
+self.mem[y as usize].set_rh(0);
+self.mem[p as usize].set_rh(z);
 p = z;
-self.mem[(z - self.size.mem_min) as usize].set_b1(x + 1);
+self.mem[z as usize].set_b1(x + 1);
 }
 }
-if self.mem[(q + 1 - self.size.mem_min) as usize].int() != 0 {
-let t31 = (p - self.size.mem_min) as usize;
-let t32 = self.mem[(q + 1 - self.size.mem_min) as usize].int();
+if self.mem[(q + 1) as usize].int() != 0 {
+let t31 = p as usize;
+let t32 = self.mem[(q + 1) as usize].int();
 self.mem[t31].set_rh(t32);
 loop {
-p = self.mem[(p - self.size.mem_min) as usize].rh();
-if self.mem[(p - self.size.mem_min) as usize].rh() == 0 { break; } }
+p = self.mem[p as usize].rh();
+if self.mem[p as usize].rh() == 0 { break; } }
 }
 if penalties {
-if self.mem[(q - self.size.mem_min) as usize].rh() != 0 {
+if self.mem[q as usize].rh() != 0 {
 if pen < INF_PENALTY {
-r_type = self.mem[(self.mem[(q - self.size.mem_min) as usize].rh() - self.size.mem_min) as usize].b0();
+r_type = self.mem[self.mem[q as usize].rh() as usize].b0();
 if r_type != PENALTY_NODE {
 if r_type != REL_NOAD {
 z = self.new_penalty(pen);
-self.mem[(p - self.size.mem_min) as usize].set_rh(z);
+self.mem[p as usize].set_rh(z);
 p = z;
 }
 }
 }
 }
+}
+if self.mem[q as usize].b0() == RIGHT_NOAD {
+t = OPEN_NOAD;
 }
 r_type = t;
 }
 r = q;
-q = self.mem[(q - self.size.mem_min) as usize].rh();
+q = self.mem[q as usize].rh();
 self.free_node(r, s);
 }
 }
@@ -13016,19 +16243,19 @@ let mut save_style: i32 = Default::default();
 let mut x: i32 = Default::default();
 let mut r: i32 = Default::default();
 'found_on1: {
-match self.mem[(p - self.size.mem_min) as usize].rh() {
+match self.mem[p as usize].rh() {
 1 => { // math_char
 self.cur_mlist = self.new_noad();
-let t2 = (self.cur_mlist + 1 - self.size.mem_min) as usize;
-let t3 = self.mem[(p - self.size.mem_min) as usize];
+let t2 = (self.cur_mlist + 1) as usize;
+let t3 = self.mem[p as usize];
 self.mem[t2] = t3;
 }
 2 => { // sub_box
-q = self.mem[(p - self.size.mem_min) as usize].lh();
+q = self.mem[p as usize].lh();
 break 'found_on1;
 }
 3 => { // sub_mlist
-self.cur_mlist = self.mem[(p - self.size.mem_min) as usize].lh();
+self.cur_mlist = self.mem[p as usize].lh();
 }
 _ => {
 q = self.new_null_box();
@@ -13039,7 +16266,7 @@ save_style = self.cur_style;
 self.cur_style = s;
 self.mlist_penalties = false;
 self.mlist_to_hlist();
-q = self.mem[(self.size.mem_top - 3 - self.size.mem_min) as usize].rh();
+q = self.mem[(self.size.mem_top - 3) as usize].rh();
 self.cur_style = save_style;
 if self.cur_style < SCRIPT_STYLE {
 self.cur_size = TEXT_SIZE;
@@ -13051,21 +16278,21 @@ self.cur_mu = self.x_over_n(self.font_info[(6 + self.param_base[(self.eqtb[((MAT
 if (q >= self.hi_mem_min) || (q == 0) {
 x = self.hpack(q, 0, ADDITIONAL);
 } else {
-if ((self.mem[(q - self.size.mem_min) as usize].rh() == 0) && (self.mem[(q - self.size.mem_min) as usize].b0() <= VLIST_NODE)) && (self.mem[(q + 4 - self.size.mem_min) as usize].int() == 0) {
+if ((self.mem[q as usize].rh() == 0) && (self.mem[q as usize].b0() <= VLIST_NODE)) && (self.mem[(q + 4) as usize].int() == 0) {
 x = q;
 } else {
 x = self.hpack(q, 0, ADDITIONAL);
 }
 }
-q = self.mem[(x + LIST_OFFSET - self.size.mem_min) as usize].rh();
+q = self.mem[(x + LIST_OFFSET) as usize].rh();
 if q >= self.hi_mem_min {
-r = self.mem[(q - self.size.mem_min) as usize].rh();
+r = self.mem[q as usize].rh();
 if r != 0 {
-if self.mem[(r - self.size.mem_min) as usize].rh() == 0 {
+if self.mem[r as usize].rh() == 0 {
 if !(r >= self.hi_mem_min) {
-if self.mem[(r - self.size.mem_min) as usize].b0() == KERN_NODE {
+if self.mem[r as usize].b0() == KERN_NODE {
 self.free_node(r, SMALL_NODE_SIZE);
-self.mem[(q - self.size.mem_min) as usize].set_rh(0);
+self.mem[q as usize].set_rh(0);
 }
 }
 }
@@ -13075,27 +16302,27 @@ result = x;
 result }
 
 pub fn fetch(&mut self, mut a: i32) {
-self.cur_c = self.mem[(a - self.size.mem_min) as usize].b1();
-self.cur_f = self.eqtb[((MATH_FONT_BASE + self.mem[(a - self.size.mem_min) as usize].b0()) + self.cur_size - ACTIVE_BASE) as usize].rh();
+self.cur_c = self.mem[a as usize].b1();
+self.cur_f = self.eqtb[((MATH_FONT_BASE + self.mem[a as usize].b0()) + self.cur_size - ACTIVE_BASE) as usize].rh();
 if self.cur_f == FONT_BASE {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(338);
+self.print_nl(263);
+self.print(339);
 self.print_size(self.cur_size);
 self.print_char(32);
-self.print_int(self.mem[(a - self.size.mem_min) as usize].b0());
-self.print(884);
+self.print_int(self.mem[a as usize].b0());
+self.print(896);
 self.print(self.cur_c - MIN_QUARTERWORD);
 self.print_char(41);
 self.help_ptr = 4;
-self.help_line[3] = 885;
-self.help_line[2] = 886;
-self.help_line[1] = 887;
-self.help_line[0] = 888;
+self.help_line[3] = 897;
+self.help_line[2] = 898;
+self.help_line[1] = 899;
+self.help_line[0] = 900;
 self.error();
 self.cur_i = self.null_character;
-self.mem[(a - self.size.mem_min) as usize].set_rh(EMPTY);
+self.mem[a as usize].set_rh(EMPTY);
 } else {
 if ((self.cur_c - MIN_QUARTERWORD) >= self.font_bc[(self.cur_f - FONT_BASE) as usize]) && ((self.cur_c - MIN_QUARTERWORD) <= self.font_ec[(self.cur_f - FONT_BASE) as usize]) {
 self.cur_i = self.font_info[(self.char_base[(self.cur_f - FONT_BASE) as usize] + self.cur_c) as usize];
@@ -13104,7 +16331,7 @@ self.cur_i = self.null_character;
 }
 if !(self.cur_i.b0() > MIN_QUARTERWORD) {
 self.char_warning(self.cur_f, self.cur_c - MIN_QUARTERWORD);
-self.mem[(a - self.size.mem_min) as usize].set_rh(EMPTY);
+self.mem[a as usize].set_rh(EMPTY);
 self.cur_i = self.null_character;
 }
 }
@@ -13112,9 +16339,9 @@ self.cur_i = self.null_character;
 
 pub fn make_over(&mut self, mut q: i32) {
 let t4 = { let t1 = self.clean_box(q + 1, (2 * (self.cur_style / 2)) + CRAMPED); let t2 = 3 * self.font_info[(8 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 3) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int(); let t3 = self.font_info[(8 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 3) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int(); self.overbar(t1, t2, t3) };
-let t5 = (q + 1 - self.size.mem_min) as usize;
+let t5 = (q + 1) as usize;
 self.mem[t5].set_lh(t4);
-self.mem[(q + 1 - self.size.mem_min) as usize].set_rh(SUB_BOX);
+self.mem[(q + 1) as usize].set_rh(SUB_BOX);
 }
 
 pub fn make_under(&mut self, mut q: i32) {
@@ -13124,35 +16351,35 @@ let mut y: i32 = Default::default();
 let mut delta: i32 = Default::default();
 x = self.clean_box(q + 1, self.cur_style);
 p = self.new_kern(3 * self.font_info[(8 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 3) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int());
-self.mem[(x - self.size.mem_min) as usize].set_rh(p);
+self.mem[x as usize].set_rh(p);
 let t2 = self.fraction_rule(self.font_info[(8 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 3) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int());
-let t3 = (p - self.size.mem_min) as usize;
+let t3 = p as usize;
 self.mem[t3].set_rh(t2);
 y = self.vpackage(x, 0, ADDITIONAL, 1073741823);
-delta = (self.mem[(y + HEIGHT_OFFSET - self.size.mem_min) as usize].int() + self.mem[(y + DEPTH_OFFSET - self.size.mem_min) as usize].int()) + self.font_info[(8 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 3) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
-let t4 = (y + HEIGHT_OFFSET - self.size.mem_min) as usize;
-let t5 = self.mem[(x + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+delta = (self.mem[(y + HEIGHT_OFFSET) as usize].int() + self.mem[(y + DEPTH_OFFSET) as usize].int()) + self.font_info[(8 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 3) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
+let t4 = (y + HEIGHT_OFFSET) as usize;
+let t5 = self.mem[(x + HEIGHT_OFFSET) as usize].int();
 self.mem[t4].set_int(t5);
-let t6 = (y + DEPTH_OFFSET - self.size.mem_min) as usize;
-let t7 = delta - self.mem[(y + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+let t6 = (y + DEPTH_OFFSET) as usize;
+let t7 = delta - self.mem[(y + HEIGHT_OFFSET) as usize].int();
 self.mem[t6].set_int(t7);
-self.mem[(q + 1 - self.size.mem_min) as usize].set_lh(y);
-self.mem[(q + 1 - self.size.mem_min) as usize].set_rh(SUB_BOX);
+self.mem[(q + 1) as usize].set_lh(y);
+self.mem[(q + 1) as usize].set_rh(SUB_BOX);
 }
 
 pub fn make_vcenter(&mut self, mut q: i32) {
 let mut v: i32 = Default::default();
 let mut delta: i32 = Default::default();
-v = self.mem[(q + 1 - self.size.mem_min) as usize].lh();
-if self.mem[(v - self.size.mem_min) as usize].b0() != VLIST_NODE {
-self.confusion(539);
+v = self.mem[(q + 1) as usize].lh();
+if self.mem[v as usize].b0() != VLIST_NODE {
+self.confusion(543);
 }
-delta = self.mem[(v + HEIGHT_OFFSET - self.size.mem_min) as usize].int() + self.mem[(v + DEPTH_OFFSET - self.size.mem_min) as usize].int();
+delta = self.mem[(v + HEIGHT_OFFSET) as usize].int() + self.mem[(v + DEPTH_OFFSET) as usize].int();
 let t1 = self.font_info[(22 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int() + self.half(delta);
-let t2 = (v + HEIGHT_OFFSET - self.size.mem_min) as usize;
+let t2 = (v + HEIGHT_OFFSET) as usize;
 self.mem[t2].set_int(t1);
-let t3 = (v + DEPTH_OFFSET - self.size.mem_min) as usize;
-let t4 = delta - self.mem[(v + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+let t3 = (v + DEPTH_OFFSET) as usize;
+let t4 = delta - self.mem[(v + HEIGHT_OFFSET) as usize].int();
 self.mem[t3].set_int(t4);
 }
 
@@ -13168,21 +16395,21 @@ clr = self.font_info[(8 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 3) + sel
 clr = self.font_info[(8 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 3) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
 clr = clr + (clr.abs() / 4);
 }
-y = self.var_delimiter(q + 4, self.cur_size, ((self.mem[(x + HEIGHT_OFFSET - self.size.mem_min) as usize].int() + self.mem[(x + DEPTH_OFFSET - self.size.mem_min) as usize].int()) + clr) + self.font_info[(8 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 3) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int());
-delta = self.mem[(y + DEPTH_OFFSET - self.size.mem_min) as usize].int() - ((self.mem[(x + HEIGHT_OFFSET - self.size.mem_min) as usize].int() + self.mem[(x + DEPTH_OFFSET - self.size.mem_min) as usize].int()) + clr);
+y = self.var_delimiter(q + 4, self.cur_size, ((self.mem[(x + HEIGHT_OFFSET) as usize].int() + self.mem[(x + DEPTH_OFFSET) as usize].int()) + clr) + self.font_info[(8 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 3) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int());
+delta = self.mem[(y + DEPTH_OFFSET) as usize].int() - ((self.mem[(x + HEIGHT_OFFSET) as usize].int() + self.mem[(x + DEPTH_OFFSET) as usize].int()) + clr);
 if delta > 0 {
 clr = clr + self.half(delta);
 }
-let t1 = (y + 4 - self.size.mem_min) as usize;
-let t2 = -(self.mem[(x + HEIGHT_OFFSET - self.size.mem_min) as usize].int() + clr);
+let t1 = (y + 4) as usize;
+let t2 = -(self.mem[(x + HEIGHT_OFFSET) as usize].int() + clr);
 self.mem[t1].set_int(t2);
-let t3 = self.overbar(x, clr, self.mem[(y + HEIGHT_OFFSET - self.size.mem_min) as usize].int());
-let t4 = (y - self.size.mem_min) as usize;
+let t3 = self.overbar(x, clr, self.mem[(y + HEIGHT_OFFSET) as usize].int());
+let t4 = y as usize;
 self.mem[t4].set_rh(t3);
 let t5 = self.hpack(y, 0, ADDITIONAL);
-let t6 = (q + 1 - self.size.mem_min) as usize;
+let t6 = (q + 1) as usize;
 self.mem[t6].set_lh(t5);
-self.mem[(q + 1 - self.size.mem_min) as usize].set_rh(SUB_BOX);
+self.mem[(q + 1) as usize].set_rh(SUB_BOX);
 }
 
 pub fn make_math_accent(&mut self, mut q: i32) {
@@ -13204,7 +16431,7 @@ c = self.cur_c;
 f = self.cur_f;
 s = 0;
 'done1_on1: {
-if self.mem[(q + 1 - self.size.mem_min) as usize].rh() == MATH_CHAR {
+if self.mem[(q + 1) as usize].rh() == MATH_CHAR {
 self.fetch(q + 1);
 if ((self.cur_i.b2() - MIN_QUARTERWORD) % 4) == LIG_TAG {
 a = self.lig_kern_base[(self.cur_f - FONT_BASE) as usize] + self.cur_i.b3();
@@ -13232,8 +16459,8 @@ self.cur_i = self.font_info[a as usize];
 }
 }
 x = self.clean_box(q + 1, (2 * (self.cur_style / 2)) + CRAMPED);
-w = self.mem[(x + WIDTH_OFFSET - self.size.mem_min) as usize].int();
-h = self.mem[(x + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+w = self.mem[(x + WIDTH_OFFSET) as usize].int();
+h = self.mem[(x + HEIGHT_OFFSET) as usize].int();
 'done_on1: {
 loop {
 if ((i.b2() - MIN_QUARTERWORD) % 4) != LIST_TAG {
@@ -13255,54 +16482,54 @@ delta = h;
 } else {
 delta = self.font_info[(X_HEIGHT_CODE + self.param_base[(f - FONT_BASE) as usize]) as usize].int();
 }
-if (self.mem[(q + 2 - self.size.mem_min) as usize].rh() != EMPTY) || (self.mem[(q + 3 - self.size.mem_min) as usize].rh() != EMPTY) {
-if self.mem[(q + 1 - self.size.mem_min) as usize].rh() == MATH_CHAR {
+if (self.mem[(q + 2) as usize].rh() != EMPTY) || (self.mem[(q + 3) as usize].rh() != EMPTY) {
+if self.mem[(q + 1) as usize].rh() == MATH_CHAR {
 self.flush_node_list(x);
 x = self.new_noad();
-let t2 = (x + 1 - self.size.mem_min) as usize;
-let t3 = self.mem[(q + 1 - self.size.mem_min) as usize];
+let t2 = (x + 1) as usize;
+let t3 = self.mem[(q + 1) as usize];
 self.mem[t2] = t3;
-let t4 = (x + 2 - self.size.mem_min) as usize;
-let t5 = self.mem[(q + 2 - self.size.mem_min) as usize];
+let t4 = (x + 2) as usize;
+let t5 = self.mem[(q + 2) as usize];
 self.mem[t4] = t5;
-let t6 = (x + 3 - self.size.mem_min) as usize;
-let t7 = self.mem[(q + 3 - self.size.mem_min) as usize];
+let t6 = (x + 3) as usize;
+let t7 = self.mem[(q + 3) as usize];
 self.mem[t6] = t7;
-let t8 = (q + 2 - self.size.mem_min) as usize;
+let t8 = (q + 2) as usize;
 let t9 = self.empty_field;
 self.mem[t8] = t9;
-let t10 = (q + 3 - self.size.mem_min) as usize;
+let t10 = (q + 3) as usize;
 let t11 = self.empty_field;
 self.mem[t10] = t11;
-self.mem[(q + 1 - self.size.mem_min) as usize].set_rh(SUB_MLIST);
-self.mem[(q + 1 - self.size.mem_min) as usize].set_lh(x);
+self.mem[(q + 1) as usize].set_rh(SUB_MLIST);
+self.mem[(q + 1) as usize].set_lh(x);
 x = self.clean_box(q + 1, self.cur_style);
-delta = (delta + self.mem[(x + HEIGHT_OFFSET - self.size.mem_min) as usize].int()) - h;
-h = self.mem[(x + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+delta = (delta + self.mem[(x + HEIGHT_OFFSET) as usize].int()) - h;
+h = self.mem[(x + HEIGHT_OFFSET) as usize].int();
 }
 }
 y = self.char_box(f, c);
-let t14 = s + self.half(w - self.mem[(y + WIDTH_OFFSET - self.size.mem_min) as usize].int());
-let t15 = (y + 4 - self.size.mem_min) as usize;
+let t14 = s + self.half(w - self.mem[(y + WIDTH_OFFSET) as usize].int());
+let t15 = (y + 4) as usize;
 self.mem[t15].set_int(t14);
-self.mem[(y + WIDTH_OFFSET - self.size.mem_min) as usize].set_int(0);
+self.mem[(y + WIDTH_OFFSET) as usize].set_int(0);
 p = self.new_kern(-delta);
-self.mem[(p - self.size.mem_min) as usize].set_rh(x);
-self.mem[(y - self.size.mem_min) as usize].set_rh(p);
+self.mem[p as usize].set_rh(x);
+self.mem[y as usize].set_rh(p);
 y = self.vpackage(y, 0, ADDITIONAL, 1073741823);
-let t19 = (y + WIDTH_OFFSET - self.size.mem_min) as usize;
-let t20 = self.mem[(x + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+let t19 = (y + WIDTH_OFFSET) as usize;
+let t20 = self.mem[(x + WIDTH_OFFSET) as usize].int();
 self.mem[t19].set_int(t20);
-if self.mem[(y + HEIGHT_OFFSET - self.size.mem_min) as usize].int() < h {
-p = self.new_kern(h - self.mem[(y + HEIGHT_OFFSET - self.size.mem_min) as usize].int());
-let t21 = (p - self.size.mem_min) as usize;
-let t22 = self.mem[(y + LIST_OFFSET - self.size.mem_min) as usize].rh();
+if self.mem[(y + HEIGHT_OFFSET) as usize].int() < h {
+p = self.new_kern(h - self.mem[(y + HEIGHT_OFFSET) as usize].int());
+let t21 = p as usize;
+let t22 = self.mem[(y + LIST_OFFSET) as usize].rh();
 self.mem[t21].set_rh(t22);
-self.mem[(y + LIST_OFFSET - self.size.mem_min) as usize].set_rh(p);
-self.mem[(y + HEIGHT_OFFSET - self.size.mem_min) as usize].set_int(h);
+self.mem[(y + LIST_OFFSET) as usize].set_rh(p);
+self.mem[(y + HEIGHT_OFFSET) as usize].set_int(h);
 }
-self.mem[(q + 1 - self.size.mem_min) as usize].set_lh(y);
-self.mem[(q + 1 - self.size.mem_min) as usize].set_rh(SUB_BOX);
+self.mem[(q + 1) as usize].set_lh(y);
+self.mem[(q + 1) as usize].set_rh(SUB_BOX);
 }
 }
 
@@ -13318,49 +16545,49 @@ let mut delta2: i32 = Default::default();
 let mut shift_up: i32 = Default::default();
 let mut shift_down: i32 = Default::default();
 let mut clr: i32 = Default::default();
-if self.mem[(q + WIDTH_OFFSET - self.size.mem_min) as usize].int() == 1073741824 {
-let t1 = (q + WIDTH_OFFSET - self.size.mem_min) as usize;
+if self.mem[(q + WIDTH_OFFSET) as usize].int() == 1073741824 {
+let t1 = (q + WIDTH_OFFSET) as usize;
 let t2 = self.font_info[(8 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 3) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
 self.mem[t1].set_int(t2);
 }
 x = self.clean_box(q + 2, (self.cur_style + 2) - (2 * (self.cur_style / 6)));
 z = self.clean_box(q + 3, (((2 * (self.cur_style / 2)) + CRAMPED) + 2) - (2 * (self.cur_style / 6)));
-if self.mem[(x + WIDTH_OFFSET - self.size.mem_min) as usize].int() < self.mem[(z + WIDTH_OFFSET - self.size.mem_min) as usize].int() {
-x = self.rebox(x, self.mem[(z + WIDTH_OFFSET - self.size.mem_min) as usize].int());
+if self.mem[(x + WIDTH_OFFSET) as usize].int() < self.mem[(z + WIDTH_OFFSET) as usize].int() {
+x = self.rebox(x, self.mem[(z + WIDTH_OFFSET) as usize].int());
 } else {
-z = self.rebox(z, self.mem[(x + WIDTH_OFFSET - self.size.mem_min) as usize].int());
+z = self.rebox(z, self.mem[(x + WIDTH_OFFSET) as usize].int());
 }
 if self.cur_style < TEXT_STYLE {
 shift_up = self.font_info[(8 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
 shift_down = self.font_info[(11 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
 } else {
 shift_down = self.font_info[(12 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
-if self.mem[(q + WIDTH_OFFSET - self.size.mem_min) as usize].int() != 0 {
+if self.mem[(q + WIDTH_OFFSET) as usize].int() != 0 {
 shift_up = self.font_info[(9 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
 } else {
 shift_up = self.font_info[(10 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
 }
 }
-if self.mem[(q + WIDTH_OFFSET - self.size.mem_min) as usize].int() == 0 {
+if self.mem[(q + WIDTH_OFFSET) as usize].int() == 0 {
 if self.cur_style < TEXT_STYLE {
 clr = 7 * self.font_info[(8 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 3) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
 } else {
 clr = 3 * self.font_info[(8 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 3) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
 }
-delta = self.half(clr - ((shift_up - self.mem[(x + DEPTH_OFFSET - self.size.mem_min) as usize].int()) - (self.mem[(z + HEIGHT_OFFSET - self.size.mem_min) as usize].int() - shift_down)));
+delta = self.half(clr - ((shift_up - self.mem[(x + DEPTH_OFFSET) as usize].int()) - (self.mem[(z + HEIGHT_OFFSET) as usize].int() - shift_down)));
 if delta > 0 {
 shift_up = shift_up + delta;
 shift_down = shift_down + delta;
 }
 } else {
 if self.cur_style < TEXT_STYLE {
-clr = 3 * self.mem[(q + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+clr = 3 * self.mem[(q + WIDTH_OFFSET) as usize].int();
 } else {
-clr = self.mem[(q + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+clr = self.mem[(q + WIDTH_OFFSET) as usize].int();
 }
-delta = self.half(self.mem[(q + WIDTH_OFFSET - self.size.mem_min) as usize].int());
-delta1 = clr - ((shift_up - self.mem[(x + DEPTH_OFFSET - self.size.mem_min) as usize].int()) - (self.font_info[(22 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int() + delta));
-delta2 = clr - ((self.font_info[(22 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int() - delta) - (self.mem[(z + HEIGHT_OFFSET - self.size.mem_min) as usize].int() - shift_down));
+delta = self.half(self.mem[(q + WIDTH_OFFSET) as usize].int());
+delta1 = clr - ((shift_up - self.mem[(x + DEPTH_OFFSET) as usize].int()) - (self.font_info[(22 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int() + delta));
+delta2 = clr - ((self.font_info[(22 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int() - delta) - (self.mem[(z + HEIGHT_OFFSET) as usize].int() - shift_down));
 if delta1 > 0 {
 shift_up = shift_up + delta1;
 }
@@ -13369,40 +16596,40 @@ shift_down = shift_down + delta2;
 }
 }
 v = self.new_null_box();
-self.mem[(v - self.size.mem_min) as usize].set_b0(VLIST_NODE);
-let t4 = (v + HEIGHT_OFFSET - self.size.mem_min) as usize;
-let t5 = shift_up + self.mem[(x + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+self.mem[v as usize].set_b0(VLIST_NODE);
+let t4 = (v + HEIGHT_OFFSET) as usize;
+let t5 = shift_up + self.mem[(x + HEIGHT_OFFSET) as usize].int();
 self.mem[t4].set_int(t5);
-let t6 = (v + DEPTH_OFFSET - self.size.mem_min) as usize;
-let t7 = self.mem[(z + DEPTH_OFFSET - self.size.mem_min) as usize].int() + shift_down;
+let t6 = (v + DEPTH_OFFSET) as usize;
+let t7 = self.mem[(z + DEPTH_OFFSET) as usize].int() + shift_down;
 self.mem[t6].set_int(t7);
-let t8 = (v + WIDTH_OFFSET - self.size.mem_min) as usize;
-let t9 = self.mem[(x + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+let t8 = (v + WIDTH_OFFSET) as usize;
+let t9 = self.mem[(x + WIDTH_OFFSET) as usize].int();
 self.mem[t8].set_int(t9);
-if self.mem[(q + WIDTH_OFFSET - self.size.mem_min) as usize].int() == 0 {
-p = self.new_kern((shift_up - self.mem[(x + DEPTH_OFFSET - self.size.mem_min) as usize].int()) - (self.mem[(z + HEIGHT_OFFSET - self.size.mem_min) as usize].int() - shift_down));
-self.mem[(p - self.size.mem_min) as usize].set_rh(z);
+if self.mem[(q + WIDTH_OFFSET) as usize].int() == 0 {
+p = self.new_kern((shift_up - self.mem[(x + DEPTH_OFFSET) as usize].int()) - (self.mem[(z + HEIGHT_OFFSET) as usize].int() - shift_down));
+self.mem[p as usize].set_rh(z);
 } else {
-y = self.fraction_rule(self.mem[(q + WIDTH_OFFSET - self.size.mem_min) as usize].int());
-p = self.new_kern((self.font_info[(22 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int() - delta) - (self.mem[(z + HEIGHT_OFFSET - self.size.mem_min) as usize].int() - shift_down));
-self.mem[(y - self.size.mem_min) as usize].set_rh(p);
-self.mem[(p - self.size.mem_min) as usize].set_rh(z);
-p = self.new_kern((shift_up - self.mem[(x + DEPTH_OFFSET - self.size.mem_min) as usize].int()) - (self.font_info[(22 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int() + delta));
-self.mem[(p - self.size.mem_min) as usize].set_rh(y);
+y = self.fraction_rule(self.mem[(q + WIDTH_OFFSET) as usize].int());
+p = self.new_kern((self.font_info[(22 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int() - delta) - (self.mem[(z + HEIGHT_OFFSET) as usize].int() - shift_down));
+self.mem[y as usize].set_rh(p);
+self.mem[p as usize].set_rh(z);
+p = self.new_kern((shift_up - self.mem[(x + DEPTH_OFFSET) as usize].int()) - (self.font_info[(22 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int() + delta));
+self.mem[p as usize].set_rh(y);
 }
-self.mem[(x - self.size.mem_min) as usize].set_rh(p);
-self.mem[(v + LIST_OFFSET - self.size.mem_min) as usize].set_rh(x);
+self.mem[x as usize].set_rh(p);
+self.mem[(v + LIST_OFFSET) as usize].set_rh(x);
 if self.cur_style < TEXT_STYLE {
 delta = self.font_info[(20 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
 } else {
 delta = self.font_info[(21 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
 }
 x = self.var_delimiter(q + 4, self.cur_size, delta);
-self.mem[(x - self.size.mem_min) as usize].set_rh(v);
+self.mem[x as usize].set_rh(v);
 z = self.var_delimiter(q + 5, self.cur_size, delta);
-self.mem[(v - self.size.mem_min) as usize].set_rh(z);
+self.mem[v as usize].set_rh(z);
 let t18 = self.hpack(x, 0, ADDITIONAL);
-let t19 = (q + 1 - self.size.mem_min) as usize;
+let t19 = (q + 1) as usize;
 self.mem[t19].set_int(t18);
 }
 
@@ -13418,10 +16645,10 @@ let mut c: i32 = Default::default();
 let mut i: Word = Default::default();
 let mut shift_up: i32 = Default::default();
 let mut shift_down: i32 = Default::default();
-if (self.mem[(q - self.size.mem_min) as usize].b1() == NORMAL) && (self.cur_style < TEXT_STYLE) {
-self.mem[(q - self.size.mem_min) as usize].set_b1(LIMITS);
+if (self.mem[q as usize].b1() == NORMAL) && (self.cur_style < TEXT_STYLE) {
+self.mem[q as usize].set_b1(LIMITS);
 }
-if self.mem[(q + 1 - self.size.mem_min) as usize].rh() == MATH_CHAR {
+if self.mem[(q + 1) as usize].rh() == MATH_CHAR {
 self.fetch(q + 1);
 if (self.cur_style < TEXT_STYLE) && (((self.cur_i.b2() - MIN_QUARTERWORD) % 4) == LIST_TAG) {
 c = self.cur_i.b3();
@@ -13429,94 +16656,94 @@ i = self.font_info[(self.char_base[(self.cur_f - FONT_BASE) as usize] + c) as us
 if i.b0() > MIN_QUARTERWORD {
 self.cur_c = c;
 self.cur_i = i;
-let t2 = (q + 1 - self.size.mem_min) as usize;
+let t2 = (q + 1) as usize;
 self.mem[t2].set_b1(c);
 }
 }
 delta = self.font_info[(self.italic_base[(self.cur_f - FONT_BASE) as usize] + ((self.cur_i.b2() - MIN_QUARTERWORD) / 4)) as usize].int();
 x = self.clean_box(q + 1, self.cur_style);
-if (self.mem[(q + 3 - self.size.mem_min) as usize].rh() != EMPTY) && (self.mem[(q - self.size.mem_min) as usize].b1() != LIMITS) {
-let t3 = (x + WIDTH_OFFSET - self.size.mem_min) as usize;
-let t4 = self.mem[(x + WIDTH_OFFSET - self.size.mem_min) as usize].int() - delta;
+if (self.mem[(q + 3) as usize].rh() != EMPTY) && (self.mem[q as usize].b1() != LIMITS) {
+let t3 = (x + WIDTH_OFFSET) as usize;
+let t4 = self.mem[(x + WIDTH_OFFSET) as usize].int() - delta;
 self.mem[t3].set_int(t4);
 }
-let t5 = self.half(self.mem[(x + HEIGHT_OFFSET - self.size.mem_min) as usize].int() - self.mem[(x + DEPTH_OFFSET - self.size.mem_min) as usize].int()) - self.font_info[(22 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
-let t6 = (x + 4 - self.size.mem_min) as usize;
+let t5 = self.half(self.mem[(x + HEIGHT_OFFSET) as usize].int() - self.mem[(x + DEPTH_OFFSET) as usize].int()) - self.font_info[(22 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
+let t6 = (x + 4) as usize;
 self.mem[t6].set_int(t5);
-self.mem[(q + 1 - self.size.mem_min) as usize].set_rh(SUB_BOX);
-self.mem[(q + 1 - self.size.mem_min) as usize].set_lh(x);
+self.mem[(q + 1) as usize].set_rh(SUB_BOX);
+self.mem[(q + 1) as usize].set_lh(x);
 } else {
 delta = 0;
 }
-if self.mem[(q - self.size.mem_min) as usize].b1() == LIMITS {
+if self.mem[q as usize].b1() == LIMITS {
 x = self.clean_box(q + 2, ((2 * (self.cur_style / 4)) + SCRIPT_STYLE) + (self.cur_style % 2));
 y = self.clean_box(q + 1, self.cur_style);
 z = self.clean_box(q + 3, ((2 * (self.cur_style / 4)) + SCRIPT_STYLE) + CRAMPED);
 v = self.new_null_box();
-self.mem[(v - self.size.mem_min) as usize].set_b0(VLIST_NODE);
-let t10 = (v + WIDTH_OFFSET - self.size.mem_min) as usize;
-let t11 = self.mem[(y + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+self.mem[v as usize].set_b0(VLIST_NODE);
+let t10 = (v + WIDTH_OFFSET) as usize;
+let t11 = self.mem[(y + WIDTH_OFFSET) as usize].int();
 self.mem[t10].set_int(t11);
-if self.mem[(x + WIDTH_OFFSET - self.size.mem_min) as usize].int() > self.mem[(v + WIDTH_OFFSET - self.size.mem_min) as usize].int() {
-let t12 = (v + WIDTH_OFFSET - self.size.mem_min) as usize;
-let t13 = self.mem[(x + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+if self.mem[(x + WIDTH_OFFSET) as usize].int() > self.mem[(v + WIDTH_OFFSET) as usize].int() {
+let t12 = (v + WIDTH_OFFSET) as usize;
+let t13 = self.mem[(x + WIDTH_OFFSET) as usize].int();
 self.mem[t12].set_int(t13);
 }
-if self.mem[(z + WIDTH_OFFSET - self.size.mem_min) as usize].int() > self.mem[(v + WIDTH_OFFSET - self.size.mem_min) as usize].int() {
-let t14 = (v + WIDTH_OFFSET - self.size.mem_min) as usize;
-let t15 = self.mem[(z + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+if self.mem[(z + WIDTH_OFFSET) as usize].int() > self.mem[(v + WIDTH_OFFSET) as usize].int() {
+let t14 = (v + WIDTH_OFFSET) as usize;
+let t15 = self.mem[(z + WIDTH_OFFSET) as usize].int();
 self.mem[t14].set_int(t15);
 }
-x = self.rebox(x, self.mem[(v + WIDTH_OFFSET - self.size.mem_min) as usize].int());
-y = self.rebox(y, self.mem[(v + WIDTH_OFFSET - self.size.mem_min) as usize].int());
-z = self.rebox(z, self.mem[(v + WIDTH_OFFSET - self.size.mem_min) as usize].int());
+x = self.rebox(x, self.mem[(v + WIDTH_OFFSET) as usize].int());
+y = self.rebox(y, self.mem[(v + WIDTH_OFFSET) as usize].int());
+z = self.rebox(z, self.mem[(v + WIDTH_OFFSET) as usize].int());
 let t16 = self.half(delta);
-let t17 = (x + 4 - self.size.mem_min) as usize;
+let t17 = (x + 4) as usize;
 self.mem[t17].set_int(t16);
-let t18 = (z + 4 - self.size.mem_min) as usize;
-let t19 = -self.mem[(x + 4 - self.size.mem_min) as usize].int();
+let t18 = (z + 4) as usize;
+let t19 = -self.mem[(x + 4) as usize].int();
 self.mem[t18].set_int(t19);
-let t20 = (v + HEIGHT_OFFSET - self.size.mem_min) as usize;
-let t21 = self.mem[(y + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+let t20 = (v + HEIGHT_OFFSET) as usize;
+let t21 = self.mem[(y + HEIGHT_OFFSET) as usize].int();
 self.mem[t20].set_int(t21);
-let t22 = (v + DEPTH_OFFSET - self.size.mem_min) as usize;
-let t23 = self.mem[(y + DEPTH_OFFSET - self.size.mem_min) as usize].int();
+let t22 = (v + DEPTH_OFFSET) as usize;
+let t23 = self.mem[(y + DEPTH_OFFSET) as usize].int();
 self.mem[t22].set_int(t23);
-if self.mem[(q + 2 - self.size.mem_min) as usize].rh() == EMPTY {
+if self.mem[(q + 2) as usize].rh() == EMPTY {
 self.free_node(x, BOX_NODE_SIZE);
-self.mem[(v + LIST_OFFSET - self.size.mem_min) as usize].set_rh(y);
+self.mem[(v + LIST_OFFSET) as usize].set_rh(y);
 } else {
-shift_up = self.font_info[(11 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 3) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int() - self.mem[(x + DEPTH_OFFSET - self.size.mem_min) as usize].int();
+shift_up = self.font_info[(11 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 3) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int() - self.mem[(x + DEPTH_OFFSET) as usize].int();
 if shift_up < self.font_info[(9 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 3) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int() {
 shift_up = self.font_info[(9 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 3) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
 }
 p = self.new_kern(shift_up);
-self.mem[(p - self.size.mem_min) as usize].set_rh(y);
-self.mem[(x - self.size.mem_min) as usize].set_rh(p);
+self.mem[p as usize].set_rh(y);
+self.mem[x as usize].set_rh(p);
 p = self.new_kern(self.font_info[(13 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 3) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int());
-self.mem[(p - self.size.mem_min) as usize].set_rh(x);
-self.mem[(v + LIST_OFFSET - self.size.mem_min) as usize].set_rh(p);
-let t29 = (v + HEIGHT_OFFSET - self.size.mem_min) as usize;
-let t30 = (((self.mem[(v + HEIGHT_OFFSET - self.size.mem_min) as usize].int() + self.font_info[(13 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 3) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int()) + self.mem[(x + HEIGHT_OFFSET - self.size.mem_min) as usize].int()) + self.mem[(x + DEPTH_OFFSET - self.size.mem_min) as usize].int()) + shift_up;
+self.mem[p as usize].set_rh(x);
+self.mem[(v + LIST_OFFSET) as usize].set_rh(p);
+let t29 = (v + HEIGHT_OFFSET) as usize;
+let t30 = (((self.mem[(v + HEIGHT_OFFSET) as usize].int() + self.font_info[(13 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 3) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int()) + self.mem[(x + HEIGHT_OFFSET) as usize].int()) + self.mem[(x + DEPTH_OFFSET) as usize].int()) + shift_up;
 self.mem[t29].set_int(t30);
 }
-if self.mem[(q + 3 - self.size.mem_min) as usize].rh() == EMPTY {
+if self.mem[(q + 3) as usize].rh() == EMPTY {
 self.free_node(z, BOX_NODE_SIZE);
 } else {
-shift_down = self.font_info[(12 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 3) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int() - self.mem[(z + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+shift_down = self.font_info[(12 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 3) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int() - self.mem[(z + HEIGHT_OFFSET) as usize].int();
 if shift_down < self.font_info[(10 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 3) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int() {
 shift_down = self.font_info[(10 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 3) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
 }
 p = self.new_kern(shift_down);
-self.mem[(y - self.size.mem_min) as usize].set_rh(p);
-self.mem[(p - self.size.mem_min) as usize].set_rh(z);
+self.mem[y as usize].set_rh(p);
+self.mem[p as usize].set_rh(z);
 p = self.new_kern(self.font_info[(13 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 3) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int());
-self.mem[(z - self.size.mem_min) as usize].set_rh(p);
-let t34 = (v + DEPTH_OFFSET - self.size.mem_min) as usize;
-let t35 = (((self.mem[(v + DEPTH_OFFSET - self.size.mem_min) as usize].int() + self.font_info[(13 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 3) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int()) + self.mem[(z + HEIGHT_OFFSET - self.size.mem_min) as usize].int()) + self.mem[(z + DEPTH_OFFSET - self.size.mem_min) as usize].int()) + shift_down;
+self.mem[z as usize].set_rh(p);
+let t34 = (v + DEPTH_OFFSET) as usize;
+let t35 = (((self.mem[(v + DEPTH_OFFSET) as usize].int() + self.font_info[(13 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 3) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int()) + self.mem[(z + HEIGHT_OFFSET) as usize].int()) + self.mem[(z + DEPTH_OFFSET) as usize].int()) + shift_down;
 self.mem[t34].set_int(t35);
 }
-self.mem[(q + 1 - self.size.mem_min) as usize].set_int(v);
+self.mem[(q + 1) as usize].set_int(v);
 }
 result = delta;
 result }
@@ -13527,19 +16754,19 @@ let mut p: i32 = Default::default();
 let mut r: i32 = Default::default();
 'restart_again1: loop {
 'exit_on1: {
-if self.mem[(q + 3 - self.size.mem_min) as usize].rh() == EMPTY {
-if self.mem[(q + 2 - self.size.mem_min) as usize].rh() == EMPTY {
-if self.mem[(q + 1 - self.size.mem_min) as usize].rh() == MATH_CHAR {
-p = self.mem[(q - self.size.mem_min) as usize].rh();
+if self.mem[(q + 3) as usize].rh() == EMPTY {
+if self.mem[(q + 2) as usize].rh() == EMPTY {
+if self.mem[(q + 1) as usize].rh() == MATH_CHAR {
+p = self.mem[q as usize].rh();
 if p != 0 {
-if (self.mem[(p - self.size.mem_min) as usize].b0() >= ORD_NOAD) && (self.mem[(p - self.size.mem_min) as usize].b0() <= PUNCT_NOAD) {
-if self.mem[(p + 1 - self.size.mem_min) as usize].rh() == MATH_CHAR {
-if self.mem[(p + 1 - self.size.mem_min) as usize].b0() == self.mem[(q + 1 - self.size.mem_min) as usize].b0() {
-self.mem[(q + 1 - self.size.mem_min) as usize].set_rh(MATH_TEXT_CHAR);
+if (self.mem[p as usize].b0() >= ORD_NOAD) && (self.mem[p as usize].b0() <= PUNCT_NOAD) {
+if self.mem[(p + 1) as usize].rh() == MATH_CHAR {
+if self.mem[(p + 1) as usize].b0() == self.mem[(q + 1) as usize].b0() {
+self.mem[(q + 1) as usize].set_rh(MATH_TEXT_CHAR);
 self.fetch(q + 1);
 if ((self.cur_i.b2() - MIN_QUARTERWORD) % 4) == LIG_TAG {
 a = self.lig_kern_base[(self.cur_f - FONT_BASE) as usize] + self.cur_i.b3();
-self.cur_c = self.mem[(p + 1 - self.size.mem_min) as usize].b1();
+self.cur_c = self.mem[(p + 1) as usize].b1();
 self.cur_i = self.font_info[a as usize];
 if self.cur_i.b0() > (128 + MIN_QUARTERWORD) {
 a = (((self.lig_kern_base[(self.cur_f - FONT_BASE) as usize] + (256 * self.cur_i.b2())) + self.cur_i.b3()) + 32768) - (256 * (128 + MIN_QUARTERWORD));
@@ -13550,10 +16777,10 @@ if self.cur_i.b1() == self.cur_c {
 if self.cur_i.b0() <= (128 + MIN_QUARTERWORD) {
 if self.cur_i.b2() >= (128 + MIN_QUARTERWORD) {
 p = self.new_kern(self.font_info[((self.kern_base[(self.cur_f - FONT_BASE) as usize] + (256 * self.cur_i.b2())) + self.cur_i.b3()) as usize].int());
-let t3 = (p - self.size.mem_min) as usize;
-let t4 = self.mem[(q - self.size.mem_min) as usize].rh();
+let t3 = p as usize;
+let t4 = self.mem[q as usize].rh();
 self.mem[t3].set_rh(t4);
-self.mem[(q - self.size.mem_min) as usize].set_rh(p);
+self.mem[q as usize].set_rh(p);
 break 'exit_on1;
 } else {
 if self.interrupt != 0 {
@@ -13561,43 +16788,43 @@ self.pause_for_instructions();
 }
 match self.cur_i.b2() {
 1 | 5 => { // 1+min_quarterword, 5+min_quarterword
-let t6 = (q + 1 - self.size.mem_min) as usize;
+let t6 = (q + 1) as usize;
 let t7 = self.cur_i.b3();
 self.mem[t6].set_b1(t7);
 }
 2 | 6 => { // 2+min_quarterword, 6+min_quarterword
-let t8 = (p + 1 - self.size.mem_min) as usize;
+let t8 = (p + 1) as usize;
 let t9 = self.cur_i.b3();
 self.mem[t8].set_b1(t9);
 }
 3 | 7 | 11 => { // 3+min_quarterword, 7+min_quarterword, 11+min_quarterword
 r = self.new_noad();
-let t10 = (r + 1 - self.size.mem_min) as usize;
+let t10 = (r + 1) as usize;
 let t11 = self.cur_i.b3();
 self.mem[t10].set_b1(t11);
-let t12 = (r + 1 - self.size.mem_min) as usize;
-let t13 = self.mem[(q + 1 - self.size.mem_min) as usize].b0();
+let t12 = (r + 1) as usize;
+let t13 = self.mem[(q + 1) as usize].b0();
 self.mem[t12].set_b0(t13);
-self.mem[(q - self.size.mem_min) as usize].set_rh(r);
-self.mem[(r - self.size.mem_min) as usize].set_rh(p);
+self.mem[q as usize].set_rh(r);
+self.mem[r as usize].set_rh(p);
 if self.cur_i.b2() < (11 + MIN_QUARTERWORD) {
-self.mem[(r + 1 - self.size.mem_min) as usize].set_rh(MATH_CHAR);
+self.mem[(r + 1) as usize].set_rh(MATH_CHAR);
 } else {
-self.mem[(r + 1 - self.size.mem_min) as usize].set_rh(MATH_TEXT_CHAR);
+self.mem[(r + 1) as usize].set_rh(MATH_TEXT_CHAR);
 }
 }
 _ => {
-let t18 = (q - self.size.mem_min) as usize;
-let t19 = self.mem[(p - self.size.mem_min) as usize].rh();
+let t18 = q as usize;
+let t19 = self.mem[p as usize].rh();
 self.mem[t18].set_rh(t19);
-let t20 = (q + 1 - self.size.mem_min) as usize;
+let t20 = (q + 1) as usize;
 let t21 = self.cur_i.b3();
 self.mem[t20].set_b1(t21);
-let t22 = (q + 3 - self.size.mem_min) as usize;
-let t23 = self.mem[(p + 3 - self.size.mem_min) as usize];
+let t22 = (q + 3) as usize;
+let t23 = self.mem[(p + 3) as usize];
 self.mem[t22] = t23;
-let t24 = (q + 2 - self.size.mem_min) as usize;
-let t25 = self.mem[(p + 2 - self.size.mem_min) as usize];
+let t24 = (q + 2) as usize;
+let t25 = self.mem[(p + 2) as usize];
 self.mem[t24] = t25;
 self.free_node(p, NOAD_SIZE);
 }
@@ -13605,7 +16832,7 @@ self.free_node(p, NOAD_SIZE);
 if self.cur_i.b2() > (3 + MIN_QUARTERWORD) {
 break 'exit_on1;
 }
-self.mem[(q + 1 - self.size.mem_min) as usize].set_rh(MATH_CHAR);
+self.mem[(q + 1) as usize].set_rh(MATH_CHAR);
 continue 'restart_again1;
 }
 }
@@ -13637,7 +16864,7 @@ let mut shift_up: i32 = Default::default();
 let mut shift_down: i32 = Default::default();
 let mut clr: i32 = Default::default();
 let mut t: i32 = Default::default();
-p = self.mem[(q + 1 - self.size.mem_min) as usize].int();
+p = self.mem[(q + 1) as usize].int();
 if p >= self.hi_mem_min {
 shift_up = 0;
 shift_down = 0;
@@ -13648,27 +16875,27 @@ t = SCRIPT_SIZE;
 } else {
 t = SCRIPT_SCRIPT_SIZE;
 }
-shift_up = self.mem[(z + HEIGHT_OFFSET - self.size.mem_min) as usize].int() - self.font_info[(18 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + t - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
-shift_down = self.mem[(z + DEPTH_OFFSET - self.size.mem_min) as usize].int() + self.font_info[(19 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + t - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
+shift_up = self.mem[(z + HEIGHT_OFFSET) as usize].int() - self.font_info[(18 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + t - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
+shift_down = self.mem[(z + DEPTH_OFFSET) as usize].int() + self.font_info[(19 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + t - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
 self.free_node(z, BOX_NODE_SIZE);
 }
-if self.mem[(q + 2 - self.size.mem_min) as usize].rh() == EMPTY {
+if self.mem[(q + 2) as usize].rh() == EMPTY {
 x = self.clean_box(q + 3, ((2 * (self.cur_style / 4)) + SCRIPT_STYLE) + CRAMPED);
-let t1 = (x + WIDTH_OFFSET - self.size.mem_min) as usize;
-let t2 = self.mem[(x + WIDTH_OFFSET - self.size.mem_min) as usize].int() + self.eqtb[(DIMEN_BASE + SCRIPT_SPACE_CODE - ACTIVE_BASE) as usize].int();
+let t1 = (x + WIDTH_OFFSET) as usize;
+let t2 = self.mem[(x + WIDTH_OFFSET) as usize].int() + self.eqtb[(DIMEN_BASE + SCRIPT_SPACE_CODE - ACTIVE_BASE) as usize].int();
 self.mem[t1].set_int(t2);
 if shift_down < self.font_info[(16 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int() {
 shift_down = self.font_info[(16 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
 }
-clr = self.mem[(x + HEIGHT_OFFSET - self.size.mem_min) as usize].int() - ((self.font_info[(5 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int() * 4).abs() / 5);
+clr = self.mem[(x + HEIGHT_OFFSET) as usize].int() - ((self.font_info[(5 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int() * 4).abs() / 5);
 if shift_down < clr {
 shift_down = clr;
 }
-self.mem[(x + 4 - self.size.mem_min) as usize].set_int(shift_down);
+self.mem[(x + 4) as usize].set_int(shift_down);
 } else {
 x = self.clean_box(q + 2, ((2 * (self.cur_style / 4)) + SCRIPT_STYLE) + (self.cur_style % 2));
-let t4 = (x + WIDTH_OFFSET - self.size.mem_min) as usize;
-let t5 = self.mem[(x + WIDTH_OFFSET - self.size.mem_min) as usize].int() + self.eqtb[(DIMEN_BASE + SCRIPT_SPACE_CODE - ACTIVE_BASE) as usize].int();
+let t4 = (x + WIDTH_OFFSET) as usize;
+let t5 = self.mem[(x + WIDTH_OFFSET) as usize].int() + self.eqtb[(DIMEN_BASE + SCRIPT_SPACE_CODE - ACTIVE_BASE) as usize].int();
 self.mem[t4].set_int(t5);
 if (self.cur_style & 1 != 0) {
 clr = self.font_info[(15 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
@@ -13682,45 +16909,45 @@ clr = self.font_info[(14 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + se
 if shift_up < clr {
 shift_up = clr;
 }
-clr = self.mem[(x + DEPTH_OFFSET - self.size.mem_min) as usize].int() + (self.font_info[(5 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int().abs() / 4);
+clr = self.mem[(x + DEPTH_OFFSET) as usize].int() + (self.font_info[(5 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int().abs() / 4);
 if shift_up < clr {
 shift_up = clr;
 }
-if self.mem[(q + 3 - self.size.mem_min) as usize].rh() == EMPTY {
-self.mem[(x + 4 - self.size.mem_min) as usize].set_int(-shift_up);
+if self.mem[(q + 3) as usize].rh() == EMPTY {
+self.mem[(x + 4) as usize].set_int(-shift_up);
 } else {
 y = self.clean_box(q + 3, ((2 * (self.cur_style / 4)) + SCRIPT_STYLE) + CRAMPED);
-let t7 = (y + WIDTH_OFFSET - self.size.mem_min) as usize;
-let t8 = self.mem[(y + WIDTH_OFFSET - self.size.mem_min) as usize].int() + self.eqtb[(DIMEN_BASE + SCRIPT_SPACE_CODE - ACTIVE_BASE) as usize].int();
+let t7 = (y + WIDTH_OFFSET) as usize;
+let t8 = self.mem[(y + WIDTH_OFFSET) as usize].int() + self.eqtb[(DIMEN_BASE + SCRIPT_SPACE_CODE - ACTIVE_BASE) as usize].int();
 self.mem[t7].set_int(t8);
 if shift_down < self.font_info[(17 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int() {
 shift_down = self.font_info[(17 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
 }
-clr = (4 * self.font_info[(8 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 3) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int()) - ((shift_up - self.mem[(x + DEPTH_OFFSET - self.size.mem_min) as usize].int()) - (self.mem[(y + HEIGHT_OFFSET - self.size.mem_min) as usize].int() - shift_down));
+clr = (4 * self.font_info[(8 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 3) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int()) - ((shift_up - self.mem[(x + DEPTH_OFFSET) as usize].int()) - (self.mem[(y + HEIGHT_OFFSET) as usize].int() - shift_down));
 if clr > 0 {
 shift_down = shift_down + clr;
-clr = ((self.font_info[(5 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int() * 4).abs() / 5) - (shift_up - self.mem[(x + DEPTH_OFFSET - self.size.mem_min) as usize].int());
+clr = ((self.font_info[(5 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int() * 4).abs() / 5) - (shift_up - self.mem[(x + DEPTH_OFFSET) as usize].int());
 if clr > 0 {
 shift_up = shift_up + clr;
 shift_down = shift_down - clr;
 }
 }
-self.mem[(x + 4 - self.size.mem_min) as usize].set_int(delta);
-p = self.new_kern((shift_up - self.mem[(x + DEPTH_OFFSET - self.size.mem_min) as usize].int()) - (self.mem[(y + HEIGHT_OFFSET - self.size.mem_min) as usize].int() - shift_down));
-self.mem[(x - self.size.mem_min) as usize].set_rh(p);
-self.mem[(p - self.size.mem_min) as usize].set_rh(y);
+self.mem[(x + 4) as usize].set_int(delta);
+p = self.new_kern((shift_up - self.mem[(x + DEPTH_OFFSET) as usize].int()) - (self.mem[(y + HEIGHT_OFFSET) as usize].int() - shift_down));
+self.mem[x as usize].set_rh(p);
+self.mem[p as usize].set_rh(y);
 x = self.vpackage(x, 0, ADDITIONAL, 1073741823);
-self.mem[(x + 4 - self.size.mem_min) as usize].set_int(shift_down);
+self.mem[(x + 4) as usize].set_int(shift_down);
 }
 }
-if self.mem[(q + 1 - self.size.mem_min) as usize].int() == 0 {
-self.mem[(q + 1 - self.size.mem_min) as usize].set_int(x);
+if self.mem[(q + 1) as usize].int() == 0 {
+self.mem[(q + 1) as usize].set_int(x);
 } else {
-p = self.mem[(q + 1 - self.size.mem_min) as usize].int();
-while self.mem[(p - self.size.mem_min) as usize].rh() != 0 {
-p = self.mem[(p - self.size.mem_min) as usize].rh();
+p = self.mem[(q + 1) as usize].int();
+while self.mem[p as usize].rh() != 0 {
+p = self.mem[p as usize].rh();
 }
-self.mem[(p - self.size.mem_min) as usize].set_rh(x);
+self.mem[p as usize].set_rh(x);
 }
 }
 
@@ -13729,11 +16956,13 @@ let mut result: i32 = Default::default();
 let mut delta: i32 = Default::default();
 let mut delta1: i32 = Default::default();
 let mut delta2: i32 = Default::default();
-if style < SCRIPT_STYLE {
+self.cur_style = style;
+if self.cur_style < SCRIPT_STYLE {
 self.cur_size = TEXT_SIZE;
 } else {
-self.cur_size = 16 * ((style - TEXT_STYLE) / 2);
+self.cur_size = 16 * ((self.cur_style - TEXT_STYLE) / 2);
 }
+self.cur_mu = self.x_over_n(self.font_info[(6 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int(), 18);
 delta2 = max_d + self.font_info[(22 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + self.cur_size - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
 delta1 = (max_h + max_d) - delta2;
 if delta2 > delta1 {
@@ -13745,36 +16974,36 @@ if delta < delta2 {
 delta = delta2;
 }
 let t1 = self.var_delimiter(q + 1, self.cur_size, delta);
-let t2 = (q + 1 - self.size.mem_min) as usize;
+let t2 = (q + 1) as usize;
 self.mem[t2].set_int(t1);
-result = self.mem[(q - self.size.mem_min) as usize].b0() - (LEFT_NOAD - OPEN_NOAD);
+result = self.mem[q as usize].b0() - (LEFT_NOAD - OPEN_NOAD);
 result }
 
 pub fn push_alignment(&mut self) {
 let mut p: i32 = Default::default();
 p = self.get_node(ALIGN_STACK_NODE_SIZE);
-let t1 = (p - self.size.mem_min) as usize;
+let t1 = p as usize;
 let t2 = self.align_ptr;
 self.mem[t1].set_rh(t2);
-let t3 = (p - self.size.mem_min) as usize;
+let t3 = p as usize;
 let t4 = self.cur_align;
 self.mem[t3].set_lh(t4);
-let t5 = (p + 1 - self.size.mem_min) as usize;
-let t6 = self.mem[(self.size.mem_top - 8 - self.size.mem_min) as usize].rh();
+let t5 = (p + 1) as usize;
+let t6 = self.mem[(self.size.mem_top - 8) as usize].rh();
 self.mem[t5].set_lh(t6);
-let t7 = (p + 1 - self.size.mem_min) as usize;
+let t7 = (p + 1) as usize;
 let t8 = self.cur_span;
 self.mem[t7].set_rh(t8);
-let t9 = (p + 2 - self.size.mem_min) as usize;
+let t9 = (p + 2) as usize;
 let t10 = self.cur_loop;
 self.mem[t9].set_int(t10);
-let t11 = (p + 3 - self.size.mem_min) as usize;
+let t11 = (p + 3) as usize;
 let t12 = self.align_state;
 self.mem[t11].set_int(t12);
-let t13 = (p + 4 - self.size.mem_min) as usize;
+let t13 = (p + 4) as usize;
 let t14 = self.cur_head;
 self.mem[t13].set_lh(t14);
-let t15 = (p + 4 - self.size.mem_min) as usize;
+let t15 = (p + 4) as usize;
 let t16 = self.cur_tail;
 self.mem[t15].set_rh(t16);
 self.align_ptr = p;
@@ -13783,22 +17012,22 @@ self.cur_head = self.get_avail();
 
 pub fn pop_alignment(&mut self) {
 let mut p: i32 = Default::default();
-let t1 = (self.cur_head - self.size.mem_min) as usize;
+let t1 = self.cur_head as usize;
 let t2 = self.avail;
 self.mem[t1].set_rh(t2);
 self.avail = self.cur_head;
 self.dyn_used = self.dyn_used - 1;
 p = self.align_ptr;
-self.cur_tail = self.mem[(p + 4 - self.size.mem_min) as usize].rh();
-self.cur_head = self.mem[(p + 4 - self.size.mem_min) as usize].lh();
-self.align_state = self.mem[(p + 3 - self.size.mem_min) as usize].int();
-self.cur_loop = self.mem[(p + 2 - self.size.mem_min) as usize].int();
-self.cur_span = self.mem[(p + 1 - self.size.mem_min) as usize].rh();
-let t3 = (self.size.mem_top - 8 - self.size.mem_min) as usize;
-let t4 = self.mem[(p + 1 - self.size.mem_min) as usize].lh();
+self.cur_tail = self.mem[(p + 4) as usize].rh();
+self.cur_head = self.mem[(p + 4) as usize].lh();
+self.align_state = self.mem[(p + 3) as usize].int();
+self.cur_loop = self.mem[(p + 2) as usize].int();
+self.cur_span = self.mem[(p + 1) as usize].rh();
+let t3 = (self.size.mem_top - 8) as usize;
+let t4 = self.mem[(p + 1) as usize].lh();
 self.mem[t3].set_rh(t4);
-self.cur_align = self.mem[(p - self.size.mem_min) as usize].lh();
-self.align_ptr = self.mem[(p - self.size.mem_min) as usize].rh();
+self.cur_align = self.mem[p as usize].lh();
+self.align_ptr = self.mem[p as usize].rh();
 self.free_node(p, ALIGN_STACK_NODE_SIZE);
 }
 
@@ -13813,7 +17042,7 @@ self.get_token();
 }
 }
 if self.cur_cmd == ENDV {
-self.fatal_error(595);
+self.fatal_error(604);
 }
 if (self.cur_cmd == ASSIGN_GLUE) && (self.cur_chr == (GLUE_BASE + TAB_SKIP_CODE)) {
 self.scan_optional_equals();
@@ -13832,7 +17061,7 @@ pub fn align_peek(&mut self) {
 'restart_again1: loop {
 self.align_state = 1000000;
 loop {
-self.get_x_token();
+self.get_x_or_protected();
 if self.cur_cmd != SPACER { break; } }
 if self.cur_cmd == NO_ALIGN {
 self.scan_left_brace();
@@ -13868,6 +17097,9 @@ self.eq_word_define(INT_BASE + HANG_AFTER_CODE, 1);
 if self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].rh() != 0 {
 self.eq_define(PAR_SHAPE_LOC, SHAPE_REF, 0);
 }
+if self.eqtb[(INTER_LINE_PENALTIES_LOC - ACTIVE_BASE) as usize].rh() != 0 {
+self.eq_define(INTER_LINE_PENALTIES_LOC, SHAPE_REF, 0);
+}
 }
 
 pub fn init_align(&mut self) {
@@ -13879,14 +17111,14 @@ self.align_state = -1000000;
 if (self.cur_list.mode_field == MMODE) && ((self.cur_list.tail_field != self.cur_list.head_field) || (self.cur_list.aux_field.int() != 0)) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(680);
-self.print_esc(520);
-self.print(894);
+self.print_nl(263);
+self.print(689);
+self.print_esc(523);
+self.print(906);
 self.help_ptr = 3;
-self.help_line[2] = 895;
-self.help_line[1] = 896;
-self.help_line[0] = 897;
+self.help_line[2] = 907;
+self.help_line[1] = 908;
+self.help_line[0] = 909;
 self.error();
 self.flush_math();
 }
@@ -13900,7 +17132,7 @@ self.cur_list.mode_field = -self.cur_list.mode_field;
 }
 }
 self.scan_spec(ALIGN_GROUP, false);
-self.mem[(self.size.mem_top - 8 - self.size.mem_min) as usize].set_rh(0);
+self.mem[(self.size.mem_top - 8) as usize].set_rh(0);
 self.cur_align = self.size.mem_top - 8;
 self.cur_loop = 0;
 self.scanner_status = ALIGNING;
@@ -13909,14 +17141,14 @@ self.align_state = -1000000;
 'done_on1: {
 loop {
 let t7 = self.new_param_glue(TAB_SKIP_CODE);
-let t8 = (self.cur_align - self.size.mem_min) as usize;
+let t8 = self.cur_align as usize;
 self.mem[t8].set_rh(t7);
-self.cur_align = self.mem[(self.cur_align - self.size.mem_min) as usize].rh();
+self.cur_align = self.mem[self.cur_align as usize].rh();
 if self.cur_cmd == CAR_RET {
 break 'done_on1;
 }
 p = self.size.mem_top - 4;
-self.mem[(p - self.size.mem_min) as usize].set_rh(0);
+self.mem[p as usize].set_rh(0);
 'done1_on6: {
 loop {
 self.get_preamble_token();
@@ -13929,22 +17161,22 @@ self.cur_loop = self.cur_align;
 } else {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(903);
+self.print_nl(263);
+self.print(915);
 self.help_ptr = 3;
-self.help_line[2] = 904;
-self.help_line[1] = 905;
-self.help_line[0] = 906;
+self.help_line[2] = 916;
+self.help_line[1] = 917;
+self.help_line[0] = 918;
 self.back_error();
 break 'done1_on6;
 }
 } else {
 if (self.cur_cmd != SPACER) || (p != (self.size.mem_top - 4)) {
 let t13 = self.get_avail();
-let t14 = (p - self.size.mem_min) as usize;
+let t14 = p as usize;
 self.mem[t14].set_rh(t13);
-p = self.mem[(p - self.size.mem_min) as usize].rh();
-let t15 = (p - self.size.mem_min) as usize;
+p = self.mem[p as usize].rh();
+let t15 = p as usize;
 let t16 = self.cur_tok;
 self.mem[t15].set_lh(t16);
 }
@@ -13952,19 +17184,19 @@ self.mem[t15].set_lh(t16);
 }
 }
 let t17 = self.new_null_box();
-let t18 = (self.cur_align - self.size.mem_min) as usize;
+let t18 = self.cur_align as usize;
 self.mem[t18].set_rh(t17);
-self.cur_align = self.mem[(self.cur_align - self.size.mem_min) as usize].rh();
-let t19 = (self.cur_align - self.size.mem_min) as usize;
+self.cur_align = self.mem[self.cur_align as usize].rh();
+let t19 = self.cur_align as usize;
 let t20 = self.size.mem_top - 9;
 self.mem[t19].set_lh(t20);
-let t21 = (self.cur_align + WIDTH_OFFSET - self.size.mem_min) as usize;
+let t21 = (self.cur_align + WIDTH_OFFSET) as usize;
 self.mem[t21].set_int(-1073741824);
-let t22 = (self.cur_align + HEIGHT_OFFSET - self.size.mem_min) as usize;
-let t23 = self.mem[(self.size.mem_top - 4 - self.size.mem_min) as usize].rh();
+let t22 = (self.cur_align + HEIGHT_OFFSET) as usize;
+let t23 = self.mem[(self.size.mem_top - 4) as usize].rh();
 self.mem[t22].set_int(t23);
 p = self.size.mem_top - 4;
-self.mem[(p - self.size.mem_min) as usize].set_rh(0);
+self.mem[p as usize].set_rh(0);
 'done2_on6: {
 loop {
 'continue_again25: loop {
@@ -13975,32 +17207,32 @@ break 'done2_on6;
 if self.cur_cmd == MAC_PARAM {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(907);
+self.print_nl(263);
+self.print(919);
 self.help_ptr = 3;
-self.help_line[2] = 904;
-self.help_line[1] = 905;
-self.help_line[0] = 908;
+self.help_line[2] = 916;
+self.help_line[1] = 917;
+self.help_line[0] = 920;
 self.error();
 continue 'continue_again25;
 }
 break; }
 let t29 = self.get_avail();
-let t30 = (p - self.size.mem_min) as usize;
+let t30 = p as usize;
 self.mem[t30].set_rh(t29);
-p = self.mem[(p - self.size.mem_min) as usize].rh();
-let t31 = (p - self.size.mem_min) as usize;
+p = self.mem[p as usize].rh();
+let t31 = p as usize;
 let t32 = self.cur_tok;
 self.mem[t31].set_lh(t32);
 }
 }
 let t33 = self.get_avail();
-let t34 = (p - self.size.mem_min) as usize;
+let t34 = p as usize;
 self.mem[t34].set_rh(t33);
-p = self.mem[(p - self.size.mem_min) as usize].rh();
-self.mem[(p - self.size.mem_min) as usize].set_lh(4095 + FROZEN_END_TEMPLATE);
-let t36 = (self.cur_align + DEPTH_OFFSET - self.size.mem_min) as usize;
-let t37 = self.mem[(self.size.mem_top - 4 - self.size.mem_min) as usize].rh();
+p = self.mem[p as usize].rh();
+self.mem[p as usize].set_lh(4095 + FROZEN_END_TEMPLATE);
+let t36 = (self.cur_align + DEPTH_OFFSET) as usize;
+let t37 = self.mem[(self.size.mem_top - 4) as usize].rh();
 self.mem[t36].set_int(t37);
 }
 }
@@ -14031,27 +17263,27 @@ self.cur_list.aux_field.set_lh(0);
 } else {
 self.cur_list.aux_field.set_int(0);
 }
-let t1 = self.new_glue(self.mem[(self.mem[(self.size.mem_top - 8 - self.size.mem_min) as usize].rh() + 1 - self.size.mem_min) as usize].lh());
-let t2 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t1 = self.new_glue(self.mem[(self.mem[(self.size.mem_top - 8) as usize].rh() + 1) as usize].lh());
+let t2 = self.cur_list.tail_field as usize;
 self.mem[t2].set_rh(t1);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
-let t3 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
+let t3 = self.cur_list.tail_field as usize;
 let t4 = TAB_SKIP_CODE + 1;
 self.mem[t3].set_b1(t4);
-self.cur_align = self.mem[(self.mem[(self.size.mem_top - 8 - self.size.mem_min) as usize].rh() - self.size.mem_min) as usize].rh();
+self.cur_align = self.mem[self.mem[(self.size.mem_top - 8) as usize].rh() as usize].rh();
 self.cur_tail = self.cur_head;
 self.init_span(self.cur_align);
 }
 
 pub fn init_col(&mut self) {
-let t1 = (self.cur_align + LIST_OFFSET - self.size.mem_min) as usize;
+let t1 = (self.cur_align + LIST_OFFSET) as usize;
 let t2 = self.cur_cmd;
 self.mem[t1].set_lh(t2);
 if self.cur_cmd == OMIT {
 self.align_state = 0;
 } else {
 self.back_input();
-self.begin_token_list(self.mem[(self.cur_align + HEIGHT_OFFSET - self.size.mem_min) as usize].int(), U_TEMPLATE);
+self.begin_token_list(self.mem[(self.cur_align + HEIGHT_OFFSET) as usize].int(), U_TEMPLATE);
 }
 }
 
@@ -14066,129 +17298,129 @@ let mut w: i32 = Default::default();
 let mut o: i32 = Default::default();
 let mut n: i32 = Default::default();
 if self.cur_align == 0 {
-self.confusion(909);
+self.confusion(921);
 }
-q = self.mem[(self.cur_align - self.size.mem_min) as usize].rh();
+q = self.mem[self.cur_align as usize].rh();
 if q == 0 {
-self.confusion(909);
+self.confusion(921);
 }
 if self.align_state < 500000 {
-self.fatal_error(595);
+self.fatal_error(604);
 }
-p = self.mem[(q - self.size.mem_min) as usize].rh();
-if (p == 0) && (self.mem[(self.cur_align + LIST_OFFSET - self.size.mem_min) as usize].lh() < CR_CODE) {
+p = self.mem[q as usize].rh();
+if (p == 0) && (self.mem[(self.cur_align + LIST_OFFSET) as usize].lh() < CR_CODE) {
 if self.cur_loop != 0 {
 let t2 = self.new_null_box();
-let t3 = (q - self.size.mem_min) as usize;
+let t3 = q as usize;
 self.mem[t3].set_rh(t2);
-p = self.mem[(q - self.size.mem_min) as usize].rh();
-self.mem[(p - self.size.mem_min) as usize].set_lh(self.size.mem_top - 9);
-self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].set_int(-1073741824);
-self.cur_loop = self.mem[(self.cur_loop - self.size.mem_min) as usize].rh();
+p = self.mem[q as usize].rh();
+self.mem[p as usize].set_lh(self.size.mem_top - 9);
+self.mem[(p + WIDTH_OFFSET) as usize].set_int(-1073741824);
+self.cur_loop = self.mem[self.cur_loop as usize].rh();
 q = self.size.mem_top - 4;
-r = self.mem[(self.cur_loop + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+r = self.mem[(self.cur_loop + HEIGHT_OFFSET) as usize].int();
 while r != 0 {
 let t6 = self.get_avail();
-let t7 = (q - self.size.mem_min) as usize;
+let t7 = q as usize;
 self.mem[t7].set_rh(t6);
-q = self.mem[(q - self.size.mem_min) as usize].rh();
-let t8 = (q - self.size.mem_min) as usize;
-let t9 = self.mem[(r - self.size.mem_min) as usize].lh();
+q = self.mem[q as usize].rh();
+let t8 = q as usize;
+let t9 = self.mem[r as usize].lh();
 self.mem[t8].set_lh(t9);
-r = self.mem[(r - self.size.mem_min) as usize].rh();
+r = self.mem[r as usize].rh();
 }
-self.mem[(q - self.size.mem_min) as usize].set_rh(0);
-let t11 = (p + HEIGHT_OFFSET - self.size.mem_min) as usize;
-let t12 = self.mem[(self.size.mem_top - 4 - self.size.mem_min) as usize].rh();
+self.mem[q as usize].set_rh(0);
+let t11 = (p + HEIGHT_OFFSET) as usize;
+let t12 = self.mem[(self.size.mem_top - 4) as usize].rh();
 self.mem[t11].set_int(t12);
 q = self.size.mem_top - 4;
-r = self.mem[(self.cur_loop + DEPTH_OFFSET - self.size.mem_min) as usize].int();
+r = self.mem[(self.cur_loop + DEPTH_OFFSET) as usize].int();
 while r != 0 {
 let t13 = self.get_avail();
-let t14 = (q - self.size.mem_min) as usize;
+let t14 = q as usize;
 self.mem[t14].set_rh(t13);
-q = self.mem[(q - self.size.mem_min) as usize].rh();
-let t15 = (q - self.size.mem_min) as usize;
-let t16 = self.mem[(r - self.size.mem_min) as usize].lh();
+q = self.mem[q as usize].rh();
+let t15 = q as usize;
+let t16 = self.mem[r as usize].lh();
 self.mem[t15].set_lh(t16);
-r = self.mem[(r - self.size.mem_min) as usize].rh();
+r = self.mem[r as usize].rh();
 }
-self.mem[(q - self.size.mem_min) as usize].set_rh(0);
-let t18 = (p + DEPTH_OFFSET - self.size.mem_min) as usize;
-let t19 = self.mem[(self.size.mem_top - 4 - self.size.mem_min) as usize].rh();
+self.mem[q as usize].set_rh(0);
+let t18 = (p + DEPTH_OFFSET) as usize;
+let t19 = self.mem[(self.size.mem_top - 4) as usize].rh();
 self.mem[t18].set_int(t19);
-self.cur_loop = self.mem[(self.cur_loop - self.size.mem_min) as usize].rh();
-let t20 = self.new_glue(self.mem[(self.cur_loop + 1 - self.size.mem_min) as usize].lh());
-let t21 = (p - self.size.mem_min) as usize;
+self.cur_loop = self.mem[self.cur_loop as usize].rh();
+let t20 = self.new_glue(self.mem[(self.cur_loop + 1) as usize].lh());
+let t21 = p as usize;
 self.mem[t21].set_rh(t20);
-let t22 = (self.mem[(p - self.size.mem_min) as usize].rh() - self.size.mem_min) as usize;
+let t22 = self.mem[p as usize].rh() as usize;
 let t23 = TAB_SKIP_CODE + 1;
 self.mem[t22].set_b1(t23);
 } else {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(910);
-self.print_esc(899);
+self.print_nl(263);
+self.print(922);
+self.print_esc(911);
 self.help_ptr = 3;
-self.help_line[2] = 911;
-self.help_line[1] = 912;
-self.help_line[0] = 913;
-let t27 = (self.cur_align + LIST_OFFSET - self.size.mem_min) as usize;
+self.help_line[2] = 923;
+self.help_line[1] = 924;
+self.help_line[0] = 925;
+let t27 = (self.cur_align + LIST_OFFSET) as usize;
 self.mem[t27].set_lh(CR_CODE);
 self.error();
 }
 }
 'exit_on1: {
-if self.mem[(self.cur_align + LIST_OFFSET - self.size.mem_min) as usize].lh() != SPAN_CODE {
+if self.mem[(self.cur_align + LIST_OFFSET) as usize].lh() != SPAN_CODE {
 self.unsave();
 self.new_save_level(ALIGN_GROUP);
 if self.cur_list.mode_field == (-HMODE) {
 self.adjust_tail = self.cur_tail;
-u = self.hpack(self.mem[(self.cur_list.head_field - self.size.mem_min) as usize].rh(), 0, ADDITIONAL);
-w = self.mem[(u + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+u = self.hpack(self.mem[self.cur_list.head_field as usize].rh(), 0, ADDITIONAL);
+w = self.mem[(u + WIDTH_OFFSET) as usize].int();
 self.cur_tail = self.adjust_tail;
 self.adjust_tail = 0;
 } else {
-u = self.vpackage(self.mem[(self.cur_list.head_field - self.size.mem_min) as usize].rh(), 0, ADDITIONAL, 0);
-w = self.mem[(u + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+u = self.vpackage(self.mem[self.cur_list.head_field as usize].rh(), 0, ADDITIONAL, 0);
+w = self.mem[(u + HEIGHT_OFFSET) as usize].int();
 }
 n = MIN_QUARTERWORD;
 if self.cur_span != self.cur_align {
 q = self.cur_span;
 loop {
 n = n + 1;
-q = self.mem[(self.mem[(q - self.size.mem_min) as usize].rh() - self.size.mem_min) as usize].rh();
+q = self.mem[self.mem[q as usize].rh() as usize].rh();
 if q == self.cur_align { break; } }
 if n > MAX_QUARTERWORD {
-self.confusion(914);
+self.confusion(926);
 }
 q = self.cur_span;
-while self.mem[(self.mem[(q - self.size.mem_min) as usize].lh() - self.size.mem_min) as usize].rh() < n {
-q = self.mem[(q - self.size.mem_min) as usize].lh();
+while self.mem[self.mem[q as usize].lh() as usize].rh() < n {
+q = self.mem[q as usize].lh();
 }
-if self.mem[(self.mem[(q - self.size.mem_min) as usize].lh() - self.size.mem_min) as usize].rh() > n {
+if self.mem[self.mem[q as usize].lh() as usize].rh() > n {
 s = self.get_node(SPAN_NODE_SIZE);
-let t28 = (s - self.size.mem_min) as usize;
-let t29 = self.mem[(q - self.size.mem_min) as usize].lh();
+let t28 = s as usize;
+let t29 = self.mem[q as usize].lh();
 self.mem[t28].set_lh(t29);
-self.mem[(s - self.size.mem_min) as usize].set_rh(n);
-self.mem[(q - self.size.mem_min) as usize].set_lh(s);
-self.mem[(s + WIDTH_OFFSET - self.size.mem_min) as usize].set_int(w);
+self.mem[s as usize].set_rh(n);
+self.mem[q as usize].set_lh(s);
+self.mem[(s + WIDTH_OFFSET) as usize].set_int(w);
 } else {
-if self.mem[(self.mem[(q - self.size.mem_min) as usize].lh() + WIDTH_OFFSET - self.size.mem_min) as usize].int() < w {
-let t33 = (self.mem[(q - self.size.mem_min) as usize].lh() + WIDTH_OFFSET - self.size.mem_min) as usize;
+if self.mem[(self.mem[q as usize].lh() + WIDTH_OFFSET) as usize].int() < w {
+let t33 = (self.mem[q as usize].lh() + WIDTH_OFFSET) as usize;
 self.mem[t33].set_int(w);
 }
 }
 } else {
-if w > self.mem[(self.cur_align + WIDTH_OFFSET - self.size.mem_min) as usize].int() {
-let t34 = (self.cur_align + WIDTH_OFFSET - self.size.mem_min) as usize;
+if w > self.mem[(self.cur_align + WIDTH_OFFSET) as usize].int() {
+let t34 = (self.cur_align + WIDTH_OFFSET) as usize;
 self.mem[t34].set_int(w);
 }
 }
-self.mem[(u - self.size.mem_min) as usize].set_b0(UNSET_NODE);
-self.mem[(u - self.size.mem_min) as usize].set_b1(n);
+self.mem[u as usize].set_b0(UNSET_NODE);
+self.mem[u as usize].set_b1(n);
 if self.total_stretch[(FILLL - NORMAL) as usize] != 0 {
 o = FILLL;
 } else {
@@ -14202,8 +17434,8 @@ o = NORMAL;
 }
 }
 }
-self.mem[(u + LIST_OFFSET - self.size.mem_min) as usize].set_b1(o);
-let t38 = (u + GLUE_OFFSET - self.size.mem_min) as usize;
+self.mem[(u + LIST_OFFSET) as usize].set_b1(o);
+let t38 = (u + GLUE_OFFSET) as usize;
 let t39 = self.total_stretch[(o - NORMAL) as usize];
 self.mem[t38].set_int(t39);
 if self.total_shrink[(FILLL - NORMAL) as usize] != 0 {
@@ -14219,22 +17451,22 @@ o = NORMAL;
 }
 }
 }
-self.mem[(u + LIST_OFFSET - self.size.mem_min) as usize].set_b0(o);
-let t41 = (u + 4 - self.size.mem_min) as usize;
+self.mem[(u + LIST_OFFSET) as usize].set_b0(o);
+let t41 = (u + 4) as usize;
 let t42 = self.total_shrink[(o - NORMAL) as usize];
 self.mem[t41].set_int(t42);
 self.pop_nest();
-let t43 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t43 = self.cur_list.tail_field as usize;
 self.mem[t43].set_rh(u);
 self.cur_list.tail_field = u;
-let t44 = self.new_glue(self.mem[(self.mem[(self.cur_align - self.size.mem_min) as usize].rh() + 1 - self.size.mem_min) as usize].lh());
-let t45 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t44 = self.new_glue(self.mem[(self.mem[self.cur_align as usize].rh() + 1) as usize].lh());
+let t45 = self.cur_list.tail_field as usize;
 self.mem[t45].set_rh(t44);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
-let t46 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
+let t46 = self.cur_list.tail_field as usize;
 let t47 = TAB_SKIP_CODE + 1;
 self.mem[t46].set_b1(t47);
-if self.mem[(self.cur_align + LIST_OFFSET - self.size.mem_min) as usize].lh() >= CR_CODE {
+if self.mem[(self.cur_align + LIST_OFFSET) as usize].lh() >= CR_CODE {
 result = true;
 break 'exit_on1;
 }
@@ -14242,7 +17474,7 @@ self.init_span(p);
 }
 self.align_state = 1000000;
 loop {
-self.get_x_token();
+self.get_x_or_protected();
 if self.cur_cmd != SPACER { break; } }
 self.cur_align = p;
 self.init_col();
@@ -14253,25 +17485,25 @@ result }
 pub fn fin_row(&mut self) {
 let mut p: i32 = Default::default();
 if self.cur_list.mode_field == (-HMODE) {
-p = self.hpack(self.mem[(self.cur_list.head_field - self.size.mem_min) as usize].rh(), 0, ADDITIONAL);
+p = self.hpack(self.mem[self.cur_list.head_field as usize].rh(), 0, ADDITIONAL);
 self.pop_nest();
 self.append_to_vlist(p);
 if self.cur_head != self.cur_tail {
-let t1 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-let t2 = self.mem[(self.cur_head - self.size.mem_min) as usize].rh();
+let t1 = self.cur_list.tail_field as usize;
+let t2 = self.mem[self.cur_head as usize].rh();
 self.mem[t1].set_rh(t2);
 self.cur_list.tail_field = self.cur_tail;
 }
 } else {
-p = self.vpackage(self.mem[(self.cur_list.head_field - self.size.mem_min) as usize].rh(), 0, ADDITIONAL, 1073741823);
+p = self.vpackage(self.mem[self.cur_list.head_field as usize].rh(), 0, ADDITIONAL, 1073741823);
 self.pop_nest();
-let t3 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t3 = self.cur_list.tail_field as usize;
 self.mem[t3].set_rh(p);
 self.cur_list.tail_field = p;
 self.cur_list.aux_field.set_lh(1000);
 }
-self.mem[(p - self.size.mem_min) as usize].set_b0(UNSET_NODE);
-self.mem[(p + GLUE_OFFSET - self.size.mem_min) as usize].set_int(0);
+self.mem[p as usize].set_b0(UNSET_NODE);
+self.mem[(p + GLUE_OFFSET) as usize].set_int(0);
 if self.eqtb[(EVERY_CR_LOC - ACTIVE_BASE) as usize].rh() != 0 {
 self.begin_token_list(self.eqtb[(EVERY_CR_LOC - ACTIVE_BASE) as usize].rh(), EVERY_CR_TEXT);
 }
@@ -14296,7 +17528,7 @@ self.set_box_allowed = true;
 
 pub fn resume_after_display(&mut self) {
 if self.cur_group != MATH_SHIFT_GROUP {
-self.confusion(1169);
+self.confusion(1182);
 }
 self.unsave();
 self.cur_list.pg_field = self.cur_list.pg_field + 3;
@@ -14336,7 +17568,7 @@ let mut delta: i32 = Default::default();
 let mut h: i32 = Default::default();
 let mut w: i32 = Default::default();
 'exit_on1: {
-if (self.mem[(self.size.mem_top - 1 - self.size.mem_min) as usize].rh() == 0) || self.output_active {
+if (self.mem[(self.size.mem_top - 1) as usize].rh() == 0) || self.output_active {
 break 'exit_on1;
 }
 loop {
@@ -14345,28 +17577,29 @@ loop {
 'contribute_on2: {
 'update_heights_on2: {
 'continue_again2: loop {
-p = self.mem[(self.size.mem_top - 1 - self.size.mem_min) as usize].rh();
+p = self.mem[(self.size.mem_top - 1) as usize].rh();
 if self.last_glue != 268435455 {
 self.delete_glue_ref(self.last_glue);
 }
 self.last_penalty = 0;
 self.last_kern = 0;
-if self.mem[(p - self.size.mem_min) as usize].b0() == GLUE_NODE {
-self.last_glue = self.mem[(p + 1 - self.size.mem_min) as usize].lh();
-let t3 = (self.last_glue - self.size.mem_min) as usize;
-let t4 = self.mem[(self.last_glue - self.size.mem_min) as usize].rh() + 1;
+self.last_node_type = self.mem[p as usize].b0() + 1;
+if self.mem[p as usize].b0() == GLUE_NODE {
+self.last_glue = self.mem[(p + 1) as usize].lh();
+let t3 = self.last_glue as usize;
+let t4 = self.mem[self.last_glue as usize].rh() + 1;
 self.mem[t3].set_rh(t4);
 } else {
 self.last_glue = 268435455;
-if self.mem[(p - self.size.mem_min) as usize].b0() == PENALTY_NODE {
-self.last_penalty = self.mem[(p + 1 - self.size.mem_min) as usize].int();
+if self.mem[p as usize].b0() == PENALTY_NODE {
+self.last_penalty = self.mem[(p + 1) as usize].int();
 } else {
-if self.mem[(p - self.size.mem_min) as usize].b0() == KERN_NODE {
-self.last_kern = self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+if self.mem[p as usize].b0() == KERN_NODE {
+self.last_kern = self.mem[(p + WIDTH_OFFSET) as usize].int();
 }
 }
 }
-match self.mem[(p - self.size.mem_min) as usize].b0() {
+match self.mem[p as usize].b0() {
 0 | 1 | 2 => { // hlist_node, vlist_node, rule_node
 if self.page_contents < BOX_THERE {
 if self.page_contents == EMPTY {
@@ -14375,35 +17608,43 @@ self.freeze_page_specs(BOX_THERE);
 self.page_contents = BOX_THERE;
 }
 q = self.new_skip_param(TOP_SKIP_CODE);
-if self.mem[(self.temp_ptr + WIDTH_OFFSET - self.size.mem_min) as usize].int() > self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].int() {
-let t5 = (self.temp_ptr + WIDTH_OFFSET - self.size.mem_min) as usize;
-let t6 = self.mem[(self.temp_ptr + WIDTH_OFFSET - self.size.mem_min) as usize].int() - self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+if self.mem[(self.temp_ptr + WIDTH_OFFSET) as usize].int() > self.mem[(p + HEIGHT_OFFSET) as usize].int() {
+let t5 = (self.temp_ptr + WIDTH_OFFSET) as usize;
+let t6 = self.mem[(self.temp_ptr + WIDTH_OFFSET) as usize].int() - self.mem[(p + HEIGHT_OFFSET) as usize].int();
 self.mem[t5].set_int(t6);
 } else {
-let t7 = (self.temp_ptr + WIDTH_OFFSET - self.size.mem_min) as usize;
+let t7 = (self.temp_ptr + WIDTH_OFFSET) as usize;
 self.mem[t7].set_int(0);
 }
-self.mem[(q - self.size.mem_min) as usize].set_rh(p);
-self.mem[(self.size.mem_top - 1 - self.size.mem_min) as usize].set_rh(q);
+self.mem[q as usize].set_rh(p);
+self.mem[(self.size.mem_top - 1) as usize].set_rh(q);
 continue 'continue_again2;
 } else {
 let t10 = 1;
-let t11 = (self.page_so_far[1] + self.page_so_far[7]) + self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+let t11 = (self.page_so_far[1] + self.page_so_far[7]) + self.mem[(p + HEIGHT_OFFSET) as usize].int();
 self.page_so_far[t10] = t11;
 let t12 = 7;
-let t13 = self.mem[(p + DEPTH_OFFSET - self.size.mem_min) as usize].int();
+let t13 = self.mem[(p + DEPTH_OFFSET) as usize].int();
 self.page_so_far[t12] = t13;
 break 'contribute_on2;
 }
 }
 8 => { // whatsit_node
+if (self.mem[p as usize].b1() >= LTX_BASE) && (self.mem[p as usize].b1() < (LTX_BASE + 2)) {
+let t14 = 1;
+let t15 = (self.page_so_far[1] + self.page_so_far[7]) + self.mem[(p + HEIGHT_OFFSET) as usize].int();
+self.page_so_far[t14] = t15;
+let t16 = 7;
+let t17 = self.mem[(p + DEPTH_OFFSET) as usize].int();
+self.page_so_far[t16] = t17;
+}
 break 'contribute_on2;
 }
 10 => { // glue_node
 if self.page_contents < BOX_THERE {
 break 'done1_on2;
 } else {
-if self.mem[(self.page_tail - self.size.mem_min) as usize].b0() < MATH_NODE {
+if self.mem[self.page_tail as usize].b0() < MATH_NODE {
 pi = 0;
 } else {
 break 'update_heights_on2;
@@ -14414,10 +17655,10 @@ break 'update_heights_on2;
 if self.page_contents < BOX_THERE {
 break 'done1_on2;
 } else {
-if self.mem[(p - self.size.mem_min) as usize].rh() == 0 {
+if self.mem[p as usize].rh() == 0 {
 break 'exit_on1;
 } else {
-if self.mem[(self.mem[(p - self.size.mem_min) as usize].rh() - self.size.mem_min) as usize].b0() == GLUE_NODE {
+if self.mem[self.mem[p as usize].rh() as usize].b0() == GLUE_NODE {
 pi = 0;
 } else {
 break 'update_heights_on2;
@@ -14429,7 +17670,7 @@ break 'update_heights_on2;
 if self.page_contents < BOX_THERE {
 break 'done1_on2;
 } else {
-pi = self.mem[(p + 1 - self.size.mem_min) as usize].int();
+pi = self.mem[(p + 1) as usize].int();
 }
 }
 4 => { // mark_node
@@ -14439,76 +17680,76 @@ break 'contribute_on2;
 if self.page_contents == EMPTY {
 self.freeze_page_specs(INSERTS_ONLY);
 }
-n = self.mem[(p - self.size.mem_min) as usize].b1();
+n = self.mem[p as usize].b1();
 r = self.size.mem_top;
-while n >= self.mem[(self.mem[(r - self.size.mem_min) as usize].rh() - self.size.mem_min) as usize].b1() {
-r = self.mem[(r - self.size.mem_min) as usize].rh();
+while n >= self.mem[self.mem[r as usize].rh() as usize].b1() {
+r = self.mem[r as usize].rh();
 }
 n = n - MIN_QUARTERWORD;
-if self.mem[(r - self.size.mem_min) as usize].b1() != (n + MIN_QUARTERWORD) {
+if self.mem[r as usize].b1() != (n + MIN_QUARTERWORD) {
 q = self.get_node(PAGE_INS_NODE_SIZE);
-let t14 = (q - self.size.mem_min) as usize;
-let t15 = self.mem[(r - self.size.mem_min) as usize].rh();
-self.mem[t14].set_rh(t15);
-self.mem[(r - self.size.mem_min) as usize].set_rh(q);
+let t18 = q as usize;
+let t19 = self.mem[r as usize].rh();
+self.mem[t18].set_rh(t19);
+self.mem[r as usize].set_rh(q);
 r = q;
-self.mem[(r - self.size.mem_min) as usize].set_b1(n + MIN_QUARTERWORD);
-self.mem[(r - self.size.mem_min) as usize].set_b0(INSERTING);
+self.mem[r as usize].set_b1(n + MIN_QUARTERWORD);
+self.mem[r as usize].set_b0(INSERTING);
 self.ensure_vbox(n);
 if self.eqtb[(BOX_BASE + n - ACTIVE_BASE) as usize].rh() == 0 {
-self.mem[(r + HEIGHT_OFFSET - self.size.mem_min) as usize].set_int(0);
+self.mem[(r + HEIGHT_OFFSET) as usize].set_int(0);
 } else {
-let t20 = (r + HEIGHT_OFFSET - self.size.mem_min) as usize;
-let t21 = self.mem[(self.eqtb[(BOX_BASE + n - ACTIVE_BASE) as usize].rh() + HEIGHT_OFFSET - self.size.mem_min) as usize].int() + self.mem[(self.eqtb[(BOX_BASE + n - ACTIVE_BASE) as usize].rh() + DEPTH_OFFSET - self.size.mem_min) as usize].int();
-self.mem[t20].set_int(t21);
+let t24 = (r + HEIGHT_OFFSET) as usize;
+let t25 = self.mem[(self.eqtb[(BOX_BASE + n - ACTIVE_BASE) as usize].rh() + HEIGHT_OFFSET) as usize].int() + self.mem[(self.eqtb[(BOX_BASE + n - ACTIVE_BASE) as usize].rh() + DEPTH_OFFSET) as usize].int();
+self.mem[t24].set_int(t25);
 }
-self.mem[(r + 2 - self.size.mem_min) as usize].set_lh(0);
+self.mem[(r + 2) as usize].set_lh(0);
 q = self.eqtb[(SKIP_BASE + n - ACTIVE_BASE) as usize].rh();
 if self.eqtb[(COUNT_BASE + n - ACTIVE_BASE) as usize].int() == 1000 {
-h = self.mem[(r + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+h = self.mem[(r + HEIGHT_OFFSET) as usize].int();
 } else {
-h = self.x_over_n(self.mem[(r + HEIGHT_OFFSET - self.size.mem_min) as usize].int(), 1000) * self.eqtb[(COUNT_BASE + n - ACTIVE_BASE) as usize].int();
+h = self.x_over_n(self.mem[(r + HEIGHT_OFFSET) as usize].int(), 1000) * self.eqtb[(COUNT_BASE + n - ACTIVE_BASE) as usize].int();
 }
-let t23 = 0;
-let t24 = (self.page_so_far[0] - h) - self.mem[(q + WIDTH_OFFSET - self.size.mem_min) as usize].int();
-self.page_so_far[t23] = t24;
-let t25 = (2 + self.mem[(q - self.size.mem_min) as usize].b0()) as usize;
-let t26 = self.page_so_far[(2 + self.mem[(q - self.size.mem_min) as usize].b0()) as usize] + self.mem[(q + 2 - self.size.mem_min) as usize].int();
-self.page_so_far[t25] = t26;
-let t27 = 6;
-let t28 = self.page_so_far[6] + self.mem[(q + 3 - self.size.mem_min) as usize].int();
+let t27 = 0;
+let t28 = (self.page_so_far[0] - h) - self.mem[(q + WIDTH_OFFSET) as usize].int();
 self.page_so_far[t27] = t28;
-if (self.mem[(q - self.size.mem_min) as usize].b1() != NORMAL) && (self.mem[(q + 3 - self.size.mem_min) as usize].int() != 0) {
+let t29 = (2 + self.mem[q as usize].b0()) as usize;
+let t30 = self.page_so_far[(2 + self.mem[q as usize].b0()) as usize] + self.mem[(q + 2) as usize].int();
+self.page_so_far[t29] = t30;
+let t31 = 6;
+let t32 = self.page_so_far[6] + self.mem[(q + 3) as usize].int();
+self.page_so_far[t31] = t32;
+if (self.mem[q as usize].b1() != NORMAL) && (self.mem[(q + 3) as usize].int() != 0) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(998);
-self.print_esc(395);
+self.print_nl(263);
+self.print(1010);
+self.print_esc(400);
 self.print_int(n);
 self.help_ptr = 3;
-self.help_line[2] = 999;
-self.help_line[1] = 1000;
-self.help_line[0] = 922;
+self.help_line[2] = 1011;
+self.help_line[1] = 1012;
+self.help_line[0] = 934;
 self.error();
 }
 }
-if self.mem[(r - self.size.mem_min) as usize].b0() == SPLIT_UP {
-self.insert_penalties = self.insert_penalties + self.mem[(p + 1 - self.size.mem_min) as usize].int();
+if self.mem[r as usize].b0() == SPLIT_UP {
+self.insert_penalties = self.insert_penalties + self.mem[(p + 1) as usize].int();
 } else {
-self.mem[(r + 2 - self.size.mem_min) as usize].set_rh(p);
+self.mem[(r + 2) as usize].set_rh(p);
 delta = ((self.page_so_far[0] - self.page_so_far[1]) - self.page_so_far[7]) + self.page_so_far[6];
 if self.eqtb[(COUNT_BASE + n - ACTIVE_BASE) as usize].int() == 1000 {
-h = self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+h = self.mem[(p + HEIGHT_OFFSET) as usize].int();
 } else {
-h = self.x_over_n(self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].int(), 1000) * self.eqtb[(COUNT_BASE + n - ACTIVE_BASE) as usize].int();
+h = self.x_over_n(self.mem[(p + HEIGHT_OFFSET) as usize].int(), 1000) * self.eqtb[(COUNT_BASE + n - ACTIVE_BASE) as usize].int();
 }
-if ((h <= 0) || (h <= delta)) && ((self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].int() + self.mem[(r + HEIGHT_OFFSET - self.size.mem_min) as usize].int()) <= self.eqtb[(SCALED_BASE + n - ACTIVE_BASE) as usize].int()) {
-let t33 = 0;
-let t34 = self.page_so_far[0] - h;
-self.page_so_far[t33] = t34;
-let t35 = (r + HEIGHT_OFFSET - self.size.mem_min) as usize;
-let t36 = self.mem[(r + HEIGHT_OFFSET - self.size.mem_min) as usize].int() + self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
-self.mem[t35].set_int(t36);
+if ((h <= 0) || (h <= delta)) && ((self.mem[(p + HEIGHT_OFFSET) as usize].int() + self.mem[(r + HEIGHT_OFFSET) as usize].int()) <= self.eqtb[(SCALED_BASE + n - ACTIVE_BASE) as usize].int()) {
+let t37 = 0;
+let t38 = self.page_so_far[0] - h;
+self.page_so_far[t37] = t38;
+let t39 = (r + HEIGHT_OFFSET) as usize;
+let t40 = self.mem[(r + HEIGHT_OFFSET) as usize].int() + self.mem[(p + HEIGHT_OFFSET) as usize].int();
+self.mem[t39].set_int(t40);
 } else {
 if self.eqtb[(COUNT_BASE + n - ACTIVE_BASE) as usize].int() <= 0 {
 w = 1073741823;
@@ -14518,27 +17759,27 @@ if self.eqtb[(COUNT_BASE + n - ACTIVE_BASE) as usize].int() != 1000 {
 w = self.x_over_n(w, self.eqtb[(COUNT_BASE + n - ACTIVE_BASE) as usize].int()) * 1000;
 }
 }
-if w > (self.eqtb[(SCALED_BASE + n - ACTIVE_BASE) as usize].int() - self.mem[(r + HEIGHT_OFFSET - self.size.mem_min) as usize].int()) {
-w = self.eqtb[(SCALED_BASE + n - ACTIVE_BASE) as usize].int() - self.mem[(r + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+if w > (self.eqtb[(SCALED_BASE + n - ACTIVE_BASE) as usize].int() - self.mem[(r + HEIGHT_OFFSET) as usize].int()) {
+w = self.eqtb[(SCALED_BASE + n - ACTIVE_BASE) as usize].int() - self.mem[(r + HEIGHT_OFFSET) as usize].int();
 }
-q = self.vert_break(self.mem[(p + 4 - self.size.mem_min) as usize].lh(), w, self.mem[(p + DEPTH_OFFSET - self.size.mem_min) as usize].int());
-let t37 = (r + HEIGHT_OFFSET - self.size.mem_min) as usize;
-let t38 = self.mem[(r + HEIGHT_OFFSET - self.size.mem_min) as usize].int() + self.best_height_plus_depth;
-self.mem[t37].set_int(t38);
+q = self.vert_break(self.mem[(p + 4) as usize].lh(), w, self.mem[(p + DEPTH_OFFSET) as usize].int());
+let t41 = (r + HEIGHT_OFFSET) as usize;
+let t42 = self.mem[(r + HEIGHT_OFFSET) as usize].int() + self.best_height_plus_depth;
+self.mem[t41].set_int(t42);
 if self.eqtb[(INT_BASE + TRACING_PAGES_CODE - ACTIVE_BASE) as usize].int() > 0 {
 self.begin_diagnostic();
-self.print_nl(1001);
+self.print_nl(1013);
 self.print_int(n);
-self.print(1002);
+self.print(1014);
 self.print_scaled(w);
 self.print_char(44);
 self.print_scaled(self.best_height_plus_depth);
-self.print(931);
+self.print(943);
 if q == 0 {
 self.print_int(EJECT_PENALTY);
 } else {
-if self.mem[(q - self.size.mem_min) as usize].b0() == PENALTY_NODE {
-self.print_int(self.mem[(q + 1 - self.size.mem_min) as usize].int());
+if self.mem[q as usize].b0() == PENALTY_NODE {
+self.print_int(self.mem[(q + 1) as usize].int());
 } else {
 self.print_char(48);
 }
@@ -14548,17 +17789,17 @@ self.end_diagnostic(false);
 if self.eqtb[(COUNT_BASE + n - ACTIVE_BASE) as usize].int() != 1000 {
 self.best_height_plus_depth = self.x_over_n(self.best_height_plus_depth, 1000) * self.eqtb[(COUNT_BASE + n - ACTIVE_BASE) as usize].int();
 }
-let t39 = 0;
-let t40 = self.page_so_far[0] - self.best_height_plus_depth;
-self.page_so_far[t39] = t40;
-self.mem[(r - self.size.mem_min) as usize].set_b0(SPLIT_UP);
-self.mem[(r + 1 - self.size.mem_min) as usize].set_rh(q);
-self.mem[(r + 1 - self.size.mem_min) as usize].set_lh(p);
+let t43 = 0;
+let t44 = self.page_so_far[0] - self.best_height_plus_depth;
+self.page_so_far[t43] = t44;
+self.mem[r as usize].set_b0(SPLIT_UP);
+self.mem[(r + 1) as usize].set_rh(q);
+self.mem[(r + 1) as usize].set_lh(p);
 if q == 0 {
 self.insert_penalties = self.insert_penalties + EJECT_PENALTY;
 } else {
-if self.mem[(q - self.size.mem_min) as usize].b0() == PENALTY_NODE {
-self.insert_penalties = self.insert_penalties + self.mem[(q + 1 - self.size.mem_min) as usize].int();
+if self.mem[q as usize].b0() == PENALTY_NODE {
+self.insert_penalties = self.insert_penalties + self.mem[(q + 1) as usize].int();
 }
 }
 }
@@ -14566,7 +17807,7 @@ self.insert_penalties = self.insert_penalties + self.mem[(q + 1 - self.size.mem_
 break 'contribute_on2;
 }
 _ => {
-self.confusion(993);
+self.confusion(1005);
 }
 }
 break; }
@@ -14603,19 +17844,19 @@ c = 1073741823;
 if self.eqtb[(INT_BASE + TRACING_PAGES_CODE - ACTIVE_BASE) as usize].int() > 0 {
 self.begin_diagnostic();
 self.print_nl(37);
-self.print(927);
+self.print(939);
 self.print_totals();
-self.print(996);
+self.print(1008);
 self.print_scaled(self.page_so_far[0]);
-self.print(930);
+self.print(942);
 if b == 1073741823 {
 self.print_char(42);
 } else {
 self.print_int(b);
 }
-self.print(931);
+self.print(943);
 self.print_int(pi);
-self.print(997);
+self.print(1009);
 if c == 1073741823 {
 self.print_char(42);
 } else {
@@ -14630,12 +17871,12 @@ if c <= self.least_page_cost {
 self.best_page_break = p;
 self.best_size = self.page_so_far[0];
 self.least_page_cost = c;
-r = self.mem[(self.size.mem_top - self.size.mem_min) as usize].rh();
+r = self.mem[self.size.mem_top as usize].rh();
 while r != self.size.mem_top {
-let t44 = (r + 2 - self.size.mem_min) as usize;
-let t45 = self.mem[(r + 2 - self.size.mem_min) as usize].rh();
-self.mem[t44].set_lh(t45);
-r = self.mem[(r - self.size.mem_min) as usize].rh();
+let t48 = (r + 2) as usize;
+let t49 = self.mem[(r + 2) as usize].rh();
+self.mem[t48].set_lh(t49);
+r = self.mem[r as usize].rh();
 }
 }
 if (c == 1073741823) || (pi <= EJECT_PENALTY) {
@@ -14646,67 +17887,77 @@ break 'exit_on1;
 break 'done_on2;
 }
 }
-if (self.mem[(p - self.size.mem_min) as usize].b0() < GLUE_NODE) || (self.mem[(p - self.size.mem_min) as usize].b0() > KERN_NODE) {
+if (self.mem[p as usize].b0() < GLUE_NODE) || (self.mem[p as usize].b0() > KERN_NODE) {
 break 'contribute_on2;
 }
 }
-if self.mem[(p - self.size.mem_min) as usize].b0() == KERN_NODE {
+if self.mem[p as usize].b0() == KERN_NODE {
 q = p;
 } else {
-q = self.mem[(p + 1 - self.size.mem_min) as usize].lh();
-let t46 = (2 + self.mem[(q - self.size.mem_min) as usize].b0()) as usize;
-let t47 = self.page_so_far[(2 + self.mem[(q - self.size.mem_min) as usize].b0()) as usize] + self.mem[(q + 2 - self.size.mem_min) as usize].int();
-self.page_so_far[t46] = t47;
-let t48 = 6;
-let t49 = self.page_so_far[6] + self.mem[(q + 3 - self.size.mem_min) as usize].int();
-self.page_so_far[t48] = t49;
-if (self.mem[(q - self.size.mem_min) as usize].b1() != NORMAL) && (self.mem[(q + 3 - self.size.mem_min) as usize].int() != 0) {
+q = self.mem[(p + 1) as usize].lh();
+let t50 = (2 + self.mem[q as usize].b0()) as usize;
+let t51 = self.page_so_far[(2 + self.mem[q as usize].b0()) as usize] + self.mem[(q + 2) as usize].int();
+self.page_so_far[t50] = t51;
+let t52 = 6;
+let t53 = self.page_so_far[6] + self.mem[(q + 3) as usize].int();
+self.page_so_far[t52] = t53;
+if (self.mem[q as usize].b1() != NORMAL) && (self.mem[(q + 3) as usize].int() != 0) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(994);
+self.print_nl(263);
+self.print(1006);
 self.help_ptr = 4;
-self.help_line[3] = 995;
-self.help_line[2] = 963;
-self.help_line[1] = 964;
-self.help_line[0] = 922;
+self.help_line[3] = 1007;
+self.help_line[2] = 975;
+self.help_line[1] = 976;
+self.help_line[0] = 934;
 self.error();
 r = self.new_spec(q);
-self.mem[(r - self.size.mem_min) as usize].set_b1(NORMAL);
+self.mem[r as usize].set_b1(NORMAL);
 self.delete_glue_ref(q);
-self.mem[(p + 1 - self.size.mem_min) as usize].set_lh(r);
+self.mem[(p + 1) as usize].set_lh(r);
 q = r;
 }
 }
-let t56 = 1;
-let t57 = (self.page_so_far[1] + self.page_so_far[7]) + self.mem[(q + WIDTH_OFFSET - self.size.mem_min) as usize].int();
-self.page_so_far[t56] = t57;
+let t60 = 1;
+let t61 = (self.page_so_far[1] + self.page_so_far[7]) + self.mem[(q + WIDTH_OFFSET) as usize].int();
+self.page_so_far[t60] = t61;
 self.page_so_far[7] = 0;
 }
 if self.page_so_far[7] > self.page_max_depth {
-let t59 = 1;
-let t60 = (self.page_so_far[1] + self.page_so_far[7]) - self.page_max_depth;
-self.page_so_far[t59] = t60;
-let t61 = 7;
-let t62 = self.page_max_depth;
-self.page_so_far[t61] = t62;
+let t63 = 1;
+let t64 = (self.page_so_far[1] + self.page_so_far[7]) - self.page_max_depth;
+self.page_so_far[t63] = t64;
+let t65 = 7;
+let t66 = self.page_max_depth;
+self.page_so_far[t65] = t66;
 }
-let t63 = (self.page_tail - self.size.mem_min) as usize;
-self.mem[t63].set_rh(p);
+let t67 = self.page_tail as usize;
+self.mem[t67].set_rh(p);
 self.page_tail = p;
-let t64 = (self.size.mem_top - 1 - self.size.mem_min) as usize;
-let t65 = self.mem[(p - self.size.mem_min) as usize].rh();
-self.mem[t64].set_rh(t65);
-self.mem[(p - self.size.mem_min) as usize].set_rh(0);
+let t68 = (self.size.mem_top - 1) as usize;
+let t69 = self.mem[p as usize].rh();
+self.mem[t68].set_rh(t69);
+self.mem[p as usize].set_rh(0);
 break 'done_on2;
 }
-let t67 = (self.size.mem_top - 1 - self.size.mem_min) as usize;
-let t68 = self.mem[(p - self.size.mem_min) as usize].rh();
-self.mem[t67].set_rh(t68);
-self.mem[(p - self.size.mem_min) as usize].set_rh(0);
+let t71 = (self.size.mem_top - 1) as usize;
+let t72 = self.mem[p as usize].rh();
+self.mem[t71].set_rh(t72);
+self.mem[p as usize].set_rh(0);
+if self.eqtb[(INT_BASE + SAVING_VDISCARDS_CODE - ACTIVE_BASE) as usize].int() > 0 {
+if self.disc_ptr[(LAST_BOX_CODE - COPY_CODE) as usize] == 0 {
+self.disc_ptr[(LAST_BOX_CODE - COPY_CODE) as usize] = p;
+} else {
+let t75 = self.disc_ptr[(COPY_CODE - COPY_CODE) as usize] as usize;
+self.mem[t75].set_rh(p);
+}
+self.disc_ptr[(COPY_CODE - COPY_CODE) as usize] = p;
+} else {
 self.flush_node_list(p);
 }
-if self.mem[(self.size.mem_top - 1 - self.size.mem_min) as usize].rh() == 0 { break; } }
+}
+if self.mem[(self.size.mem_top - 1) as usize].rh() == 0 { break; } }
 if self.nest_ptr == 0 {
 self.cur_list.tail_field = self.size.mem_top - 1;
 } else {
@@ -14729,11 +17980,11 @@ let mut n: i32 = Default::default();
 let mut rule_save: i32 = Default::default();
 let mut aux_save: Word = Default::default();
 if self.cur_group != ALIGN_GROUP {
-self.confusion(915);
+self.confusion(927);
 }
 self.unsave();
 if self.cur_group != ALIGN_GROUP {
-self.confusion(916);
+self.confusion(928);
 }
 self.unsave();
 if self.nest[(self.nest_ptr - 1) as usize].mode_field == MMODE {
@@ -14741,51 +17992,51 @@ o = self.eqtb[(DIMEN_BASE + DISPLAY_INDENT_CODE - ACTIVE_BASE) as usize].int();
 } else {
 o = 0;
 }
-q = self.mem[(self.mem[(self.size.mem_top - 8 - self.size.mem_min) as usize].rh() - self.size.mem_min) as usize].rh();
+q = self.mem[self.mem[(self.size.mem_top - 8) as usize].rh() as usize].rh();
 loop {
-self.flush_list(self.mem[(q + HEIGHT_OFFSET - self.size.mem_min) as usize].int());
-self.flush_list(self.mem[(q + DEPTH_OFFSET - self.size.mem_min) as usize].int());
-p = self.mem[(self.mem[(q - self.size.mem_min) as usize].rh() - self.size.mem_min) as usize].rh();
-if self.mem[(q + WIDTH_OFFSET - self.size.mem_min) as usize].int() == (-1073741824) {
-self.mem[(q + WIDTH_OFFSET - self.size.mem_min) as usize].set_int(0);
-r = self.mem[(q - self.size.mem_min) as usize].rh();
-s = self.mem[(r + 1 - self.size.mem_min) as usize].lh();
+self.flush_list(self.mem[(q + HEIGHT_OFFSET) as usize].int());
+self.flush_list(self.mem[(q + DEPTH_OFFSET) as usize].int());
+p = self.mem[self.mem[q as usize].rh() as usize].rh();
+if self.mem[(q + WIDTH_OFFSET) as usize].int() == (-1073741824) {
+self.mem[(q + WIDTH_OFFSET) as usize].set_int(0);
+r = self.mem[q as usize].rh();
+s = self.mem[(r + 1) as usize].lh();
 if s != self.size.mem_bot {
-let t2 = (self.size.mem_bot - self.size.mem_min) as usize;
-let t3 = self.mem[(self.size.mem_bot - self.size.mem_min) as usize].rh() + 1;
+let t2 = self.size.mem_bot as usize;
+let t3 = self.mem[self.size.mem_bot as usize].rh() + 1;
 self.mem[t2].set_rh(t3);
 self.delete_glue_ref(s);
-self.mem[(r + 1 - self.size.mem_min) as usize].set_lh(self.size.mem_bot);
+self.mem[(r + 1) as usize].set_lh(self.size.mem_bot);
 }
 }
-if self.mem[(q - self.size.mem_min) as usize].lh() != (self.size.mem_top - 9) {
-t = self.mem[(q + WIDTH_OFFSET - self.size.mem_min) as usize].int() + self.mem[(self.mem[(self.mem[(q - self.size.mem_min) as usize].rh() + 1 - self.size.mem_min) as usize].lh() + WIDTH_OFFSET - self.size.mem_min) as usize].int();
-r = self.mem[(q - self.size.mem_min) as usize].lh();
+if self.mem[q as usize].lh() != (self.size.mem_top - 9) {
+t = self.mem[(q + WIDTH_OFFSET) as usize].int() + self.mem[(self.mem[(self.mem[q as usize].rh() + 1) as usize].lh() + WIDTH_OFFSET) as usize].int();
+r = self.mem[q as usize].lh();
 s = self.size.mem_top - 9;
-self.mem[(s - self.size.mem_min) as usize].set_lh(p);
+self.mem[s as usize].set_lh(p);
 n = MIN_QUARTERWORD + 1;
 loop {
-let t6 = (r + WIDTH_OFFSET - self.size.mem_min) as usize;
-let t7 = self.mem[(r + WIDTH_OFFSET - self.size.mem_min) as usize].int() - t;
+let t6 = (r + WIDTH_OFFSET) as usize;
+let t7 = self.mem[(r + WIDTH_OFFSET) as usize].int() - t;
 self.mem[t6].set_int(t7);
-u = self.mem[(r - self.size.mem_min) as usize].lh();
-while self.mem[(r - self.size.mem_min) as usize].rh() > n {
-s = self.mem[(s - self.size.mem_min) as usize].lh();
-n = self.mem[(self.mem[(s - self.size.mem_min) as usize].lh() - self.size.mem_min) as usize].rh() + 1;
+u = self.mem[r as usize].lh();
+while self.mem[r as usize].rh() > n {
+s = self.mem[s as usize].lh();
+n = self.mem[self.mem[s as usize].lh() as usize].rh() + 1;
 }
-if self.mem[(r - self.size.mem_min) as usize].rh() < n {
-let t8 = (r - self.size.mem_min) as usize;
-let t9 = self.mem[(s - self.size.mem_min) as usize].lh();
+if self.mem[r as usize].rh() < n {
+let t8 = r as usize;
+let t9 = self.mem[s as usize].lh();
 self.mem[t8].set_lh(t9);
-self.mem[(s - self.size.mem_min) as usize].set_lh(r);
-let t11 = (r - self.size.mem_min) as usize;
-let t12 = self.mem[(r - self.size.mem_min) as usize].rh() - 1;
+self.mem[s as usize].set_lh(r);
+let t11 = r as usize;
+let t12 = self.mem[r as usize].rh() - 1;
 self.mem[t11].set_rh(t12);
 s = r;
 } else {
-if self.mem[(r + WIDTH_OFFSET - self.size.mem_min) as usize].int() > self.mem[(self.mem[(s - self.size.mem_min) as usize].lh() + WIDTH_OFFSET - self.size.mem_min) as usize].int() {
-let t13 = (self.mem[(s - self.size.mem_min) as usize].lh() + WIDTH_OFFSET - self.size.mem_min) as usize;
-let t14 = self.mem[(r + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+if self.mem[(r + WIDTH_OFFSET) as usize].int() > self.mem[(self.mem[s as usize].lh() + WIDTH_OFFSET) as usize].int() {
+let t13 = (self.mem[s as usize].lh() + WIDTH_OFFSET) as usize;
+let t14 = self.mem[(r + WIDTH_OFFSET) as usize].int();
 self.mem[t13].set_int(t14);
 }
 self.free_node(r, SPAN_NODE_SIZE);
@@ -14793,14 +18044,14 @@ self.free_node(r, SPAN_NODE_SIZE);
 r = u;
 if r == (self.size.mem_top - 9) { break; } }
 }
-self.mem[(q - self.size.mem_min) as usize].set_b0(UNSET_NODE);
-self.mem[(q - self.size.mem_min) as usize].set_b1(MIN_QUARTERWORD);
-self.mem[(q + HEIGHT_OFFSET - self.size.mem_min) as usize].set_int(0);
-self.mem[(q + DEPTH_OFFSET - self.size.mem_min) as usize].set_int(0);
-self.mem[(q + LIST_OFFSET - self.size.mem_min) as usize].set_b1(NORMAL);
-self.mem[(q + LIST_OFFSET - self.size.mem_min) as usize].set_b0(NORMAL);
-self.mem[(q + GLUE_OFFSET - self.size.mem_min) as usize].set_int(0);
-self.mem[(q + 4 - self.size.mem_min) as usize].set_int(0);
+self.mem[q as usize].set_b0(UNSET_NODE);
+self.mem[q as usize].set_b1(MIN_QUARTERWORD);
+self.mem[(q + HEIGHT_OFFSET) as usize].set_int(0);
+self.mem[(q + DEPTH_OFFSET) as usize].set_int(0);
+self.mem[(q + LIST_OFFSET) as usize].set_b1(NORMAL);
+self.mem[(q + LIST_OFFSET) as usize].set_b0(NORMAL);
+self.mem[(q + GLUE_OFFSET) as usize].set_int(0);
+self.mem[(q + 4) as usize].set_int(0);
 q = p;
 if q == 0 { break; } }
 self.save_ptr = self.save_ptr - 2;
@@ -14808,227 +18059,231 @@ self.pack_begin_line = -self.cur_list.ml_field;
 if self.cur_list.mode_field == (-VMODE) {
 rule_save = self.eqtb[(DIMEN_BASE + OVERFULL_RULE_CODE - ACTIVE_BASE) as usize].int();
 self.eqtb[(DIMEN_BASE + OVERFULL_RULE_CODE - ACTIVE_BASE) as usize].set_int(0);
-p = self.hpack(self.mem[(self.size.mem_top - 8 - self.size.mem_min) as usize].rh(), self.save_stack[(self.save_ptr + 1) as usize].int(), self.save_stack[(self.save_ptr + 0) as usize].int());
+p = self.hpack(self.mem[(self.size.mem_top - 8) as usize].rh(), self.save_stack[(self.save_ptr + 1) as usize].int(), self.save_stack[(self.save_ptr + 0) as usize].int());
 self.eqtb[(DIMEN_BASE + OVERFULL_RULE_CODE - ACTIVE_BASE) as usize].set_int(rule_save);
 } else {
-q = self.mem[(self.mem[(self.size.mem_top - 8 - self.size.mem_min) as usize].rh() - self.size.mem_min) as usize].rh();
+q = self.mem[self.mem[(self.size.mem_top - 8) as usize].rh() as usize].rh();
 loop {
-let t25 = (q + HEIGHT_OFFSET - self.size.mem_min) as usize;
-let t26 = self.mem[(q + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+let t25 = (q + HEIGHT_OFFSET) as usize;
+let t26 = self.mem[(q + WIDTH_OFFSET) as usize].int();
 self.mem[t25].set_int(t26);
-self.mem[(q + WIDTH_OFFSET - self.size.mem_min) as usize].set_int(0);
-q = self.mem[(self.mem[(q - self.size.mem_min) as usize].rh() - self.size.mem_min) as usize].rh();
+self.mem[(q + WIDTH_OFFSET) as usize].set_int(0);
+q = self.mem[self.mem[q as usize].rh() as usize].rh();
 if q == 0 { break; } }
-p = self.vpackage(self.mem[(self.size.mem_top - 8 - self.size.mem_min) as usize].rh(), self.save_stack[(self.save_ptr + 1) as usize].int(), self.save_stack[(self.save_ptr + 0) as usize].int(), 1073741823);
-q = self.mem[(self.mem[(self.size.mem_top - 8 - self.size.mem_min) as usize].rh() - self.size.mem_min) as usize].rh();
+p = self.vpackage(self.mem[(self.size.mem_top - 8) as usize].rh(), self.save_stack[(self.save_ptr + 1) as usize].int(), self.save_stack[(self.save_ptr + 0) as usize].int(), 1073741823);
+q = self.mem[self.mem[(self.size.mem_top - 8) as usize].rh() as usize].rh();
 loop {
-let t28 = (q + WIDTH_OFFSET - self.size.mem_min) as usize;
-let t29 = self.mem[(q + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+let t28 = (q + WIDTH_OFFSET) as usize;
+let t29 = self.mem[(q + HEIGHT_OFFSET) as usize].int();
 self.mem[t28].set_int(t29);
-self.mem[(q + HEIGHT_OFFSET - self.size.mem_min) as usize].set_int(0);
-q = self.mem[(self.mem[(q - self.size.mem_min) as usize].rh() - self.size.mem_min) as usize].rh();
+self.mem[(q + HEIGHT_OFFSET) as usize].set_int(0);
+q = self.mem[self.mem[q as usize].rh() as usize].rh();
 if q == 0 { break; } }
 }
 self.pack_begin_line = 0;
-q = self.mem[(self.cur_list.head_field - self.size.mem_min) as usize].rh();
+q = self.mem[self.cur_list.head_field as usize].rh();
 s = self.cur_list.head_field;
 while q != 0 {
 if !(q >= self.hi_mem_min) {
-if self.mem[(q - self.size.mem_min) as usize].b0() == UNSET_NODE {
+if self.mem[q as usize].b0() == UNSET_NODE {
 if self.cur_list.mode_field == (-VMODE) {
-self.mem[(q - self.size.mem_min) as usize].set_b0(HLIST_NODE);
-let t32 = (q + WIDTH_OFFSET - self.size.mem_min) as usize;
-let t33 = self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+self.mem[q as usize].set_b0(HLIST_NODE);
+let t32 = (q + WIDTH_OFFSET) as usize;
+let t33 = self.mem[(p + WIDTH_OFFSET) as usize].int();
 self.mem[t32].set_int(t33);
-} else {
-self.mem[(q - self.size.mem_min) as usize].set_b0(VLIST_NODE);
-let t35 = (q + HEIGHT_OFFSET - self.size.mem_min) as usize;
-let t36 = self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
-self.mem[t35].set_int(t36);
+if self.nest[(self.nest_ptr - 1) as usize].mode_field == MMODE {
+self.mem[q as usize].set_b1(DLIST + MIN_QUARTERWORD);
 }
-let t37 = (q + LIST_OFFSET - self.size.mem_min) as usize;
-let t38 = self.mem[(p + LIST_OFFSET - self.size.mem_min) as usize].b1();
-self.mem[t37].set_b1(t38);
-let t39 = (q + LIST_OFFSET - self.size.mem_min) as usize;
-let t40 = self.mem[(p + LIST_OFFSET - self.size.mem_min) as usize].b0();
-self.mem[t39].set_b0(t40);
-let t41 = (q + GLUE_OFFSET - self.size.mem_min) as usize;
-let t42 = self.mem[(p + GLUE_OFFSET - self.size.mem_min) as usize].gr();
-self.mem[t41].set_gr(t42);
-self.mem[(q + 4 - self.size.mem_min) as usize].set_int(o);
-r = self.mem[(self.mem[(q + LIST_OFFSET - self.size.mem_min) as usize].rh() - self.size.mem_min) as usize].rh();
-s = self.mem[(self.mem[(p + LIST_OFFSET - self.size.mem_min) as usize].rh() - self.size.mem_min) as usize].rh();
+} else {
+self.mem[q as usize].set_b0(VLIST_NODE);
+let t36 = (q + HEIGHT_OFFSET) as usize;
+let t37 = self.mem[(p + HEIGHT_OFFSET) as usize].int();
+self.mem[t36].set_int(t37);
+}
+let t38 = (q + LIST_OFFSET) as usize;
+let t39 = self.mem[(p + LIST_OFFSET) as usize].b1();
+self.mem[t38].set_b1(t39);
+let t40 = (q + LIST_OFFSET) as usize;
+let t41 = self.mem[(p + LIST_OFFSET) as usize].b0();
+self.mem[t40].set_b0(t41);
+let t42 = (q + GLUE_OFFSET) as usize;
+let t43 = self.mem[(p + GLUE_OFFSET) as usize].gr();
+self.mem[t42].set_gr(t43);
+self.mem[(q + 4) as usize].set_int(o);
+r = self.mem[self.mem[(q + LIST_OFFSET) as usize].rh() as usize].rh();
+s = self.mem[self.mem[(p + LIST_OFFSET) as usize].rh() as usize].rh();
 loop {
-n = self.mem[(r - self.size.mem_min) as usize].b1();
-t = self.mem[(s + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+n = self.mem[r as usize].b1();
+t = self.mem[(s + WIDTH_OFFSET) as usize].int();
 w = t;
 u = self.size.mem_top - 4;
+self.mem[r as usize].set_b1(0 + MIN_QUARTERWORD);
 while n > MIN_QUARTERWORD {
 n = n - 1;
-s = self.mem[(s - self.size.mem_min) as usize].rh();
-v = self.mem[(s + 1 - self.size.mem_min) as usize].lh();
-let t44 = self.new_glue(v);
-let t45 = (u - self.size.mem_min) as usize;
-self.mem[t45].set_rh(t44);
-u = self.mem[(u - self.size.mem_min) as usize].rh();
-self.mem[(u - self.size.mem_min) as usize].set_b1(TAB_SKIP_CODE + 1);
-t = t + self.mem[(v + WIDTH_OFFSET - self.size.mem_min) as usize].int();
-if self.mem[(p + LIST_OFFSET - self.size.mem_min) as usize].b0() == STRETCHING {
-if self.mem[(v - self.size.mem_min) as usize].b0() == self.mem[(p + LIST_OFFSET - self.size.mem_min) as usize].b1() {
-t = t + round(self.mem[(p + GLUE_OFFSET - self.size.mem_min) as usize].gr() * f64::from(self.mem[(v + 2 - self.size.mem_min) as usize].int()));
+s = self.mem[s as usize].rh();
+v = self.mem[(s + 1) as usize].lh();
+let t46 = self.new_glue(v);
+let t47 = u as usize;
+self.mem[t47].set_rh(t46);
+u = self.mem[u as usize].rh();
+self.mem[u as usize].set_b1(TAB_SKIP_CODE + 1);
+t = t + self.mem[(v + WIDTH_OFFSET) as usize].int();
+if self.mem[(p + LIST_OFFSET) as usize].b0() == STRETCHING {
+if self.mem[v as usize].b0() == self.mem[(p + LIST_OFFSET) as usize].b1() {
+t = t + round(self.mem[(p + GLUE_OFFSET) as usize].gr() * f64::from(self.mem[(v + 2) as usize].int()));
 }
 } else {
-if self.mem[(p + LIST_OFFSET - self.size.mem_min) as usize].b0() == SHRINKING {
-if self.mem[(v - self.size.mem_min) as usize].b1() == self.mem[(p + LIST_OFFSET - self.size.mem_min) as usize].b1() {
-t = t - round(self.mem[(p + GLUE_OFFSET - self.size.mem_min) as usize].gr() * f64::from(self.mem[(v + 3 - self.size.mem_min) as usize].int()));
+if self.mem[(p + LIST_OFFSET) as usize].b0() == SHRINKING {
+if self.mem[v as usize].b1() == self.mem[(p + LIST_OFFSET) as usize].b1() {
+t = t - round(self.mem[(p + GLUE_OFFSET) as usize].gr() * f64::from(self.mem[(v + 3) as usize].int()));
 }
 }
 }
-s = self.mem[(s - self.size.mem_min) as usize].rh();
-let t47 = self.new_null_box();
-let t48 = (u - self.size.mem_min) as usize;
-self.mem[t48].set_rh(t47);
-u = self.mem[(u - self.size.mem_min) as usize].rh();
-t = t + self.mem[(s + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+s = self.mem[s as usize].rh();
+let t49 = self.new_null_box();
+let t50 = u as usize;
+self.mem[t50].set_rh(t49);
+u = self.mem[u as usize].rh();
+t = t + self.mem[(s + WIDTH_OFFSET) as usize].int();
 if self.cur_list.mode_field == (-VMODE) {
-let t49 = (u + WIDTH_OFFSET - self.size.mem_min) as usize;
-let t50 = self.mem[(s + WIDTH_OFFSET - self.size.mem_min) as usize].int();
-self.mem[t49].set_int(t50);
+let t51 = (u + WIDTH_OFFSET) as usize;
+let t52 = self.mem[(s + WIDTH_OFFSET) as usize].int();
+self.mem[t51].set_int(t52);
 } else {
-self.mem[(u - self.size.mem_min) as usize].set_b0(VLIST_NODE);
-let t52 = (u + HEIGHT_OFFSET - self.size.mem_min) as usize;
-let t53 = self.mem[(s + WIDTH_OFFSET - self.size.mem_min) as usize].int();
-self.mem[t52].set_int(t53);
-}
-}
-if self.cur_list.mode_field == (-VMODE) {
-let t54 = (r + HEIGHT_OFFSET - self.size.mem_min) as usize;
-let t55 = self.mem[(q + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+self.mem[u as usize].set_b0(VLIST_NODE);
+let t54 = (u + HEIGHT_OFFSET) as usize;
+let t55 = self.mem[(s + WIDTH_OFFSET) as usize].int();
 self.mem[t54].set_int(t55);
-let t56 = (r + DEPTH_OFFSET - self.size.mem_min) as usize;
-let t57 = self.mem[(q + DEPTH_OFFSET - self.size.mem_min) as usize].int();
+}
+}
+if self.cur_list.mode_field == (-VMODE) {
+let t56 = (r + HEIGHT_OFFSET) as usize;
+let t57 = self.mem[(q + HEIGHT_OFFSET) as usize].int();
 self.mem[t56].set_int(t57);
-if t == self.mem[(r + WIDTH_OFFSET - self.size.mem_min) as usize].int() {
-self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].set_b0(NORMAL);
-self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].set_b1(NORMAL);
-self.mem[(r + GLUE_OFFSET - self.size.mem_min) as usize].set_gr(0.0);
+let t58 = (r + DEPTH_OFFSET) as usize;
+let t59 = self.mem[(q + DEPTH_OFFSET) as usize].int();
+self.mem[t58].set_int(t59);
+if t == self.mem[(r + WIDTH_OFFSET) as usize].int() {
+self.mem[(r + LIST_OFFSET) as usize].set_b0(NORMAL);
+self.mem[(r + LIST_OFFSET) as usize].set_b1(NORMAL);
+self.mem[(r + GLUE_OFFSET) as usize].set_gr(0.0);
 } else {
-if t > self.mem[(r + WIDTH_OFFSET - self.size.mem_min) as usize].int() {
-self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].set_b0(STRETCHING);
-if self.mem[(r + GLUE_OFFSET - self.size.mem_min) as usize].int() == 0 {
-self.mem[(r + GLUE_OFFSET - self.size.mem_min) as usize].set_gr(0.0);
+if t > self.mem[(r + WIDTH_OFFSET) as usize].int() {
+self.mem[(r + LIST_OFFSET) as usize].set_b0(STRETCHING);
+if self.mem[(r + GLUE_OFFSET) as usize].int() == 0 {
+self.mem[(r + GLUE_OFFSET) as usize].set_gr(0.0);
 } else {
-let t63 = (r + GLUE_OFFSET - self.size.mem_min) as usize;
-let t64 = f64::from((t - self.mem[(r + WIDTH_OFFSET - self.size.mem_min) as usize].int())) / f64::from(self.mem[(r + GLUE_OFFSET - self.size.mem_min) as usize].int());
-self.mem[t63].set_gr(t64);
+let t65 = (r + GLUE_OFFSET) as usize;
+let t66 = f64::from((t - self.mem[(r + WIDTH_OFFSET) as usize].int())) / f64::from(self.mem[(r + GLUE_OFFSET) as usize].int());
+self.mem[t65].set_gr(t66);
 }
 } else {
-let t65 = (r + LIST_OFFSET - self.size.mem_min) as usize;
-let t66 = self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].b0();
-self.mem[t65].set_b1(t66);
-self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].set_b0(SHRINKING);
-if self.mem[(r + 4 - self.size.mem_min) as usize].int() == 0 {
-self.mem[(r + GLUE_OFFSET - self.size.mem_min) as usize].set_gr(0.0);
+let t67 = (r + LIST_OFFSET) as usize;
+let t68 = self.mem[(r + LIST_OFFSET) as usize].b0();
+self.mem[t67].set_b1(t68);
+self.mem[(r + LIST_OFFSET) as usize].set_b0(SHRINKING);
+if self.mem[(r + 4) as usize].int() == 0 {
+self.mem[(r + GLUE_OFFSET) as usize].set_gr(0.0);
 } else {
-if (self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].b1() == NORMAL) && ((self.mem[(r + WIDTH_OFFSET - self.size.mem_min) as usize].int() - t) > self.mem[(r + 4 - self.size.mem_min) as usize].int()) {
-self.mem[(r + GLUE_OFFSET - self.size.mem_min) as usize].set_gr(1.0);
+if (self.mem[(r + LIST_OFFSET) as usize].b1() == NORMAL) && ((self.mem[(r + WIDTH_OFFSET) as usize].int() - t) > self.mem[(r + 4) as usize].int()) {
+self.mem[(r + GLUE_OFFSET) as usize].set_gr(1.0);
 } else {
-let t70 = (r + GLUE_OFFSET - self.size.mem_min) as usize;
-let t71 = f64::from((self.mem[(r + WIDTH_OFFSET - self.size.mem_min) as usize].int() - t)) / f64::from(self.mem[(r + 4 - self.size.mem_min) as usize].int());
-self.mem[t70].set_gr(t71);
-}
-}
-}
-}
-self.mem[(r + WIDTH_OFFSET - self.size.mem_min) as usize].set_int(w);
-self.mem[(r - self.size.mem_min) as usize].set_b0(HLIST_NODE);
-} else {
-let t74 = (r + WIDTH_OFFSET - self.size.mem_min) as usize;
-let t75 = self.mem[(q + WIDTH_OFFSET - self.size.mem_min) as usize].int();
-self.mem[t74].set_int(t75);
-if t == self.mem[(r + HEIGHT_OFFSET - self.size.mem_min) as usize].int() {
-self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].set_b0(NORMAL);
-self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].set_b1(NORMAL);
-self.mem[(r + GLUE_OFFSET - self.size.mem_min) as usize].set_gr(0.0);
-} else {
-if t > self.mem[(r + HEIGHT_OFFSET - self.size.mem_min) as usize].int() {
-self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].set_b0(STRETCHING);
-if self.mem[(r + GLUE_OFFSET - self.size.mem_min) as usize].int() == 0 {
-self.mem[(r + GLUE_OFFSET - self.size.mem_min) as usize].set_gr(0.0);
-} else {
-let t81 = (r + GLUE_OFFSET - self.size.mem_min) as usize;
-let t82 = f64::from((t - self.mem[(r + HEIGHT_OFFSET - self.size.mem_min) as usize].int())) / f64::from(self.mem[(r + GLUE_OFFSET - self.size.mem_min) as usize].int());
-self.mem[t81].set_gr(t82);
-}
-} else {
-let t83 = (r + LIST_OFFSET - self.size.mem_min) as usize;
-let t84 = self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].b0();
-self.mem[t83].set_b1(t84);
-self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].set_b0(SHRINKING);
-if self.mem[(r + 4 - self.size.mem_min) as usize].int() == 0 {
-self.mem[(r + GLUE_OFFSET - self.size.mem_min) as usize].set_gr(0.0);
-} else {
-if (self.mem[(r + LIST_OFFSET - self.size.mem_min) as usize].b1() == NORMAL) && ((self.mem[(r + HEIGHT_OFFSET - self.size.mem_min) as usize].int() - t) > self.mem[(r + 4 - self.size.mem_min) as usize].int()) {
-self.mem[(r + GLUE_OFFSET - self.size.mem_min) as usize].set_gr(1.0);
-} else {
-let t88 = (r + GLUE_OFFSET - self.size.mem_min) as usize;
-let t89 = f64::from((self.mem[(r + HEIGHT_OFFSET - self.size.mem_min) as usize].int() - t)) / f64::from(self.mem[(r + 4 - self.size.mem_min) as usize].int());
-self.mem[t88].set_gr(t89);
+let t72 = (r + GLUE_OFFSET) as usize;
+let t73 = f64::from((self.mem[(r + WIDTH_OFFSET) as usize].int() - t)) / f64::from(self.mem[(r + 4) as usize].int());
+self.mem[t72].set_gr(t73);
 }
 }
 }
 }
-self.mem[(r + HEIGHT_OFFSET - self.size.mem_min) as usize].set_int(w);
-self.mem[(r - self.size.mem_min) as usize].set_b0(VLIST_NODE);
+self.mem[(r + WIDTH_OFFSET) as usize].set_int(w);
+self.mem[r as usize].set_b0(HLIST_NODE);
+} else {
+let t76 = (r + WIDTH_OFFSET) as usize;
+let t77 = self.mem[(q + WIDTH_OFFSET) as usize].int();
+self.mem[t76].set_int(t77);
+if t == self.mem[(r + HEIGHT_OFFSET) as usize].int() {
+self.mem[(r + LIST_OFFSET) as usize].set_b0(NORMAL);
+self.mem[(r + LIST_OFFSET) as usize].set_b1(NORMAL);
+self.mem[(r + GLUE_OFFSET) as usize].set_gr(0.0);
+} else {
+if t > self.mem[(r + HEIGHT_OFFSET) as usize].int() {
+self.mem[(r + LIST_OFFSET) as usize].set_b0(STRETCHING);
+if self.mem[(r + GLUE_OFFSET) as usize].int() == 0 {
+self.mem[(r + GLUE_OFFSET) as usize].set_gr(0.0);
+} else {
+let t83 = (r + GLUE_OFFSET) as usize;
+let t84 = f64::from((t - self.mem[(r + HEIGHT_OFFSET) as usize].int())) / f64::from(self.mem[(r + GLUE_OFFSET) as usize].int());
+self.mem[t83].set_gr(t84);
 }
-self.mem[(r + 4 - self.size.mem_min) as usize].set_int(0);
+} else {
+let t85 = (r + LIST_OFFSET) as usize;
+let t86 = self.mem[(r + LIST_OFFSET) as usize].b0();
+self.mem[t85].set_b1(t86);
+self.mem[(r + LIST_OFFSET) as usize].set_b0(SHRINKING);
+if self.mem[(r + 4) as usize].int() == 0 {
+self.mem[(r + GLUE_OFFSET) as usize].set_gr(0.0);
+} else {
+if (self.mem[(r + LIST_OFFSET) as usize].b1() == NORMAL) && ((self.mem[(r + HEIGHT_OFFSET) as usize].int() - t) > self.mem[(r + 4) as usize].int()) {
+self.mem[(r + GLUE_OFFSET) as usize].set_gr(1.0);
+} else {
+let t90 = (r + GLUE_OFFSET) as usize;
+let t91 = f64::from((self.mem[(r + HEIGHT_OFFSET) as usize].int() - t)) / f64::from(self.mem[(r + 4) as usize].int());
+self.mem[t90].set_gr(t91);
+}
+}
+}
+}
+self.mem[(r + HEIGHT_OFFSET) as usize].set_int(w);
+self.mem[r as usize].set_b0(VLIST_NODE);
+}
+self.mem[(r + 4) as usize].set_int(0);
 if u != (self.size.mem_top - 4) {
-let t93 = (u - self.size.mem_min) as usize;
-let t94 = self.mem[(r - self.size.mem_min) as usize].rh();
-self.mem[t93].set_rh(t94);
-let t95 = (r - self.size.mem_min) as usize;
-let t96 = self.mem[(self.size.mem_top - 4 - self.size.mem_min) as usize].rh();
+let t95 = u as usize;
+let t96 = self.mem[r as usize].rh();
 self.mem[t95].set_rh(t96);
+let t97 = r as usize;
+let t98 = self.mem[(self.size.mem_top - 4) as usize].rh();
+self.mem[t97].set_rh(t98);
 r = u;
 }
-r = self.mem[(self.mem[(r - self.size.mem_min) as usize].rh() - self.size.mem_min) as usize].rh();
-s = self.mem[(self.mem[(s - self.size.mem_min) as usize].rh() - self.size.mem_min) as usize].rh();
+r = self.mem[self.mem[r as usize].rh() as usize].rh();
+s = self.mem[self.mem[s as usize].rh() as usize].rh();
 if r == 0 { break; } }
 } else {
-if self.mem[(q - self.size.mem_min) as usize].b0() == RULE_NODE {
-if self.mem[(q + WIDTH_OFFSET - self.size.mem_min) as usize].int() == (-1073741824) {
-let t97 = (q + WIDTH_OFFSET - self.size.mem_min) as usize;
-let t98 = self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].int();
-self.mem[t97].set_int(t98);
-}
-if self.mem[(q + HEIGHT_OFFSET - self.size.mem_min) as usize].int() == (-1073741824) {
-let t99 = (q + HEIGHT_OFFSET - self.size.mem_min) as usize;
-let t100 = self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+if self.mem[q as usize].b0() == RULE_NODE {
+if self.mem[(q + WIDTH_OFFSET) as usize].int() == (-1073741824) {
+let t99 = (q + WIDTH_OFFSET) as usize;
+let t100 = self.mem[(p + WIDTH_OFFSET) as usize].int();
 self.mem[t99].set_int(t100);
 }
-if self.mem[(q + DEPTH_OFFSET - self.size.mem_min) as usize].int() == (-1073741824) {
-let t101 = (q + DEPTH_OFFSET - self.size.mem_min) as usize;
-let t102 = self.mem[(p + DEPTH_OFFSET - self.size.mem_min) as usize].int();
+if self.mem[(q + HEIGHT_OFFSET) as usize].int() == (-1073741824) {
+let t101 = (q + HEIGHT_OFFSET) as usize;
+let t102 = self.mem[(p + HEIGHT_OFFSET) as usize].int();
 self.mem[t101].set_int(t102);
 }
+if self.mem[(q + DEPTH_OFFSET) as usize].int() == (-1073741824) {
+let t103 = (q + DEPTH_OFFSET) as usize;
+let t104 = self.mem[(p + DEPTH_OFFSET) as usize].int();
+self.mem[t103].set_int(t104);
+}
 if o != 0 {
-r = self.mem[(q - self.size.mem_min) as usize].rh();
-self.mem[(q - self.size.mem_min) as usize].set_rh(0);
+r = self.mem[q as usize].rh();
+self.mem[q as usize].set_rh(0);
 q = self.hpack(q, 0, ADDITIONAL);
-self.mem[(q + 4 - self.size.mem_min) as usize].set_int(o);
-self.mem[(q - self.size.mem_min) as usize].set_rh(r);
-self.mem[(s - self.size.mem_min) as usize].set_rh(q);
+self.mem[(q + 4) as usize].set_int(o);
+self.mem[q as usize].set_rh(r);
+self.mem[s as usize].set_rh(q);
 }
 }
 }
 }
 s = q;
-q = self.mem[(q - self.size.mem_min) as usize].rh();
+q = self.mem[q as usize].rh();
 }
 self.flush_node_list(p);
 self.pop_alignment();
 aux_save = self.cur_list.aux_field;
-p = self.mem[(self.cur_list.head_field - self.size.mem_min) as usize].rh();
+p = self.mem[self.cur_list.head_field as usize].rh();
 q = self.cur_list.tail_field;
 self.pop_nest();
 if self.cur_list.mode_field == MMODE {
@@ -15036,53 +18291,54 @@ self.do_assignments();
 if self.cur_cmd != MATH_SHIFT {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1170);
+self.print_nl(263);
+self.print(1183);
 self.help_ptr = 2;
-self.help_line[1] = 895;
-self.help_line[0] = 896;
+self.help_line[1] = 907;
+self.help_line[0] = 908;
 self.back_error();
 } else {
 self.get_x_token();
 if self.cur_cmd != MATH_SHIFT {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1166);
+self.print_nl(263);
+self.print(1179);
 self.help_ptr = 2;
-self.help_line[1] = 1167;
-self.help_line[0] = 1168;
+self.help_line[1] = 1180;
+self.help_line[0] = 1181;
 self.back_error();
 }
 }
+self.flush_node_list(self.cur_list.etex_aux_field);
 self.pop_nest();
-let t111 = self.new_penalty(self.eqtb[(INT_BASE + PRE_DISPLAY_PENALTY_CODE - ACTIVE_BASE) as usize].int());
-let t112 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-self.mem[t112].set_rh(t111);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
-let t113 = self.new_param_glue(ABOVE_DISPLAY_SKIP_CODE);
-let t114 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t113 = self.new_penalty(self.eqtb[(INT_BASE + PRE_DISPLAY_PENALTY_CODE - ACTIVE_BASE) as usize].int());
+let t114 = self.cur_list.tail_field as usize;
 self.mem[t114].set_rh(t113);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
-let t115 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-self.mem[t115].set_rh(p);
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
+let t115 = self.new_param_glue(ABOVE_DISPLAY_SKIP_CODE);
+let t116 = self.cur_list.tail_field as usize;
+self.mem[t116].set_rh(t115);
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
+let t117 = self.cur_list.tail_field as usize;
+self.mem[t117].set_rh(p);
 if p != 0 {
 self.cur_list.tail_field = q;
 }
-let t116 = self.new_penalty(self.eqtb[(INT_BASE + POST_DISPLAY_PENALTY_CODE - ACTIVE_BASE) as usize].int());
-let t117 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-self.mem[t117].set_rh(t116);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
-let t118 = self.new_param_glue(BELOW_DISPLAY_SKIP_CODE);
-let t119 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t118 = self.new_penalty(self.eqtb[(INT_BASE + POST_DISPLAY_PENALTY_CODE - ACTIVE_BASE) as usize].int());
+let t119 = self.cur_list.tail_field as usize;
 self.mem[t119].set_rh(t118);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
+let t120 = self.new_param_glue(BELOW_DISPLAY_SKIP_CODE);
+let t121 = self.cur_list.tail_field as usize;
+self.mem[t121].set_rh(t120);
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
 self.cur_list.aux_field.set_int(aux_save.int());
 self.resume_after_display();
 } else {
 self.cur_list.aux_field = aux_save;
-let t120 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-self.mem[t120].set_rh(p);
+let t122 = self.cur_list.tail_field as usize;
+self.mem[t122].set_rh(p);
 if p != 0 {
 self.cur_list.tail_field = q;
 }
@@ -15102,21 +18358,21 @@ self.end_diagnostic(true);
 }
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(917);
+self.print_nl(263);
+self.print(929);
 self.help_ptr = 5;
-self.help_line[4] = 918;
-self.help_line[3] = 919;
-self.help_line[2] = 920;
-self.help_line[1] = 921;
-self.help_line[0] = 922;
+self.help_line[4] = 930;
+self.help_line[3] = 931;
+self.help_line[2] = 932;
+self.help_line[1] = 933;
+self.help_line[0] = 934;
 self.error();
 if self.eqtb[(INT_BASE + TRACING_PARAGRAPHS_CODE - ACTIVE_BASE) as usize].int() > 0 {
 self.begin_diagnostic();
 }
 }
 q = self.new_spec(p);
-self.mem[(q - self.size.mem_min) as usize].set_b1(NORMAL);
+self.mem[q as usize].set_b1(NORMAL);
 self.delete_glue_ref(p);
 result = q;
 result }
@@ -15141,6 +18397,7 @@ let mut d: i32 = Default::default();
 let mut artificial_demerits: bool = Default::default();
 let mut save_link: i32 = Default::default();
 let mut shortfall: i32 = Default::default();
+let mut g: i32 = Default::default();
 'exit_on1: {
 if pi.abs() >= INF_PENALTY {
 if pi > 0 {
@@ -15152,245 +18409,293 @@ pi = EJECT_PENALTY;
 no_break_yet = true;
 prev_r = self.size.mem_top - 7;
 old_l = 0;
-let t2 = (1 - 1) as usize;
-let t3 = self.active_width[(1 - 1) as usize];
+let t2 = 0;
+let t3 = self.active_width[0];
 self.cur_active_width[t2] = t3;
-let t4 = (2 - 1) as usize;
-let t5 = self.active_width[(2 - 1) as usize];
+let t4 = 1;
+let t5 = self.active_width[1];
 self.cur_active_width[t4] = t5;
-let t6 = (3 - 1) as usize;
-let t7 = self.active_width[(3 - 1) as usize];
+let t6 = 2;
+let t7 = self.active_width[2];
 self.cur_active_width[t6] = t7;
-let t8 = (4 - 1) as usize;
-let t9 = self.active_width[(4 - 1) as usize];
+let t8 = 3;
+let t9 = self.active_width[3];
 self.cur_active_width[t8] = t9;
-let t10 = (5 - 1) as usize;
-let t11 = self.active_width[(5 - 1) as usize];
+let t10 = 4;
+let t11 = self.active_width[4];
 self.cur_active_width[t10] = t11;
-let t12 = (6 - 1) as usize;
-let t13 = self.active_width[(6 - 1) as usize];
+let t12 = 5;
+let t13 = self.active_width[5];
 self.cur_active_width[t12] = t13;
+let t14 = 6;
+let t15 = self.active_width[6];
+self.cur_active_width[t14] = t15;
+let t16 = 7;
+let t17 = self.active_width[7];
+self.cur_active_width[t16] = t17;
 loop {
-'continue_again14: loop {
-r = self.mem[(prev_r - self.size.mem_min) as usize].rh();
-if self.mem[(r - self.size.mem_min) as usize].b0() == DELTA_NODE {
-let t15 = (1 - 1) as usize;
-let t16 = self.cur_active_width[(1 - 1) as usize] + self.mem[(r + 1 - self.size.mem_min) as usize].int();
-self.cur_active_width[t15] = t16;
-let t17 = (2 - 1) as usize;
-let t18 = self.cur_active_width[(2 - 1) as usize] + self.mem[(r + 2 - self.size.mem_min) as usize].int();
-self.cur_active_width[t17] = t18;
-let t19 = (3 - 1) as usize;
-let t20 = self.cur_active_width[(3 - 1) as usize] + self.mem[(r + 3 - self.size.mem_min) as usize].int();
+'continue_again18: loop {
+r = self.mem[prev_r as usize].rh();
+if self.mem[r as usize].b0() == DELTA_NODE {
+let t19 = 0;
+let t20 = self.cur_active_width[0] + self.mem[(r + 1) as usize].int();
 self.cur_active_width[t19] = t20;
-let t21 = (4 - 1) as usize;
-let t22 = self.cur_active_width[(4 - 1) as usize] + self.mem[(r + 4 - self.size.mem_min) as usize].int();
+let t21 = 1;
+let t22 = self.cur_active_width[1] + self.mem[(r + 2) as usize].int();
 self.cur_active_width[t21] = t22;
-let t23 = (5 - 1) as usize;
-let t24 = self.cur_active_width[(5 - 1) as usize] + self.mem[(r + 5 - self.size.mem_min) as usize].int();
+let t23 = 2;
+let t24 = self.cur_active_width[2] + self.mem[(r + 3) as usize].int();
 self.cur_active_width[t23] = t24;
-let t25 = (6 - 1) as usize;
-let t26 = self.cur_active_width[(6 - 1) as usize] + self.mem[(r + 6 - self.size.mem_min) as usize].int();
+let t25 = 3;
+let t26 = self.cur_active_width[3] + self.mem[(r + 4) as usize].int();
 self.cur_active_width[t25] = t26;
+let t27 = 4;
+let t28 = self.cur_active_width[4] + self.mem[(r + 5) as usize].int();
+self.cur_active_width[t27] = t28;
+let t29 = 5;
+let t30 = self.cur_active_width[5] + self.mem[(r + 6) as usize].int();
+self.cur_active_width[t29] = t30;
+let t31 = 6;
+let t32 = self.cur_active_width[6] + self.mem[(r + 7) as usize].int();
+self.cur_active_width[t31] = t32;
+let t33 = 7;
+let t34 = self.cur_active_width[7] + self.mem[(r + 8) as usize].int();
+self.cur_active_width[t33] = t34;
 prev_prev_r = prev_r;
 prev_r = r;
-continue 'continue_again14;
+continue 'continue_again18;
 }
-l = self.mem[(r + 1 - self.size.mem_min) as usize].lh();
+l = self.mem[(r + 1) as usize].lh();
 if l > old_l {
 if (self.minimum_demerits < 1073741823) && ((old_l != self.easy_line) || (r == (self.size.mem_top - 7))) {
 if no_break_yet {
 no_break_yet = false;
-let t28 = (1 - 1) as usize;
-let t29 = self.background[(1 - 1) as usize];
-self.break_width[t28] = t29;
-let t30 = (2 - 1) as usize;
-let t31 = self.background[(2 - 1) as usize];
-self.break_width[t30] = t31;
-let t32 = (3 - 1) as usize;
-let t33 = self.background[(3 - 1) as usize];
-self.break_width[t32] = t33;
-let t34 = (4 - 1) as usize;
-let t35 = self.background[(4 - 1) as usize];
-self.break_width[t34] = t35;
-let t36 = (5 - 1) as usize;
-let t37 = self.background[(5 - 1) as usize];
+let t36 = 0;
+let t37 = self.background[0];
 self.break_width[t36] = t37;
-let t38 = (6 - 1) as usize;
-let t39 = self.background[(6 - 1) as usize];
+let t38 = 1;
+let t39 = self.background[1];
 self.break_width[t38] = t39;
+let t40 = 2;
+let t41 = self.background[2];
+self.break_width[t40] = t41;
+let t42 = 3;
+let t43 = self.background[3];
+self.break_width[t42] = t43;
+let t44 = 4;
+let t45 = self.background[4];
+self.break_width[t44] = t45;
+let t46 = 5;
+let t47 = self.background[5];
+self.break_width[t46] = t47;
+let t48 = 6;
+let t49 = self.background[6];
+self.break_width[t48] = t49;
+let t50 = 7;
+let t51 = self.background[7];
+self.break_width[t50] = t51;
 s = self.cur_p;
 if break_type > UNHYPHENATED {
 if self.cur_p != 0 {
-t = self.mem[(self.cur_p - self.size.mem_min) as usize].b1();
+t = self.mem[self.cur_p as usize].b1();
 v = self.cur_p;
-s = self.mem[(self.cur_p + 1 - self.size.mem_min) as usize].rh();
+s = self.mem[(self.cur_p + 1) as usize].rh();
 while t > 0 {
 t = t - 1;
-v = self.mem[(v - self.size.mem_min) as usize].rh();
+v = self.mem[v as usize].rh();
 if v >= self.hi_mem_min {
-f = self.mem[(v - self.size.mem_min) as usize].b0();
-let t40 = (1 - 1) as usize;
-let t41 = self.break_width[(1 - 1) as usize] - self.font_info[(self.width_base[(f - FONT_BASE) as usize] + self.font_info[(self.char_base[(f - FONT_BASE) as usize] + self.mem[(v - self.size.mem_min) as usize].b1()) as usize].b0()) as usize].int();
-self.break_width[t40] = t41;
-} else {
-match self.mem[(v - self.size.mem_min) as usize].b0() {
-6 => { // ligature_node
-f = self.mem[(v + 1 - self.size.mem_min) as usize].b0();
-let t42 = (1 - 1) as usize;
-let t43 = self.break_width[(1 - 1) as usize] - self.font_info[(self.width_base[(f - FONT_BASE) as usize] + self.font_info[(self.char_base[(f - FONT_BASE) as usize] + self.mem[(v + 1 - self.size.mem_min) as usize].b1()) as usize].b0()) as usize].int();
-self.break_width[t42] = t43;
-}
-0 | 1 | 2 | 11 => { // hlist_node, vlist_node, rule_node, kern_node
-let t44 = (1 - 1) as usize;
-let t45 = self.break_width[(1 - 1) as usize] - self.mem[(v + WIDTH_OFFSET - self.size.mem_min) as usize].int();
-self.break_width[t44] = t45;
-}
-_ => {
-self.confusion(923);
-}
-}
-}
-}
-while s != 0 {
-if s >= self.hi_mem_min {
-f = self.mem[(s - self.size.mem_min) as usize].b0();
-let t46 = (1 - 1) as usize;
-let t47 = self.break_width[(1 - 1) as usize] + self.font_info[(self.width_base[(f - FONT_BASE) as usize] + self.font_info[(self.char_base[(f - FONT_BASE) as usize] + self.mem[(s - self.size.mem_min) as usize].b1()) as usize].b0()) as usize].int();
-self.break_width[t46] = t47;
-} else {
-match self.mem[(s - self.size.mem_min) as usize].b0() {
-6 => { // ligature_node
-f = self.mem[(s + 1 - self.size.mem_min) as usize].b0();
-let t48 = (1 - 1) as usize;
-let t49 = self.break_width[(1 - 1) as usize] + self.font_info[(self.width_base[(f - FONT_BASE) as usize] + self.font_info[(self.char_base[(f - FONT_BASE) as usize] + self.mem[(s + 1 - self.size.mem_min) as usize].b1()) as usize].b0()) as usize].int();
-self.break_width[t48] = t49;
-}
-0 | 1 | 2 | 11 => { // hlist_node, vlist_node, rule_node, kern_node
-let t50 = (1 - 1) as usize;
-let t51 = self.break_width[(1 - 1) as usize] + self.mem[(s + WIDTH_OFFSET - self.size.mem_min) as usize].int();
-self.break_width[t50] = t51;
-}
-_ => {
-self.confusion(924);
-}
-}
-}
-s = self.mem[(s - self.size.mem_min) as usize].rh();
-}
-let t52 = (1 - 1) as usize;
-let t53 = self.break_width[(1 - 1) as usize] + self.disc_width;
+f = self.mem[v as usize].b0();
+let t52 = 0;
+let t53 = self.break_width[0] - self.font_info[(self.width_base[(f - FONT_BASE) as usize] + self.font_info[(self.char_base[(f - FONT_BASE) as usize] + self.mem[v as usize].b1()) as usize].b0()) as usize].int();
 self.break_width[t52] = t53;
-if self.mem[(self.cur_p + 1 - self.size.mem_min) as usize].rh() == 0 {
-s = self.mem[(v - self.size.mem_min) as usize].rh();
+} else {
+match self.mem[v as usize].b0() {
+6 => { // ligature_node
+f = self.mem[(v + 1) as usize].b0();
+let t54 = 0;
+let t55 = self.break_width[0] - self.font_info[(self.width_base[(f - FONT_BASE) as usize] + self.font_info[(self.char_base[(f - FONT_BASE) as usize] + self.mem[(v + 1) as usize].b1()) as usize].b0()) as usize].int();
+self.break_width[t54] = t55;
+}
+0 | 1 | 2 | 11 => { // hlist_node, vlist_node, rule_node, kern_node
+let t56 = 0;
+let t57 = self.break_width[0] - self.mem[(v + WIDTH_OFFSET) as usize].int();
+self.break_width[t56] = t57;
+}
+_ => {
+self.confusion(935);
 }
 }
 }
-'done_on27: {
+if self.spreading {
+self.ltx_spread(3, v);
+}
+}
 while s != 0 {
 if s >= self.hi_mem_min {
-break 'done_on27;
-}
-match self.mem[(s - self.size.mem_min) as usize].b0() {
-10 => { // glue_node
-v = self.mem[(s + 1 - self.size.mem_min) as usize].lh();
-let t54 = (1 - 1) as usize;
-let t55 = self.break_width[(1 - 1) as usize] - self.mem[(v + WIDTH_OFFSET - self.size.mem_min) as usize].int();
-self.break_width[t54] = t55;
-let t56 = (2 + self.mem[(v - self.size.mem_min) as usize].b0() - 1) as usize;
-let t57 = self.break_width[(2 + self.mem[(v - self.size.mem_min) as usize].b0() - 1) as usize] - self.mem[(v + 2 - self.size.mem_min) as usize].int();
-self.break_width[t56] = t57;
-let t58 = (6 - 1) as usize;
-let t59 = self.break_width[(6 - 1) as usize] - self.mem[(v + 3 - self.size.mem_min) as usize].int();
+f = self.mem[s as usize].b0();
+let t58 = 0;
+let t59 = self.break_width[0] + self.font_info[(self.width_base[(f - FONT_BASE) as usize] + self.font_info[(self.char_base[(f - FONT_BASE) as usize] + self.mem[s as usize].b1()) as usize].b0()) as usize].int();
 self.break_width[t58] = t59;
+} else {
+match self.mem[s as usize].b0() {
+6 => { // ligature_node
+f = self.mem[(s + 1) as usize].b0();
+let t60 = 0;
+let t61 = self.break_width[0] + self.font_info[(self.width_base[(f - FONT_BASE) as usize] + self.font_info[(self.char_base[(f - FONT_BASE) as usize] + self.mem[(s + 1) as usize].b1()) as usize].b0()) as usize].int();
+self.break_width[t60] = t61;
+}
+0 | 1 | 2 | 11 => { // hlist_node, vlist_node, rule_node, kern_node
+let t62 = 0;
+let t63 = self.break_width[0] + self.mem[(s + WIDTH_OFFSET) as usize].int();
+self.break_width[t62] = t63;
+}
+_ => {
+self.confusion(936);
+}
+}
+}
+if self.spreading {
+self.ltx_spread(1, s);
+}
+s = self.mem[s as usize].rh();
+}
+let t64 = 0;
+let t65 = self.break_width[0] + self.disc_width;
+self.break_width[t64] = t65;
+let t66 = 6;
+let t67 = self.break_width[6] + self.disc_stretch;
+self.break_width[t66] = t67;
+let t68 = 7;
+let t69 = self.break_width[7] + self.disc_shrink;
+self.break_width[t68] = t69;
+if self.mem[(self.cur_p + 1) as usize].rh() == 0 {
+s = self.mem[v as usize].rh();
+}
+}
+}
+'done_on35: {
+while s != 0 {
+if s >= self.hi_mem_min {
+break 'done_on35;
+}
+match self.mem[s as usize].b0() {
+10 => { // glue_node
+v = self.mem[(s + 1) as usize].lh();
+let t70 = 0;
+let t71 = self.break_width[0] - self.mem[(v + WIDTH_OFFSET) as usize].int();
+self.break_width[t70] = t71;
+let t72 = (2 + self.mem[v as usize].b0() - 1) as usize;
+let t73 = self.break_width[(2 + self.mem[v as usize].b0() - 1) as usize] - self.mem[(v + 2) as usize].int();
+self.break_width[t72] = t73;
+let t74 = 5;
+let t75 = self.break_width[5] - self.mem[(v + 3) as usize].int();
+self.break_width[t74] = t75;
 }
 12 => { // penalty_node
 }
 9 => { // math_node
-let t60 = (1 - 1) as usize;
-let t61 = self.break_width[(1 - 1) as usize] - self.mem[(s + WIDTH_OFFSET - self.size.mem_min) as usize].int();
-self.break_width[t60] = t61;
+let t76 = 0;
+let t77 = self.break_width[0] - self.mem[(s + WIDTH_OFFSET) as usize].int();
+self.break_width[t76] = t77;
 }
 11 => { // kern_node
-if self.mem[(s - self.size.mem_min) as usize].b1() != EXPLICIT {
-break 'done_on27;
+if self.mem[s as usize].b1() != EXPLICIT {
+break 'done_on35;
 } else {
-let t62 = (1 - 1) as usize;
-let t63 = self.break_width[(1 - 1) as usize] - self.mem[(s + WIDTH_OFFSET - self.size.mem_min) as usize].int();
-self.break_width[t62] = t63;
+let t78 = 0;
+let t79 = self.break_width[0] - self.mem[(s + WIDTH_OFFSET) as usize].int();
+self.break_width[t78] = t79;
 }
 }
 _ => {
-break 'done_on27;
+break 'done_on35;
 }
 }
-s = self.mem[(s - self.size.mem_min) as usize].rh();
+s = self.mem[s as usize].rh();
 }
 }
 }
-if self.mem[(prev_r - self.size.mem_min) as usize].b0() == DELTA_NODE {
-let t64 = (prev_r + 1 - self.size.mem_min) as usize;
-let t65 = (self.mem[(prev_r + 1 - self.size.mem_min) as usize].int() - self.cur_active_width[(1 - 1) as usize]) + self.break_width[(1 - 1) as usize];
-self.mem[t64].set_int(t65);
-let t66 = (prev_r + 2 - self.size.mem_min) as usize;
-let t67 = (self.mem[(prev_r + 2 - self.size.mem_min) as usize].int() - self.cur_active_width[(2 - 1) as usize]) + self.break_width[(2 - 1) as usize];
-self.mem[t66].set_int(t67);
-let t68 = (prev_r + 3 - self.size.mem_min) as usize;
-let t69 = (self.mem[(prev_r + 3 - self.size.mem_min) as usize].int() - self.cur_active_width[(3 - 1) as usize]) + self.break_width[(3 - 1) as usize];
-self.mem[t68].set_int(t69);
-let t70 = (prev_r + 4 - self.size.mem_min) as usize;
-let t71 = (self.mem[(prev_r + 4 - self.size.mem_min) as usize].int() - self.cur_active_width[(4 - 1) as usize]) + self.break_width[(4 - 1) as usize];
-self.mem[t70].set_int(t71);
-let t72 = (prev_r + 5 - self.size.mem_min) as usize;
-let t73 = (self.mem[(prev_r + 5 - self.size.mem_min) as usize].int() - self.cur_active_width[(5 - 1) as usize]) + self.break_width[(5 - 1) as usize];
-self.mem[t72].set_int(t73);
-let t74 = (prev_r + 6 - self.size.mem_min) as usize;
-let t75 = (self.mem[(prev_r + 6 - self.size.mem_min) as usize].int() - self.cur_active_width[(6 - 1) as usize]) + self.break_width[(6 - 1) as usize];
-self.mem[t74].set_int(t75);
+if self.mem[prev_r as usize].b0() == DELTA_NODE {
+let t80 = (prev_r + 1) as usize;
+let t81 = (self.mem[(prev_r + 1) as usize].int() - self.cur_active_width[0]) + self.break_width[0];
+self.mem[t80].set_int(t81);
+let t82 = (prev_r + 2) as usize;
+let t83 = (self.mem[(prev_r + 2) as usize].int() - self.cur_active_width[1]) + self.break_width[1];
+self.mem[t82].set_int(t83);
+let t84 = (prev_r + 3) as usize;
+let t85 = (self.mem[(prev_r + 3) as usize].int() - self.cur_active_width[2]) + self.break_width[2];
+self.mem[t84].set_int(t85);
+let t86 = (prev_r + 4) as usize;
+let t87 = (self.mem[(prev_r + 4) as usize].int() - self.cur_active_width[3]) + self.break_width[3];
+self.mem[t86].set_int(t87);
+let t88 = (prev_r + 5) as usize;
+let t89 = (self.mem[(prev_r + 5) as usize].int() - self.cur_active_width[4]) + self.break_width[4];
+self.mem[t88].set_int(t89);
+let t90 = (prev_r + 6) as usize;
+let t91 = (self.mem[(prev_r + 6) as usize].int() - self.cur_active_width[5]) + self.break_width[5];
+self.mem[t90].set_int(t91);
+let t92 = (prev_r + 7) as usize;
+let t93 = (self.mem[(prev_r + 7) as usize].int() - self.cur_active_width[6]) + self.break_width[6];
+self.mem[t92].set_int(t93);
+let t94 = (prev_r + 8) as usize;
+let t95 = (self.mem[(prev_r + 8) as usize].int() - self.cur_active_width[7]) + self.break_width[7];
+self.mem[t94].set_int(t95);
 } else {
 if prev_r == (self.size.mem_top - 7) {
-let t76 = (1 - 1) as usize;
-let t77 = self.break_width[(1 - 1) as usize];
-self.active_width[t76] = t77;
-let t78 = (2 - 1) as usize;
-let t79 = self.break_width[(2 - 1) as usize];
-self.active_width[t78] = t79;
-let t80 = (3 - 1) as usize;
-let t81 = self.break_width[(3 - 1) as usize];
-self.active_width[t80] = t81;
-let t82 = (4 - 1) as usize;
-let t83 = self.break_width[(4 - 1) as usize];
-self.active_width[t82] = t83;
-let t84 = (5 - 1) as usize;
-let t85 = self.break_width[(5 - 1) as usize];
-self.active_width[t84] = t85;
-let t86 = (6 - 1) as usize;
-let t87 = self.break_width[(6 - 1) as usize];
-self.active_width[t86] = t87;
+let t96 = 0;
+let t97 = self.break_width[0];
+self.active_width[t96] = t97;
+let t98 = 1;
+let t99 = self.break_width[1];
+self.active_width[t98] = t99;
+let t100 = 2;
+let t101 = self.break_width[2];
+self.active_width[t100] = t101;
+let t102 = 3;
+let t103 = self.break_width[3];
+self.active_width[t102] = t103;
+let t104 = 4;
+let t105 = self.break_width[4];
+self.active_width[t104] = t105;
+let t106 = 5;
+let t107 = self.break_width[5];
+self.active_width[t106] = t107;
+let t108 = 6;
+let t109 = self.break_width[6];
+self.active_width[t108] = t109;
+let t110 = 7;
+let t111 = self.break_width[7];
+self.active_width[t110] = t111;
 } else {
 q = self.get_node(DELTA_NODE_SIZE);
-self.mem[(q - self.size.mem_min) as usize].set_rh(r);
-self.mem[(q - self.size.mem_min) as usize].set_b0(DELTA_NODE);
-self.mem[(q - self.size.mem_min) as usize].set_b1(0);
-let t91 = (q + 1 - self.size.mem_min) as usize;
-let t92 = self.break_width[(1 - 1) as usize] - self.cur_active_width[(1 - 1) as usize];
-self.mem[t91].set_int(t92);
-let t93 = (q + 2 - self.size.mem_min) as usize;
-let t94 = self.break_width[(2 - 1) as usize] - self.cur_active_width[(2 - 1) as usize];
-self.mem[t93].set_int(t94);
-let t95 = (q + 3 - self.size.mem_min) as usize;
-let t96 = self.break_width[(3 - 1) as usize] - self.cur_active_width[(3 - 1) as usize];
-self.mem[t95].set_int(t96);
-let t97 = (q + 4 - self.size.mem_min) as usize;
-let t98 = self.break_width[(4 - 1) as usize] - self.cur_active_width[(4 - 1) as usize];
-self.mem[t97].set_int(t98);
-let t99 = (q + 5 - self.size.mem_min) as usize;
-let t100 = self.break_width[(5 - 1) as usize] - self.cur_active_width[(5 - 1) as usize];
-self.mem[t99].set_int(t100);
-let t101 = (q + 6 - self.size.mem_min) as usize;
-let t102 = self.break_width[(6 - 1) as usize] - self.cur_active_width[(6 - 1) as usize];
-self.mem[t101].set_int(t102);
-self.mem[(prev_r - self.size.mem_min) as usize].set_rh(q);
+self.mem[q as usize].set_rh(r);
+self.mem[q as usize].set_b0(DELTA_NODE);
+self.mem[q as usize].set_b1(0);
+let t115 = (q + 1) as usize;
+let t116 = self.break_width[0] - self.cur_active_width[0];
+self.mem[t115].set_int(t116);
+let t117 = (q + 2) as usize;
+let t118 = self.break_width[1] - self.cur_active_width[1];
+self.mem[t117].set_int(t118);
+let t119 = (q + 3) as usize;
+let t120 = self.break_width[2] - self.cur_active_width[2];
+self.mem[t119].set_int(t120);
+let t121 = (q + 4) as usize;
+let t122 = self.break_width[3] - self.cur_active_width[3];
+self.mem[t121].set_int(t122);
+let t123 = (q + 5) as usize;
+let t124 = self.break_width[4] - self.cur_active_width[4];
+self.mem[t123].set_int(t124);
+let t125 = (q + 6) as usize;
+let t126 = self.break_width[5] - self.cur_active_width[5];
+self.mem[t125].set_int(t126);
+let t127 = (q + 7) as usize;
+let t128 = self.break_width[6] - self.cur_active_width[6];
+self.mem[t127].set_int(t128);
+let t129 = (q + 8) as usize;
+let t130 = self.break_width[7] - self.cur_active_width[7];
+self.mem[t129].set_int(t130);
+self.mem[prev_r as usize].set_rh(q);
 prev_prev_r = prev_r;
 prev_r = q;
 }
@@ -15400,55 +18705,73 @@ self.minimum_demerits = 1073741823 - 1;
 } else {
 self.minimum_demerits = self.minimum_demerits + self.eqtb[(INT_BASE + ADJ_DEMERITS_CODE - ACTIVE_BASE) as usize].int().abs();
 }
-for t104 in VERY_LOOSE_FIT..=TIGHT_FIT { fit_class = t104;
+for t132 in VERY_LOOSE_FIT..=TIGHT_FIT { fit_class = t132;
 if self.minimal_demerits[(fit_class - VERY_LOOSE_FIT) as usize] <= self.minimum_demerits {
 q = self.get_node(PASSIVE_NODE_SIZE);
-let t105 = (q - self.size.mem_min) as usize;
-let t106 = self.passive;
-self.mem[t105].set_rh(t106);
+let t133 = q as usize;
+let t134 = self.passive;
+self.mem[t133].set_rh(t134);
 self.passive = q;
-let t107 = (q + 1 - self.size.mem_min) as usize;
-let t108 = self.cur_p;
-self.mem[t107].set_rh(t108);
+let t135 = (q + 1) as usize;
+let t136 = self.cur_p;
+self.mem[t135].set_rh(t136);
 self.pass_number = self.pass_number + 1;
-let t109 = (q - self.size.mem_min) as usize;
-let t110 = self.pass_number;
-self.mem[t109].set_lh(t110);
-let t111 = (q + 1 - self.size.mem_min) as usize;
-let t112 = self.best_place[(fit_class - VERY_LOOSE_FIT) as usize];
-self.mem[t111].set_lh(t112);
-q = self.get_node(ACTIVE_NODE_SIZE);
-let t113 = (q + 1 - self.size.mem_min) as usize;
-let t114 = self.passive;
-self.mem[t113].set_rh(t114);
-let t115 = (q + 1 - self.size.mem_min) as usize;
-let t116 = self.best_pl_line[(fit_class - VERY_LOOSE_FIT) as usize] + 1;
-self.mem[t115].set_lh(t116);
-self.mem[(q - self.size.mem_min) as usize].set_b1(fit_class);
-self.mem[(q - self.size.mem_min) as usize].set_b0(break_type);
-let t119 = (q + 2 - self.size.mem_min) as usize;
-let t120 = self.minimal_demerits[(fit_class - VERY_LOOSE_FIT) as usize];
-self.mem[t119].set_int(t120);
-self.mem[(q - self.size.mem_min) as usize].set_rh(r);
-self.mem[(prev_r - self.size.mem_min) as usize].set_rh(q);
+let t137 = q as usize;
+let t138 = self.pass_number;
+self.mem[t137].set_lh(t138);
+let t139 = (q + 1) as usize;
+let t140 = self.best_place[(fit_class - VERY_LOOSE_FIT) as usize];
+self.mem[t139].set_lh(t140);
+q = self.get_node(self.active_node_size);
+let t141 = (q + 1) as usize;
+let t142 = self.passive;
+self.mem[t141].set_rh(t142);
+let t143 = (q + 1) as usize;
+let t144 = self.best_pl_line[(fit_class - VERY_LOOSE_FIT) as usize] + 1;
+self.mem[t143].set_lh(t144);
+self.mem[q as usize].set_b1(fit_class);
+self.mem[q as usize].set_b0(break_type);
+let t147 = (q + 2) as usize;
+let t148 = self.minimal_demerits[(fit_class - VERY_LOOSE_FIT) as usize];
+self.mem[t147].set_int(t148);
+if self.do_last_line_fit {
+let t149 = (q + 3) as usize;
+let t150 = self.best_pl_short[(fit_class - VERY_LOOSE_FIT) as usize];
+self.mem[t149].set_int(t150);
+let t151 = (q + 4) as usize;
+let t152 = self.best_pl_glue[(fit_class - VERY_LOOSE_FIT) as usize];
+self.mem[t151].set_int(t152);
+}
+self.mem[q as usize].set_rh(r);
+self.mem[prev_r as usize].set_rh(q);
 prev_r = q;
 if self.eqtb[(INT_BASE + TRACING_PARAGRAPHS_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.print_nl(925);
-self.print_int(self.mem[(self.passive - self.size.mem_min) as usize].lh());
-self.print(926);
-self.print_int(self.mem[(q + 1 - self.size.mem_min) as usize].lh() - 1);
+self.print_nl(937);
+self.print_int(self.mem[self.passive as usize].lh());
+self.print(938);
+self.print_int(self.mem[(q + 1) as usize].lh() - 1);
 self.print_char(46);
 self.print_int(fit_class);
 if break_type == HYPHENATED {
 self.print_char(45);
 }
-self.print(927);
-self.print_int(self.mem[(q + 2 - self.size.mem_min) as usize].int());
-self.print(928);
-if self.mem[(self.passive + 1 - self.size.mem_min) as usize].lh() == 0 {
+self.print(939);
+self.print_int(self.mem[(q + 2) as usize].int());
+if self.do_last_line_fit {
+self.print(1405);
+self.print_scaled(self.mem[(q + 3) as usize].int());
+if self.cur_p == 0 {
+self.print(1406);
+} else {
+self.print(1008);
+}
+self.print_scaled(self.mem[(q + 4) as usize].int());
+}
+self.print(940);
+if self.mem[(self.passive + 1) as usize].lh() == 0 {
 self.print_char(48);
 } else {
-self.print_int(self.mem[(self.mem[(self.passive + 1 - self.size.mem_min) as usize].lh() - self.size.mem_min) as usize].lh());
+self.print_int(self.mem[self.mem[(self.passive + 1) as usize].lh() as usize].lh());
 }
 }
 }
@@ -15457,28 +18780,34 @@ self.minimal_demerits[(fit_class - VERY_LOOSE_FIT) as usize] = 1073741823;
 self.minimum_demerits = 1073741823;
 if r != (self.size.mem_top - 7) {
 q = self.get_node(DELTA_NODE_SIZE);
-self.mem[(q - self.size.mem_min) as usize].set_rh(r);
-self.mem[(q - self.size.mem_min) as usize].set_b0(DELTA_NODE);
-self.mem[(q - self.size.mem_min) as usize].set_b1(0);
-let t127 = (q + 1 - self.size.mem_min) as usize;
-let t128 = self.cur_active_width[(1 - 1) as usize] - self.break_width[(1 - 1) as usize];
-self.mem[t127].set_int(t128);
-let t129 = (q + 2 - self.size.mem_min) as usize;
-let t130 = self.cur_active_width[(2 - 1) as usize] - self.break_width[(2 - 1) as usize];
-self.mem[t129].set_int(t130);
-let t131 = (q + 3 - self.size.mem_min) as usize;
-let t132 = self.cur_active_width[(3 - 1) as usize] - self.break_width[(3 - 1) as usize];
-self.mem[t131].set_int(t132);
-let t133 = (q + 4 - self.size.mem_min) as usize;
-let t134 = self.cur_active_width[(4 - 1) as usize] - self.break_width[(4 - 1) as usize];
-self.mem[t133].set_int(t134);
-let t135 = (q + 5 - self.size.mem_min) as usize;
-let t136 = self.cur_active_width[(5 - 1) as usize] - self.break_width[(5 - 1) as usize];
-self.mem[t135].set_int(t136);
-let t137 = (q + 6 - self.size.mem_min) as usize;
-let t138 = self.cur_active_width[(6 - 1) as usize] - self.break_width[(6 - 1) as usize];
-self.mem[t137].set_int(t138);
-self.mem[(prev_r - self.size.mem_min) as usize].set_rh(q);
+self.mem[q as usize].set_rh(r);
+self.mem[q as usize].set_b0(DELTA_NODE);
+self.mem[q as usize].set_b1(0);
+let t159 = (q + 1) as usize;
+let t160 = self.cur_active_width[0] - self.break_width[0];
+self.mem[t159].set_int(t160);
+let t161 = (q + 2) as usize;
+let t162 = self.cur_active_width[1] - self.break_width[1];
+self.mem[t161].set_int(t162);
+let t163 = (q + 3) as usize;
+let t164 = self.cur_active_width[2] - self.break_width[2];
+self.mem[t163].set_int(t164);
+let t165 = (q + 4) as usize;
+let t166 = self.cur_active_width[3] - self.break_width[3];
+self.mem[t165].set_int(t166);
+let t167 = (q + 5) as usize;
+let t168 = self.cur_active_width[4] - self.break_width[4];
+self.mem[t167].set_int(t168);
+let t169 = (q + 6) as usize;
+let t170 = self.cur_active_width[5] - self.break_width[5];
+self.mem[t169].set_int(t170);
+let t171 = (q + 7) as usize;
+let t172 = self.cur_active_width[6] - self.break_width[6];
+self.mem[t171].set_int(t172);
+let t173 = (q + 8) as usize;
+let t174 = self.cur_active_width[7] - self.break_width[7];
+self.mem[t173].set_int(t174);
+self.mem[prev_r as usize].set_rh(q);
 prev_prev_r = prev_r;
 prev_r = q;
 }
@@ -15497,27 +18826,100 @@ line_width = self.second_width;
 if self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].rh() == 0 {
 line_width = self.first_width;
 } else {
-line_width = self.mem[(self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].rh() + (2 * l) - self.size.mem_min) as usize].int();
+line_width = self.mem[(self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].rh() + (2 * l)) as usize].int();
 }
 }
 }
 }
 artificial_demerits = false;
-shortfall = line_width - self.cur_active_width[(1 - 1) as usize];
+shortfall = line_width - self.cur_active_width[0];
+if self.spreading || self.protruding {
+shortfall = self.ltx_shortfall(shortfall, r);
+}
+'found_on176: {
 if shortfall > 0 {
-if ((self.cur_active_width[(3 - 1) as usize] != 0) || (self.cur_active_width[(4 - 1) as usize] != 0)) || (self.cur_active_width[(5 - 1) as usize] != 0) {
+if ((self.cur_active_width[2] != 0) || (self.cur_active_width[3] != 0)) || (self.cur_active_width[4] != 0) {
+if self.do_last_line_fit {
+if self.cur_p == 0 {
+'not_found_on177: {
+if (self.mem[(r + 3) as usize].int() == 0) || (self.mem[(r + 4) as usize].int() <= 0) {
+break 'not_found_on177;
+}
+if ((self.cur_active_width[2] != self.fill_width[0]) || (self.cur_active_width[3] != self.fill_width[1])) || (self.cur_active_width[4] != self.fill_width[2]) {
+break 'not_found_on177;
+}
+if self.mem[(r + 3) as usize].int() > 0 {
+g = self.cur_active_width[1];
+} else {
+g = self.cur_active_width[5];
+}
+if g <= 0 {
+break 'not_found_on177;
+}
+self.arith_error = false;
+g = self.fract(g, self.mem[(r + 3) as usize].int(), self.mem[(r + 4) as usize].int(), 1073741823);
+if self.eqtb[(INT_BASE + LAST_LINE_FIT_CODE - ACTIVE_BASE) as usize].int() < 1000 {
+g = self.fract(g, self.eqtb[(INT_BASE + LAST_LINE_FIT_CODE - ACTIVE_BASE) as usize].int(), 1000, 1073741823);
+}
+if self.arith_error {
+if self.mem[(r + 3) as usize].int() > 0 {
+g = 1073741823;
+} else {
+g = -1073741823;
+}
+}
+if g > 0 {
+if g > shortfall {
+g = shortfall;
+}
+if g > 7230584 {
+if self.cur_active_width[1] < 1663497 {
+b = INF_BAD;
+fit_class = VERY_LOOSE_FIT;
+break 'found_on176;
+}
+}
+b = self.badness(g, self.cur_active_width[1]);
+if b > 12 {
+if b > 99 {
+fit_class = VERY_LOOSE_FIT;
+} else {
+fit_class = LOOSE_FIT;
+}
+} else {
+fit_class = DECENT_FIT;
+}
+break 'found_on176;
+} else {
+if g < 0 {
+if (-g) > self.cur_active_width[5] {
+g = -self.cur_active_width[5];
+}
+b = self.badness(-g, self.cur_active_width[5]);
+if b > 12 {
+fit_class = TIGHT_FIT;
+} else {
+fit_class = DECENT_FIT;
+}
+break 'found_on176;
+}
+}
+}
+}
+shortfall = 0;
+}
 b = 0;
 fit_class = DECENT_FIT;
 } else {
-'done1_on141: {
+'done1_on178: {
 if shortfall > 7230584 {
-if self.cur_active_width[(2 - 1) as usize] < 1663497 {
+if self.cur_active_width[1] < 1663497 {
 b = INF_BAD;
 fit_class = VERY_LOOSE_FIT;
-break 'done1_on141;
+break 'done1_on178;
 }
 }
-b = self.badness(shortfall, self.cur_active_width[(2 - 1) as usize]);
+b = self.badness(shortfall, self.cur_active_width[1]);
 if b > 12 {
 if b > 99 {
 fit_class = VERY_LOOSE_FIT;
@@ -15530,10 +18932,10 @@ fit_class = DECENT_FIT;
 }
 }
 } else {
-if (-shortfall) > self.cur_active_width[(6 - 1) as usize] {
+if (-shortfall) > self.cur_active_width[5] {
 b = INF_BAD + 1;
 } else {
-b = self.badness(-shortfall, self.cur_active_width[(6 - 1) as usize]);
+b = self.badness(-shortfall, self.cur_active_width[5]);
 }
 if b > 12 {
 fit_class = TIGHT_FIT;
@@ -15541,20 +18943,35 @@ fit_class = TIGHT_FIT;
 fit_class = DECENT_FIT;
 }
 }
-'deactivate_on140: {
+if self.do_last_line_fit {
+if self.cur_p == 0 {
+shortfall = 0;
+}
+if shortfall > 0 {
+g = self.cur_active_width[1];
+} else {
+if shortfall < 0 {
+g = self.cur_active_width[5];
+} else {
+g = 0;
+}
+}
+}
+}
+'deactivate_on176: {
 if (b > INF_BAD) || (pi == EJECT_PENALTY) {
-if ((self.final_pass && (self.minimum_demerits == 1073741823)) && (self.mem[(r - self.size.mem_min) as usize].rh() == (self.size.mem_top - 7))) && (prev_r == (self.size.mem_top - 7)) {
+if ((self.final_pass && (self.minimum_demerits == 1073741823)) && (self.mem[r as usize].rh() == (self.size.mem_top - 7))) && (prev_r == (self.size.mem_top - 7)) {
 artificial_demerits = true;
 } else {
 if b > self.threshold {
-break 'deactivate_on140;
+break 'deactivate_on176;
 }
 }
 node_r_stays_active = false;
 } else {
 prev_r = r;
 if b > self.threshold {
-continue 'continue_again14;
+continue 'continue_again18;
 }
 node_r_stays_active = true;
 }
@@ -15576,203 +18993,238 @@ d = d - (pi * pi);
 }
 }
 }
-if (break_type == HYPHENATED) && (self.mem[(r - self.size.mem_min) as usize].b0() == HYPHENATED) {
+if (break_type == HYPHENATED) && (self.mem[r as usize].b0() == HYPHENATED) {
 if self.cur_p != 0 {
 d = d + self.eqtb[(INT_BASE + DOUBLE_HYPHEN_DEMERITS_CODE - ACTIVE_BASE) as usize].int();
 } else {
 d = d + self.eqtb[(INT_BASE + FINAL_HYPHEN_DEMERITS_CODE - ACTIVE_BASE) as usize].int();
 }
 }
-if (fit_class - self.mem[(r - self.size.mem_min) as usize].b1()).abs() > 1 {
+if (fit_class - self.mem[r as usize].b1()).abs() > 1 {
 d = d + self.eqtb[(INT_BASE + ADJ_DEMERITS_CODE - ACTIVE_BASE) as usize].int();
 }
 }
 if self.eqtb[(INT_BASE + TRACING_PARAGRAPHS_CODE - ACTIVE_BASE) as usize].int() > 0 {
 if self.printed_node != self.cur_p {
-self.print_nl(338);
+self.print_nl(339);
 if self.cur_p == 0 {
-self.short_display(self.mem[(self.printed_node - self.size.mem_min) as usize].rh());
+self.short_display(self.mem[self.printed_node as usize].rh());
 } else {
-save_link = self.mem[(self.cur_p - self.size.mem_min) as usize].rh();
-let t142 = (self.cur_p - self.size.mem_min) as usize;
-self.mem[t142].set_rh(0);
-self.print_nl(338);
-self.short_display(self.mem[(self.printed_node - self.size.mem_min) as usize].rh());
-let t143 = (self.cur_p - self.size.mem_min) as usize;
-self.mem[t143].set_rh(save_link);
+save_link = self.mem[self.cur_p as usize].rh();
+let t179 = self.cur_p as usize;
+self.mem[t179].set_rh(0);
+self.print_nl(339);
+self.short_display(self.mem[self.printed_node as usize].rh());
+let t180 = self.cur_p as usize;
+self.mem[t180].set_rh(save_link);
 }
 self.printed_node = self.cur_p;
 }
 self.print_nl(64);
 if self.cur_p == 0 {
-self.print_esc(597);
+self.print_esc(606);
 } else {
-if self.mem[(self.cur_p - self.size.mem_min) as usize].b0() != GLUE_NODE {
-if self.mem[(self.cur_p - self.size.mem_min) as usize].b0() == PENALTY_NODE {
-self.print_esc(531);
+if self.mem[self.cur_p as usize].b0() != GLUE_NODE {
+if self.mem[self.cur_p as usize].b0() == PENALTY_NODE {
+self.print_esc(535);
 } else {
-if self.mem[(self.cur_p - self.size.mem_min) as usize].b0() == DISC_NODE {
-self.print_esc(349);
+if self.mem[self.cur_p as usize].b0() == DISC_NODE {
+self.print_esc(354);
 } else {
-if self.mem[(self.cur_p - self.size.mem_min) as usize].b0() == KERN_NODE {
-self.print_esc(340);
+if self.mem[self.cur_p as usize].b0() == KERN_NODE {
+self.print_esc(341);
 } else {
-self.print_esc(343);
+self.print_esc(348);
 }
 }
 }
 }
 }
-self.print(929);
-if self.mem[(r + 1 - self.size.mem_min) as usize].rh() == 0 {
+self.print(941);
+if self.mem[(r + 1) as usize].rh() == 0 {
 self.print_char(48);
 } else {
-self.print_int(self.mem[(self.mem[(r + 1 - self.size.mem_min) as usize].rh() - self.size.mem_min) as usize].lh());
+self.print_int(self.mem[self.mem[(r + 1) as usize].rh() as usize].lh());
 }
-self.print(930);
+self.print(942);
 if b > INF_BAD {
 self.print_char(42);
 } else {
 self.print_int(b);
 }
-self.print(931);
+self.print(943);
 self.print_int(pi);
-self.print(932);
+self.print(944);
 if artificial_demerits {
 self.print_char(42);
 } else {
 self.print_int(d);
 }
 }
-d = d + self.mem[(r + 2 - self.size.mem_min) as usize].int();
+d = d + self.mem[(r + 2) as usize].int();
 if d <= self.minimal_demerits[(fit_class - VERY_LOOSE_FIT) as usize] {
 self.minimal_demerits[(fit_class - VERY_LOOSE_FIT) as usize] = d;
-let t145 = (fit_class - VERY_LOOSE_FIT) as usize;
-let t146 = self.mem[(r + 1 - self.size.mem_min) as usize].rh();
-self.best_place[t145] = t146;
+let t182 = (fit_class - VERY_LOOSE_FIT) as usize;
+let t183 = self.mem[(r + 1) as usize].rh();
+self.best_place[t182] = t183;
 self.best_pl_line[(fit_class - VERY_LOOSE_FIT) as usize] = l;
+if self.do_last_line_fit {
+self.best_pl_short[(fit_class - VERY_LOOSE_FIT) as usize] = shortfall;
+let t186 = (fit_class - VERY_LOOSE_FIT) as usize;
+self.best_pl_glue[t186] = g;
+}
 if d < self.minimum_demerits {
 self.minimum_demerits = d;
 }
 }
 if node_r_stays_active {
-continue 'continue_again14;
+continue 'continue_again18;
 }
 }
-let t148 = (prev_r - self.size.mem_min) as usize;
-let t149 = self.mem[(r - self.size.mem_min) as usize].rh();
-self.mem[t148].set_rh(t149);
-self.free_node(r, ACTIVE_NODE_SIZE);
+let t187 = prev_r as usize;
+let t188 = self.mem[r as usize].rh();
+self.mem[t187].set_rh(t188);
+self.free_node(r, self.active_node_size);
 if prev_r == (self.size.mem_top - 7) {
-r = self.mem[(self.size.mem_top - 7 - self.size.mem_min) as usize].rh();
-if self.mem[(r - self.size.mem_min) as usize].b0() == DELTA_NODE {
-let t150 = (1 - 1) as usize;
-let t151 = self.active_width[(1 - 1) as usize] + self.mem[(r + 1 - self.size.mem_min) as usize].int();
-self.active_width[t150] = t151;
-let t152 = (2 - 1) as usize;
-let t153 = self.active_width[(2 - 1) as usize] + self.mem[(r + 2 - self.size.mem_min) as usize].int();
-self.active_width[t152] = t153;
-let t154 = (3 - 1) as usize;
-let t155 = self.active_width[(3 - 1) as usize] + self.mem[(r + 3 - self.size.mem_min) as usize].int();
-self.active_width[t154] = t155;
-let t156 = (4 - 1) as usize;
-let t157 = self.active_width[(4 - 1) as usize] + self.mem[(r + 4 - self.size.mem_min) as usize].int();
-self.active_width[t156] = t157;
-let t158 = (5 - 1) as usize;
-let t159 = self.active_width[(5 - 1) as usize] + self.mem[(r + 5 - self.size.mem_min) as usize].int();
-self.active_width[t158] = t159;
-let t160 = (6 - 1) as usize;
-let t161 = self.active_width[(6 - 1) as usize] + self.mem[(r + 6 - self.size.mem_min) as usize].int();
-self.active_width[t160] = t161;
-let t162 = (1 - 1) as usize;
-let t163 = self.active_width[(1 - 1) as usize];
-self.cur_active_width[t162] = t163;
-let t164 = (2 - 1) as usize;
-let t165 = self.active_width[(2 - 1) as usize];
-self.cur_active_width[t164] = t165;
-let t166 = (3 - 1) as usize;
-let t167 = self.active_width[(3 - 1) as usize];
-self.cur_active_width[t166] = t167;
-let t168 = (4 - 1) as usize;
-let t169 = self.active_width[(4 - 1) as usize];
-self.cur_active_width[t168] = t169;
-let t170 = (5 - 1) as usize;
-let t171 = self.active_width[(5 - 1) as usize];
-self.cur_active_width[t170] = t171;
-let t172 = (6 - 1) as usize;
-let t173 = self.active_width[(6 - 1) as usize];
-self.cur_active_width[t172] = t173;
-let t174 = (self.size.mem_top - 7 - self.size.mem_min) as usize;
-let t175 = self.mem[(r - self.size.mem_min) as usize].rh();
-self.mem[t174].set_rh(t175);
+r = self.mem[(self.size.mem_top - 7) as usize].rh();
+if self.mem[r as usize].b0() == DELTA_NODE {
+let t189 = 0;
+let t190 = self.active_width[0] + self.mem[(r + 1) as usize].int();
+self.active_width[t189] = t190;
+let t191 = 1;
+let t192 = self.active_width[1] + self.mem[(r + 2) as usize].int();
+self.active_width[t191] = t192;
+let t193 = 2;
+let t194 = self.active_width[2] + self.mem[(r + 3) as usize].int();
+self.active_width[t193] = t194;
+let t195 = 3;
+let t196 = self.active_width[3] + self.mem[(r + 4) as usize].int();
+self.active_width[t195] = t196;
+let t197 = 4;
+let t198 = self.active_width[4] + self.mem[(r + 5) as usize].int();
+self.active_width[t197] = t198;
+let t199 = 5;
+let t200 = self.active_width[5] + self.mem[(r + 6) as usize].int();
+self.active_width[t199] = t200;
+let t201 = 6;
+let t202 = self.active_width[6] + self.mem[(r + 7) as usize].int();
+self.active_width[t201] = t202;
+let t203 = 7;
+let t204 = self.active_width[7] + self.mem[(r + 8) as usize].int();
+self.active_width[t203] = t204;
+let t205 = 0;
+let t206 = self.active_width[0];
+self.cur_active_width[t205] = t206;
+let t207 = 1;
+let t208 = self.active_width[1];
+self.cur_active_width[t207] = t208;
+let t209 = 2;
+let t210 = self.active_width[2];
+self.cur_active_width[t209] = t210;
+let t211 = 3;
+let t212 = self.active_width[3];
+self.cur_active_width[t211] = t212;
+let t213 = 4;
+let t214 = self.active_width[4];
+self.cur_active_width[t213] = t214;
+let t215 = 5;
+let t216 = self.active_width[5];
+self.cur_active_width[t215] = t216;
+let t217 = 6;
+let t218 = self.active_width[6];
+self.cur_active_width[t217] = t218;
+let t219 = 7;
+let t220 = self.active_width[7];
+self.cur_active_width[t219] = t220;
+let t221 = (self.size.mem_top - 7) as usize;
+let t222 = self.mem[r as usize].rh();
+self.mem[t221].set_rh(t222);
 self.free_node(r, DELTA_NODE_SIZE);
 }
 } else {
-if self.mem[(prev_r - self.size.mem_min) as usize].b0() == DELTA_NODE {
-r = self.mem[(prev_r - self.size.mem_min) as usize].rh();
+if self.mem[prev_r as usize].b0() == DELTA_NODE {
+r = self.mem[prev_r as usize].rh();
 if r == (self.size.mem_top - 7) {
-let t176 = (1 - 1) as usize;
-let t177 = self.cur_active_width[(1 - 1) as usize] - self.mem[(prev_r + 1 - self.size.mem_min) as usize].int();
-self.cur_active_width[t176] = t177;
-let t178 = (2 - 1) as usize;
-let t179 = self.cur_active_width[(2 - 1) as usize] - self.mem[(prev_r + 2 - self.size.mem_min) as usize].int();
-self.cur_active_width[t178] = t179;
-let t180 = (3 - 1) as usize;
-let t181 = self.cur_active_width[(3 - 1) as usize] - self.mem[(prev_r + 3 - self.size.mem_min) as usize].int();
-self.cur_active_width[t180] = t181;
-let t182 = (4 - 1) as usize;
-let t183 = self.cur_active_width[(4 - 1) as usize] - self.mem[(prev_r + 4 - self.size.mem_min) as usize].int();
-self.cur_active_width[t182] = t183;
-let t184 = (5 - 1) as usize;
-let t185 = self.cur_active_width[(5 - 1) as usize] - self.mem[(prev_r + 5 - self.size.mem_min) as usize].int();
-self.cur_active_width[t184] = t185;
-let t186 = (6 - 1) as usize;
-let t187 = self.cur_active_width[(6 - 1) as usize] - self.mem[(prev_r + 6 - self.size.mem_min) as usize].int();
-self.cur_active_width[t186] = t187;
-self.mem[(prev_prev_r - self.size.mem_min) as usize].set_rh(self.size.mem_top - 7);
+let t223 = 0;
+let t224 = self.cur_active_width[0] - self.mem[(prev_r + 1) as usize].int();
+self.cur_active_width[t223] = t224;
+let t225 = 1;
+let t226 = self.cur_active_width[1] - self.mem[(prev_r + 2) as usize].int();
+self.cur_active_width[t225] = t226;
+let t227 = 2;
+let t228 = self.cur_active_width[2] - self.mem[(prev_r + 3) as usize].int();
+self.cur_active_width[t227] = t228;
+let t229 = 3;
+let t230 = self.cur_active_width[3] - self.mem[(prev_r + 4) as usize].int();
+self.cur_active_width[t229] = t230;
+let t231 = 4;
+let t232 = self.cur_active_width[4] - self.mem[(prev_r + 5) as usize].int();
+self.cur_active_width[t231] = t232;
+let t233 = 5;
+let t234 = self.cur_active_width[5] - self.mem[(prev_r + 6) as usize].int();
+self.cur_active_width[t233] = t234;
+let t235 = 6;
+let t236 = self.cur_active_width[6] - self.mem[(prev_r + 7) as usize].int();
+self.cur_active_width[t235] = t236;
+let t237 = 7;
+let t238 = self.cur_active_width[7] - self.mem[(prev_r + 8) as usize].int();
+self.cur_active_width[t237] = t238;
+self.mem[prev_prev_r as usize].set_rh(self.size.mem_top - 7);
 self.free_node(prev_r, DELTA_NODE_SIZE);
 prev_r = prev_prev_r;
 } else {
-if self.mem[(r - self.size.mem_min) as usize].b0() == DELTA_NODE {
-let t189 = (1 - 1) as usize;
-let t190 = self.cur_active_width[(1 - 1) as usize] + self.mem[(r + 1 - self.size.mem_min) as usize].int();
-self.cur_active_width[t189] = t190;
-let t191 = (2 - 1) as usize;
-let t192 = self.cur_active_width[(2 - 1) as usize] + self.mem[(r + 2 - self.size.mem_min) as usize].int();
-self.cur_active_width[t191] = t192;
-let t193 = (3 - 1) as usize;
-let t194 = self.cur_active_width[(3 - 1) as usize] + self.mem[(r + 3 - self.size.mem_min) as usize].int();
-self.cur_active_width[t193] = t194;
-let t195 = (4 - 1) as usize;
-let t196 = self.cur_active_width[(4 - 1) as usize] + self.mem[(r + 4 - self.size.mem_min) as usize].int();
-self.cur_active_width[t195] = t196;
-let t197 = (5 - 1) as usize;
-let t198 = self.cur_active_width[(5 - 1) as usize] + self.mem[(r + 5 - self.size.mem_min) as usize].int();
-self.cur_active_width[t197] = t198;
-let t199 = (6 - 1) as usize;
-let t200 = self.cur_active_width[(6 - 1) as usize] + self.mem[(r + 6 - self.size.mem_min) as usize].int();
-self.cur_active_width[t199] = t200;
-let t201 = (prev_r + 1 - self.size.mem_min) as usize;
-let t202 = self.mem[(prev_r + 1 - self.size.mem_min) as usize].int() + self.mem[(r + 1 - self.size.mem_min) as usize].int();
-self.mem[t201].set_int(t202);
-let t203 = (prev_r + 2 - self.size.mem_min) as usize;
-let t204 = self.mem[(prev_r + 2 - self.size.mem_min) as usize].int() + self.mem[(r + 2 - self.size.mem_min) as usize].int();
-self.mem[t203].set_int(t204);
-let t205 = (prev_r + 3 - self.size.mem_min) as usize;
-let t206 = self.mem[(prev_r + 3 - self.size.mem_min) as usize].int() + self.mem[(r + 3 - self.size.mem_min) as usize].int();
-self.mem[t205].set_int(t206);
-let t207 = (prev_r + 4 - self.size.mem_min) as usize;
-let t208 = self.mem[(prev_r + 4 - self.size.mem_min) as usize].int() + self.mem[(r + 4 - self.size.mem_min) as usize].int();
-self.mem[t207].set_int(t208);
-let t209 = (prev_r + 5 - self.size.mem_min) as usize;
-let t210 = self.mem[(prev_r + 5 - self.size.mem_min) as usize].int() + self.mem[(r + 5 - self.size.mem_min) as usize].int();
-self.mem[t209].set_int(t210);
-let t211 = (prev_r + 6 - self.size.mem_min) as usize;
-let t212 = self.mem[(prev_r + 6 - self.size.mem_min) as usize].int() + self.mem[(r + 6 - self.size.mem_min) as usize].int();
-self.mem[t211].set_int(t212);
-let t213 = (prev_r - self.size.mem_min) as usize;
-let t214 = self.mem[(r - self.size.mem_min) as usize].rh();
-self.mem[t213].set_rh(t214);
+if self.mem[r as usize].b0() == DELTA_NODE {
+let t240 = 0;
+let t241 = self.cur_active_width[0] + self.mem[(r + 1) as usize].int();
+self.cur_active_width[t240] = t241;
+let t242 = 1;
+let t243 = self.cur_active_width[1] + self.mem[(r + 2) as usize].int();
+self.cur_active_width[t242] = t243;
+let t244 = 2;
+let t245 = self.cur_active_width[2] + self.mem[(r + 3) as usize].int();
+self.cur_active_width[t244] = t245;
+let t246 = 3;
+let t247 = self.cur_active_width[3] + self.mem[(r + 4) as usize].int();
+self.cur_active_width[t246] = t247;
+let t248 = 4;
+let t249 = self.cur_active_width[4] + self.mem[(r + 5) as usize].int();
+self.cur_active_width[t248] = t249;
+let t250 = 5;
+let t251 = self.cur_active_width[5] + self.mem[(r + 6) as usize].int();
+self.cur_active_width[t250] = t251;
+let t252 = 6;
+let t253 = self.cur_active_width[6] + self.mem[(r + 7) as usize].int();
+self.cur_active_width[t252] = t253;
+let t254 = 7;
+let t255 = self.cur_active_width[7] + self.mem[(r + 8) as usize].int();
+self.cur_active_width[t254] = t255;
+let t256 = (prev_r + 1) as usize;
+let t257 = self.mem[(prev_r + 1) as usize].int() + self.mem[(r + 1) as usize].int();
+self.mem[t256].set_int(t257);
+let t258 = (prev_r + 2) as usize;
+let t259 = self.mem[(prev_r + 2) as usize].int() + self.mem[(r + 2) as usize].int();
+self.mem[t258].set_int(t259);
+let t260 = (prev_r + 3) as usize;
+let t261 = self.mem[(prev_r + 3) as usize].int() + self.mem[(r + 3) as usize].int();
+self.mem[t260].set_int(t261);
+let t262 = (prev_r + 4) as usize;
+let t263 = self.mem[(prev_r + 4) as usize].int() + self.mem[(r + 4) as usize].int();
+self.mem[t262].set_int(t263);
+let t264 = (prev_r + 5) as usize;
+let t265 = self.mem[(prev_r + 5) as usize].int() + self.mem[(r + 5) as usize].int();
+self.mem[t264].set_int(t265);
+let t266 = (prev_r + 6) as usize;
+let t267 = self.mem[(prev_r + 6) as usize].int() + self.mem[(r + 6) as usize].int();
+self.mem[t266].set_int(t267);
+let t268 = (prev_r + 7) as usize;
+let t269 = self.mem[(prev_r + 7) as usize].int() + self.mem[(r + 7) as usize].int();
+self.mem[t268].set_int(t269);
+let t270 = (prev_r + 8) as usize;
+let t271 = self.mem[(prev_r + 8) as usize].int() + self.mem[(r + 8) as usize].int();
+self.mem[t270].set_int(t271);
+let t272 = prev_r as usize;
+let t273 = self.mem[r as usize].rh();
+self.mem[t272].set_rh(t273);
 self.free_node(r, DELTA_NODE_SIZE);
 }
 }
@@ -15783,18 +19235,18 @@ break; }
 }
 if self.cur_p == self.printed_node {
 if self.cur_p != 0 {
-if self.mem[(self.cur_p - self.size.mem_min) as usize].b0() == DISC_NODE {
-t = self.mem[(self.cur_p - self.size.mem_min) as usize].b1();
+if self.mem[self.cur_p as usize].b0() == DISC_NODE {
+t = self.mem[self.cur_p as usize].b1();
 while t > 0 {
 t = t - 1;
-self.printed_node = self.mem[(self.printed_node - self.size.mem_min) as usize].rh();
+self.printed_node = self.mem[self.printed_node as usize].rh();
 }
 }
 }
 }
 }
 
-pub fn post_line_break(&mut self, mut final_widow_penalty: i32) {
+pub fn post_line_break(&mut self, mut d: bool) {
 let mut q: i32 = Default::default();
 let mut r: i32 = Default::default();
 let mut s: i32 = Default::default();
@@ -15805,97 +19257,197 @@ let mut cur_indent: i32 = Default::default();
 let mut t: i32 = Default::default();
 let mut pen: i32 = Default::default();
 let mut cur_line: i32 = Default::default();
-q = self.mem[(self.best_bet + 1 - self.size.mem_min) as usize].rh();
+let mut lr_ptr: i32 = Default::default();
+lr_ptr = self.cur_list.etex_aux_field;
+q = self.mem[(self.best_bet + 1) as usize].rh();
 self.cur_p = 0;
 loop {
 r = q;
-q = self.mem[(q + 1 - self.size.mem_min) as usize].lh();
-let t1 = (r + 1 - self.size.mem_min) as usize;
+q = self.mem[(q + 1) as usize].lh();
+let t1 = (r + 1) as usize;
 let t2 = self.cur_p;
 self.mem[t1].set_lh(t2);
 self.cur_p = r;
 if q == 0 { break; } }
 cur_line = self.cur_list.pg_field + 1;
 loop {
-q = self.mem[(self.cur_p + 1 - self.size.mem_min) as usize].rh();
+if self.eqtb[(ETEX_STATE_BASE + TEXXET_CODE - ACTIVE_BASE) as usize].int() > 0 {
+q = self.mem[(self.size.mem_top - 3) as usize].rh();
+if lr_ptr != 0 {
+self.temp_ptr = lr_ptr;
+r = q;
+loop {
+s = self.new_math(0, (self.mem[self.temp_ptr as usize].lh() - AFTER) + BEFORE);
+self.mem[s as usize].set_rh(r);
+r = s;
+self.temp_ptr = self.mem[self.temp_ptr as usize].rh();
+if self.temp_ptr == 0 { break; } }
+self.mem[(self.size.mem_top - 3) as usize].set_rh(r);
+}
+while q != self.mem[(self.cur_p + 1) as usize].rh() {
+if !(q >= self.hi_mem_min) {
+if self.mem[q as usize].b0() == MATH_NODE {
+if (self.mem[q as usize].b1() & 1 != 0) {
+if lr_ptr != 0 {
+if self.mem[lr_ptr as usize].lh() == ((L_CODE * (self.mem[q as usize].b1() / L_CODE)) + END_M_CODE) {
+self.temp_ptr = lr_ptr;
+lr_ptr = self.mem[self.temp_ptr as usize].rh();
+let t6 = self.temp_ptr as usize;
+let t7 = self.avail;
+self.mem[t6].set_rh(t7);
+self.avail = self.temp_ptr;
+self.dyn_used = self.dyn_used - 1;
+}
+}
+} else {
+self.temp_ptr = self.get_avail();
+let t8 = self.temp_ptr as usize;
+let t9 = (L_CODE * (self.mem[q as usize].b1() / L_CODE)) + END_M_CODE;
+self.mem[t8].set_lh(t9);
+let t10 = self.temp_ptr as usize;
+self.mem[t10].set_rh(lr_ptr);
+lr_ptr = self.temp_ptr;
+}
+}
+}
+q = self.mem[q as usize].rh();
+}
+}
+q = self.mem[(self.cur_p + 1) as usize].rh();
 disc_break = false;
 post_disc_break = false;
 'done_on3: {
 if q != 0 {
-if self.mem[(q - self.size.mem_min) as usize].b0() == GLUE_NODE {
-self.delete_glue_ref(self.mem[(q + 1 - self.size.mem_min) as usize].lh());
-let t4 = (q + 1 - self.size.mem_min) as usize;
-let t5 = self.eqtb[(GLUE_BASE + RIGHT_SKIP_CODE - ACTIVE_BASE) as usize].rh();
-self.mem[t4].set_lh(t5);
-self.mem[(q - self.size.mem_min) as usize].set_b1(RIGHT_SKIP_CODE + 1);
-let t7 = (self.eqtb[(GLUE_BASE + RIGHT_SKIP_CODE - ACTIVE_BASE) as usize].rh() - self.size.mem_min) as usize;
-let t8 = self.mem[(self.eqtb[(GLUE_BASE + RIGHT_SKIP_CODE - ACTIVE_BASE) as usize].rh() - self.size.mem_min) as usize].rh() + 1;
-self.mem[t7].set_rh(t8);
+if self.mem[q as usize].b0() == GLUE_NODE {
+if self.ltx_on {
+q = self.ltx_right_margin(q, false);
+}
+self.delete_glue_ref(self.mem[(q + 1) as usize].lh());
+let t11 = (q + 1) as usize;
+let t12 = self.eqtb[(GLUE_BASE + RIGHT_SKIP_CODE - ACTIVE_BASE) as usize].rh();
+self.mem[t11].set_lh(t12);
+self.mem[q as usize].set_b1(RIGHT_SKIP_CODE + 1);
+let t14 = self.eqtb[(GLUE_BASE + RIGHT_SKIP_CODE - ACTIVE_BASE) as usize].rh() as usize;
+let t15 = self.mem[self.eqtb[(GLUE_BASE + RIGHT_SKIP_CODE - ACTIVE_BASE) as usize].rh() as usize].rh() + 1;
+self.mem[t14].set_rh(t15);
 break 'done_on3;
 } else {
-if self.mem[(q - self.size.mem_min) as usize].b0() == DISC_NODE {
-t = self.mem[(q - self.size.mem_min) as usize].b1();
+if self.mem[q as usize].b0() == DISC_NODE {
+t = self.mem[q as usize].b1();
 if t == 0 {
-r = self.mem[(q - self.size.mem_min) as usize].rh();
+r = self.mem[q as usize].rh();
 } else {
 r = q;
 while t > 1 {
-r = self.mem[(r - self.size.mem_min) as usize].rh();
+r = self.mem[r as usize].rh();
 t = t - 1;
 }
-s = self.mem[(r - self.size.mem_min) as usize].rh();
-r = self.mem[(s - self.size.mem_min) as usize].rh();
-self.mem[(s - self.size.mem_min) as usize].set_rh(0);
-self.flush_node_list(self.mem[(q - self.size.mem_min) as usize].rh());
-self.mem[(q - self.size.mem_min) as usize].set_b1(0);
+s = self.mem[r as usize].rh();
+r = self.mem[s as usize].rh();
+self.mem[s as usize].set_rh(0);
+self.flush_node_list(self.mem[q as usize].rh());
+self.mem[q as usize].set_b1(0);
 }
-if self.mem[(q + 1 - self.size.mem_min) as usize].rh() != 0 {
-s = self.mem[(q + 1 - self.size.mem_min) as usize].rh();
-while self.mem[(s - self.size.mem_min) as usize].rh() != 0 {
-s = self.mem[(s - self.size.mem_min) as usize].rh();
+if self.mem[(q + 1) as usize].rh() != 0 {
+s = self.mem[(q + 1) as usize].rh();
+while self.mem[s as usize].rh() != 0 {
+s = self.mem[s as usize].rh();
 }
-self.mem[(s - self.size.mem_min) as usize].set_rh(r);
-r = self.mem[(q + 1 - self.size.mem_min) as usize].rh();
-self.mem[(q + 1 - self.size.mem_min) as usize].set_rh(0);
+self.mem[s as usize].set_rh(r);
+r = self.mem[(q + 1) as usize].rh();
+self.mem[(q + 1) as usize].set_rh(0);
 post_disc_break = true;
 }
-if self.mem[(q + 1 - self.size.mem_min) as usize].lh() != 0 {
-s = self.mem[(q + 1 - self.size.mem_min) as usize].lh();
-self.mem[(q - self.size.mem_min) as usize].set_rh(s);
-while self.mem[(s - self.size.mem_min) as usize].rh() != 0 {
-s = self.mem[(s - self.size.mem_min) as usize].rh();
+if self.mem[(q + 1) as usize].lh() != 0 {
+s = self.mem[(q + 1) as usize].lh();
+self.mem[q as usize].set_rh(s);
+while self.mem[s as usize].rh() != 0 {
+s = self.mem[s as usize].rh();
 }
-self.mem[(q + 1 - self.size.mem_min) as usize].set_lh(0);
+self.mem[(q + 1) as usize].set_lh(0);
 q = s;
 }
-self.mem[(q - self.size.mem_min) as usize].set_rh(r);
+self.mem[q as usize].set_rh(r);
 disc_break = true;
 } else {
-if (self.mem[(q - self.size.mem_min) as usize].b0() == MATH_NODE) || (self.mem[(q - self.size.mem_min) as usize].b0() == KERN_NODE) {
-self.mem[(q + WIDTH_OFFSET - self.size.mem_min) as usize].set_int(0);
+if self.mem[q as usize].b0() == KERN_NODE {
+self.mem[(q + WIDTH_OFFSET) as usize].set_int(0);
+} else {
+if self.mem[q as usize].b0() == MATH_NODE {
+self.mem[(q + WIDTH_OFFSET) as usize].set_int(0);
+if self.eqtb[(ETEX_STATE_BASE + TEXXET_CODE - ACTIVE_BASE) as usize].int() > 0 {
+if (self.mem[q as usize].b1() & 1 != 0) {
+if lr_ptr != 0 {
+if self.mem[lr_ptr as usize].lh() == ((L_CODE * (self.mem[q as usize].b1() / L_CODE)) + END_M_CODE) {
+self.temp_ptr = lr_ptr;
+lr_ptr = self.mem[self.temp_ptr as usize].rh();
+let t25 = self.temp_ptr as usize;
+let t26 = self.avail;
+self.mem[t25].set_rh(t26);
+self.avail = self.temp_ptr;
+self.dyn_used = self.dyn_used - 1;
+}
+}
+} else {
+self.temp_ptr = self.get_avail();
+let t27 = self.temp_ptr as usize;
+let t28 = (L_CODE * (self.mem[q as usize].b1() / L_CODE)) + END_M_CODE;
+self.mem[t27].set_lh(t28);
+let t29 = self.temp_ptr as usize;
+self.mem[t29].set_rh(lr_ptr);
+lr_ptr = self.temp_ptr;
+}
+}
+}
 }
 }
 }
 } else {
 q = self.size.mem_top - 3;
-while self.mem[(q - self.size.mem_min) as usize].rh() != 0 {
-q = self.mem[(q - self.size.mem_min) as usize].rh();
+while self.mem[q as usize].rh() != 0 {
+q = self.mem[q as usize].rh();
 }
+}
+if self.ltx_on {
+q = self.ltx_right_margin(q, disc_break);
 }
 r = self.new_param_glue(RIGHT_SKIP_CODE);
-let t17 = (r - self.size.mem_min) as usize;
-let t18 = self.mem[(q - self.size.mem_min) as usize].rh();
-self.mem[t17].set_rh(t18);
-self.mem[(q - self.size.mem_min) as usize].set_rh(r);
+let t30 = r as usize;
+let t31 = self.mem[q as usize].rh();
+self.mem[t30].set_rh(t31);
+self.mem[q as usize].set_rh(r);
 q = r;
 }
-r = self.mem[(q - self.size.mem_min) as usize].rh();
-self.mem[(q - self.size.mem_min) as usize].set_rh(0);
-q = self.mem[(self.size.mem_top - 3 - self.size.mem_min) as usize].rh();
-self.mem[(self.size.mem_top - 3 - self.size.mem_min) as usize].set_rh(r);
+if self.eqtb[(ETEX_STATE_BASE + TEXXET_CODE - ACTIVE_BASE) as usize].int() > 0 {
+if lr_ptr != 0 {
+s = self.size.mem_top - 3;
+r = self.mem[s as usize].rh();
+while r != q {
+s = r;
+r = self.mem[s as usize].rh();
+}
+r = lr_ptr;
+while r != 0 {
+self.temp_ptr = self.new_math(0, self.mem[r as usize].lh());
+let t33 = s as usize;
+let t34 = self.temp_ptr;
+self.mem[t33].set_rh(t34);
+s = self.temp_ptr;
+r = self.mem[r as usize].rh();
+}
+self.mem[s as usize].set_rh(q);
+}
+}
+r = self.mem[q as usize].rh();
+self.mem[q as usize].set_rh(0);
+q = self.mem[(self.size.mem_top - 3) as usize].rh();
+self.mem[(self.size.mem_top - 3) as usize].set_rh(r);
+if self.ltx_on {
+q = self.ltx_left_margin(q);
+}
 if self.eqtb[(GLUE_BASE + LEFT_SKIP_CODE - ACTIVE_BASE) as usize].rh() != self.size.mem_bot {
 r = self.new_param_glue(LEFT_SKIP_CODE);
-self.mem[(r - self.size.mem_min) as usize].set_rh(q);
+self.mem[r as usize].set_rh(q);
 q = r;
 }
 if cur_line > self.last_special_line {
@@ -15906,77 +19458,141 @@ if self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].rh() == 0 {
 cur_width = self.first_width;
 cur_indent = self.first_indent;
 } else {
-cur_width = self.mem[(self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].rh() + (2 * cur_line) - self.size.mem_min) as usize].int();
-cur_indent = self.mem[((self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].rh() + (2 * cur_line)) - 1 - self.size.mem_min) as usize].int();
+cur_width = self.mem[(self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].rh() + (2 * cur_line)) as usize].int();
+cur_indent = self.mem[((self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].rh() + (2 * cur_line)) - 1) as usize].int();
 }
+}
+if self.spreading {
+self.ltx_expand(q, cur_width);
 }
 self.adjust_tail = self.size.mem_top - 5;
 self.just_box = self.hpack(q, cur_width, EXACTLY);
-let t23 = (self.just_box + 4 - self.size.mem_min) as usize;
-self.mem[t23].set_int(cur_indent);
+let t39 = (self.just_box + 4) as usize;
+self.mem[t39].set_int(cur_indent);
 self.append_to_vlist(self.just_box);
 if (self.size.mem_top - 5) != self.adjust_tail {
-let t24 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-let t25 = self.mem[(self.size.mem_top - 5 - self.size.mem_min) as usize].rh();
-self.mem[t24].set_rh(t25);
+let t40 = self.cur_list.tail_field as usize;
+let t41 = self.mem[(self.size.mem_top - 5) as usize].rh();
+self.mem[t40].set_rh(t41);
 self.cur_list.tail_field = self.adjust_tail;
 }
 self.adjust_tail = 0;
 if (cur_line + 1) != self.best_line {
+q = self.eqtb[(INTER_LINE_PENALTIES_LOC - ACTIVE_BASE) as usize].rh();
+if q != 0 {
+r = cur_line;
+if r > self.mem[(q + 1) as usize].int() {
+r = self.mem[(q + 1) as usize].int();
+}
+pen = self.mem[((q + r) + 1) as usize].int();
+} else {
 pen = self.eqtb[(INT_BASE + INTER_LINE_PENALTY_CODE - ACTIVE_BASE) as usize].int();
+}
+q = self.eqtb[(CLUB_PENALTIES_LOC - ACTIVE_BASE) as usize].rh();
+if q != 0 {
+r = cur_line - self.cur_list.pg_field;
+if r > self.mem[(q + 1) as usize].int() {
+r = self.mem[(q + 1) as usize].int();
+}
+pen = pen + self.mem[((q + r) + 1) as usize].int();
+} else {
 if cur_line == (self.cur_list.pg_field + 1) {
 pen = pen + self.eqtb[(INT_BASE + CLUB_PENALTY_CODE - ACTIVE_BASE) as usize].int();
 }
+}
+if d {
+q = self.eqtb[(DISPLAY_WIDOW_PENALTIES_LOC - ACTIVE_BASE) as usize].rh();
+} else {
+q = self.eqtb[(WIDOW_PENALTIES_LOC - ACTIVE_BASE) as usize].rh();
+}
+if q != 0 {
+r = (self.best_line - cur_line) - 1;
+if r > self.mem[(q + 1) as usize].int() {
+r = self.mem[(q + 1) as usize].int();
+}
+pen = pen + self.mem[((q + r) + 1) as usize].int();
+} else {
 if (cur_line + 2) == self.best_line {
-pen = pen + final_widow_penalty;
+if d {
+pen = pen + self.eqtb[(INT_BASE + DISPLAY_WIDOW_PENALTY_CODE - ACTIVE_BASE) as usize].int();
+} else {
+pen = pen + self.eqtb[(INT_BASE + WIDOW_PENALTY_CODE - ACTIVE_BASE) as usize].int();
+}
+}
 }
 if disc_break {
 pen = pen + self.eqtb[(INT_BASE + BROKEN_PENALTY_CODE - ACTIVE_BASE) as usize].int();
 }
 if pen != 0 {
 r = self.new_penalty(pen);
-let t26 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-self.mem[t26].set_rh(r);
+let t42 = self.cur_list.tail_field as usize;
+self.mem[t42].set_rh(r);
 self.cur_list.tail_field = r;
 }
 }
 cur_line = cur_line + 1;
-self.cur_p = self.mem[(self.cur_p + 1 - self.size.mem_min) as usize].lh();
+self.cur_p = self.mem[(self.cur_p + 1) as usize].lh();
 if self.cur_p != 0 {
 if !post_disc_break {
 r = self.size.mem_top - 3;
-'done1_on27: {
+'done1_on43: {
 loop {
-q = self.mem[(r - self.size.mem_min) as usize].rh();
-if q == self.mem[(self.cur_p + 1 - self.size.mem_min) as usize].rh() {
-break 'done1_on27;
+q = self.mem[r as usize].rh();
+if q == self.mem[(self.cur_p + 1) as usize].rh() {
+break 'done1_on43;
 }
 if q >= self.hi_mem_min {
-break 'done1_on27;
+break 'done1_on43;
 }
-if self.mem[(q - self.size.mem_min) as usize].b0() < MATH_NODE {
-break 'done1_on27;
+if self.mem[q as usize].b0() < MATH_NODE {
+break 'done1_on43;
 }
-if self.mem[(q - self.size.mem_min) as usize].b0() == KERN_NODE {
-if self.mem[(q - self.size.mem_min) as usize].b1() != EXPLICIT {
-break 'done1_on27;
+if self.mem[q as usize].b0() == KERN_NODE {
+if self.mem[q as usize].b1() != EXPLICIT {
+break 'done1_on43;
 }
 }
 r = q;
+if self.mem[q as usize].b0() == MATH_NODE {
+if self.eqtb[(ETEX_STATE_BASE + TEXXET_CODE - ACTIVE_BASE) as usize].int() > 0 {
+if (self.mem[q as usize].b1() & 1 != 0) {
+if lr_ptr != 0 {
+if self.mem[lr_ptr as usize].lh() == ((L_CODE * (self.mem[q as usize].b1() / L_CODE)) + END_M_CODE) {
+self.temp_ptr = lr_ptr;
+lr_ptr = self.mem[self.temp_ptr as usize].rh();
+let t44 = self.temp_ptr as usize;
+let t45 = self.avail;
+self.mem[t44].set_rh(t45);
+self.avail = self.temp_ptr;
+self.dyn_used = self.dyn_used - 1;
+}
+}
+} else {
+self.temp_ptr = self.get_avail();
+let t46 = self.temp_ptr as usize;
+let t47 = (L_CODE * (self.mem[q as usize].b1() / L_CODE)) + END_M_CODE;
+self.mem[t46].set_lh(t47);
+let t48 = self.temp_ptr as usize;
+self.mem[t48].set_rh(lr_ptr);
+lr_ptr = self.temp_ptr;
+}
+}
+}
 }
 }
 if r != (self.size.mem_top - 3) {
-self.mem[(r - self.size.mem_min) as usize].set_rh(0);
-self.flush_node_list(self.mem[(self.size.mem_top - 3 - self.size.mem_min) as usize].rh());
-self.mem[(self.size.mem_top - 3 - self.size.mem_min) as usize].set_rh(q);
+self.mem[r as usize].set_rh(0);
+self.flush_node_list(self.mem[(self.size.mem_top - 3) as usize].rh());
+self.mem[(self.size.mem_top - 3) as usize].set_rh(q);
 }
 }
 }
 if self.cur_p == 0 { break; } }
-if (cur_line != self.best_line) || (self.mem[(self.size.mem_top - 3 - self.size.mem_min) as usize].rh() != 0) {
-self.confusion(939);
+if (cur_line != self.best_line) || (self.mem[(self.size.mem_top - 3) as usize].rh() != 0) {
+self.confusion(951);
 }
 self.cur_list.pg_field = self.best_line - 1;
+self.cur_list.etex_aux_field = lr_ptr;
 }
 
 pub fn reconstitute(&mut self, mut j: i32, mut n: i32, mut bchar: i32, mut hchar: i32) -> i32 {
@@ -15991,7 +19607,7 @@ let mut k: i32 = Default::default();
 self.hyphen_passed = 0;
 t = self.size.mem_top - 4;
 w = 0;
-self.mem[(self.size.mem_top - 4 - self.size.mem_min) as usize].set_rh(0);
+self.mem[(self.size.mem_top - 4) as usize].set_rh(0);
 self.cur_l = self.hu[j as usize] + MIN_QUARTERWORD;
 self.cur_q = t;
 if j == 0 {
@@ -16002,27 +19618,27 @@ self.lft_hit = self.init_lft;
 }
 while p > 0 {
 let t3 = self.get_avail();
-let t4 = (t - self.size.mem_min) as usize;
+let t4 = t as usize;
 self.mem[t4].set_rh(t3);
-t = self.mem[(t - self.size.mem_min) as usize].rh();
-let t5 = (t - self.size.mem_min) as usize;
+t = self.mem[t as usize].rh();
+let t5 = t as usize;
 let t6 = self.hf;
 self.mem[t5].set_b0(t6);
-let t7 = (t - self.size.mem_min) as usize;
-let t8 = self.mem[(p - self.size.mem_min) as usize].b1();
+let t7 = t as usize;
+let t8 = self.mem[p as usize].b1();
 self.mem[t7].set_b1(t8);
-p = self.mem[(p - self.size.mem_min) as usize].rh();
+p = self.mem[p as usize].rh();
 }
 } else {
 if self.cur_l < (256 + MIN_QUARTERWORD) {
 let t9 = self.get_avail();
-let t10 = (t - self.size.mem_min) as usize;
+let t10 = t as usize;
 self.mem[t10].set_rh(t9);
-t = self.mem[(t - self.size.mem_min) as usize].rh();
-let t11 = (t - self.size.mem_min) as usize;
+t = self.mem[t as usize].rh();
+let t11 = t as usize;
 let t12 = self.hf;
 self.mem[t11].set_b0(t12);
-let t13 = (t - self.size.mem_min) as usize;
+let t13 = t as usize;
 let t14 = self.cur_l;
 self.mem[t13].set_b1(t14);
 }
@@ -16099,7 +19715,7 @@ self.ligature_present = true;
 2 | 6 => { // 2+min_quarterword, 6+min_quarterword
 self.cur_r = q.b3();
 if self.lig_stack > 0 {
-let t15 = (self.lig_stack - self.size.mem_min) as usize;
+let t15 = self.lig_stack as usize;
 let t16 = self.cur_r;
 self.mem[t15].set_b1(t16);
 } else {
@@ -16108,12 +19724,12 @@ if j == n {
 bchar = 256 + MIN_QUARTERWORD;
 } else {
 p = self.get_avail();
-let t17 = (self.lig_stack + 1 - self.size.mem_min) as usize;
+let t17 = (self.lig_stack + 1) as usize;
 self.mem[t17].set_rh(p);
-let t18 = (p - self.size.mem_min) as usize;
+let t18 = p as usize;
 let t19 = self.hu[(j + 1) as usize] + MIN_QUARTERWORD;
 self.mem[t18].set_b1(t19);
-let t20 = (p - self.size.mem_min) as usize;
+let t20 = p as usize;
 let t21 = self.hf;
 self.mem[t20].set_b0(t21);
 }
@@ -16123,25 +19739,25 @@ self.mem[t20].set_b0(t21);
 self.cur_r = q.b3();
 p = self.lig_stack;
 self.lig_stack = self.new_lig_item(self.cur_r);
-let t22 = (self.lig_stack - self.size.mem_min) as usize;
+let t22 = self.lig_stack as usize;
 self.mem[t22].set_rh(p);
 }
 7 | 11 => { // 7+min_quarterword, 11+min_quarterword
 if self.ligature_present {
-p = self.new_ligature(self.hf, self.cur_l, self.mem[(self.cur_q - self.size.mem_min) as usize].rh());
+p = self.new_ligature(self.hf, self.cur_l, self.mem[self.cur_q as usize].rh());
 if self.lft_hit {
-self.mem[(p - self.size.mem_min) as usize].set_b1(2);
+self.mem[p as usize].set_b1(2);
 self.lft_hit = false;
 }
 if false {
 if self.lig_stack == 0 {
-let t24 = (p - self.size.mem_min) as usize;
-let t25 = self.mem[(p - self.size.mem_min) as usize].b1() + 1;
+let t24 = p as usize;
+let t25 = self.mem[p as usize].b1() + 1;
 self.mem[t24].set_b1(t25);
 self.rt_hit = false;
 }
 }
-let t26 = (self.cur_q - self.size.mem_min) as usize;
+let t26 = self.cur_q as usize;
 self.mem[t26].set_rh(p);
 t = p;
 self.ligature_present = false;
@@ -16154,15 +19770,15 @@ _ => {
 self.cur_l = q.b3();
 self.ligature_present = true;
 if self.lig_stack > 0 {
-if self.mem[(self.lig_stack + 1 - self.size.mem_min) as usize].rh() > 0 {
-let t27 = (t - self.size.mem_min) as usize;
-let t28 = self.mem[(self.lig_stack + 1 - self.size.mem_min) as usize].rh();
+if self.mem[(self.lig_stack + 1) as usize].rh() > 0 {
+let t27 = t as usize;
+let t28 = self.mem[(self.lig_stack + 1) as usize].rh();
 self.mem[t27].set_rh(t28);
-t = self.mem[(t - self.size.mem_min) as usize].rh();
+t = self.mem[t as usize].rh();
 j = j + 1;
 }
 p = self.lig_stack;
-self.lig_stack = self.mem[(p - self.size.mem_min) as usize].rh();
+self.lig_stack = self.mem[p as usize].rh();
 self.free_node(p, SMALL_NODE_SIZE);
 if self.lig_stack == 0 {
 if j < n {
@@ -16176,20 +19792,20 @@ cur_rh = hchar;
 cur_rh = 256 + MIN_QUARTERWORD;
 }
 } else {
-self.cur_r = self.mem[(self.lig_stack - self.size.mem_min) as usize].b1();
+self.cur_r = self.mem[self.lig_stack as usize].b1();
 }
 } else {
 if j == n {
 break 'done_on1;
 } else {
 let t29 = self.get_avail();
-let t30 = (t - self.size.mem_min) as usize;
+let t30 = t as usize;
 self.mem[t30].set_rh(t29);
-t = self.mem[(t - self.size.mem_min) as usize].rh();
-let t31 = (t - self.size.mem_min) as usize;
+t = self.mem[t as usize].rh();
+let t31 = t as usize;
 let t32 = self.hf;
 self.mem[t31].set_b0(t32);
-let t33 = (t - self.size.mem_min) as usize;
+let t33 = t as usize;
 let t34 = self.cur_r;
 self.mem[t33].set_b1(t34);
 j = j + 1;
@@ -16232,44 +19848,44 @@ q = self.font_info[k as usize];
 }
 }
 if self.ligature_present {
-p = self.new_ligature(self.hf, self.cur_l, self.mem[(self.cur_q - self.size.mem_min) as usize].rh());
+p = self.new_ligature(self.hf, self.cur_l, self.mem[self.cur_q as usize].rh());
 if self.lft_hit {
-self.mem[(p - self.size.mem_min) as usize].set_b1(2);
+self.mem[p as usize].set_b1(2);
 self.lft_hit = false;
 }
 if self.rt_hit {
 if self.lig_stack == 0 {
-let t36 = (p - self.size.mem_min) as usize;
-let t37 = self.mem[(p - self.size.mem_min) as usize].b1() + 1;
+let t36 = p as usize;
+let t37 = self.mem[p as usize].b1() + 1;
 self.mem[t36].set_b1(t37);
 self.rt_hit = false;
 }
 }
-let t38 = (self.cur_q - self.size.mem_min) as usize;
+let t38 = self.cur_q as usize;
 self.mem[t38].set_rh(p);
 t = p;
 self.ligature_present = false;
 }
 if w != 0 {
 let t39 = self.new_kern(w);
-let t40 = (t - self.size.mem_min) as usize;
+let t40 = t as usize;
 self.mem[t40].set_rh(t39);
-t = self.mem[(t - self.size.mem_min) as usize].rh();
+t = self.mem[t as usize].rh();
 w = 0;
 }
 if self.lig_stack > 0 {
 self.cur_q = t;
-self.cur_l = self.mem[(self.lig_stack - self.size.mem_min) as usize].b1();
+self.cur_l = self.mem[self.lig_stack as usize].b1();
 self.ligature_present = true;
-if self.mem[(self.lig_stack + 1 - self.size.mem_min) as usize].rh() > 0 {
-let t41 = (t - self.size.mem_min) as usize;
-let t42 = self.mem[(self.lig_stack + 1 - self.size.mem_min) as usize].rh();
+if self.mem[(self.lig_stack + 1) as usize].rh() > 0 {
+let t41 = t as usize;
+let t42 = self.mem[(self.lig_stack + 1) as usize].rh();
 self.mem[t41].set_rh(t42);
-t = self.mem[(t - self.size.mem_min) as usize].rh();
+t = self.mem[t as usize].rh();
 j = j + 1;
 }
 p = self.lig_stack;
-self.lig_stack = self.mem[(p - self.size.mem_min) as usize].rh();
+self.lig_stack = self.mem[p as usize].rh();
 self.free_node(p, SMALL_NODE_SIZE);
 if self.lig_stack == 0 {
 if j < n {
@@ -16283,7 +19899,7 @@ cur_rh = hchar;
 cur_rh = 256 + MIN_QUARTERWORD;
 }
 } else {
-self.cur_r = self.mem[(self.lig_stack - self.size.mem_min) as usize].b1();
+self.cur_r = self.mem[self.lig_stack as usize].b1();
 }
 continue 'continue_again1;
 }
@@ -16348,9 +19964,9 @@ u = u + 1;
 if j > self.hn { break; } }
 s = self.hyph_list[h as usize];
 while s != 0 {
-let t8 = self.mem[(s - self.size.mem_min) as usize].lh() as usize;
+let t8 = self.mem[s as usize].lh() as usize;
 self.hyf[t8] = 1;
-s = self.mem[(s - self.size.mem_min) as usize].rh();
+s = self.mem[s as usize].rh();
 }
 self.hn = self.hn - 1;
 break 'found_on1;
@@ -16409,35 +20025,35 @@ break 'found1_on1;
 }
 break 'exit_on1;
 }
-q = self.mem[(self.hb - self.size.mem_min) as usize].rh();
-let t20 = (self.hb - self.size.mem_min) as usize;
+q = self.mem[self.hb as usize].rh();
+let t20 = self.hb as usize;
 self.mem[t20].set_rh(0);
-r = self.mem[(self.ha - self.size.mem_min) as usize].rh();
-let t21 = (self.ha - self.size.mem_min) as usize;
+r = self.mem[self.ha as usize].rh();
+let t21 = self.ha as usize;
 self.mem[t21].set_rh(0);
 bchar = self.hyf_bchar;
 'common_ending_on1: {
 'found2_on1: {
 if self.ha >= self.hi_mem_min {
-if self.mem[(self.ha - self.size.mem_min) as usize].b0() != self.hf {
+if self.mem[self.ha as usize].b0() != self.hf {
 break 'found2_on1;
 } else {
 self.init_list = self.ha;
 self.init_lig = false;
 let t22 = 0;
-let t23 = self.mem[(self.ha - self.size.mem_min) as usize].b1() - MIN_QUARTERWORD;
+let t23 = self.mem[self.ha as usize].b1() - MIN_QUARTERWORD;
 self.hu[t22] = t23;
 }
 } else {
-if self.mem[(self.ha - self.size.mem_min) as usize].b0() == LIGATURE_NODE {
-if self.mem[(self.ha + 1 - self.size.mem_min) as usize].b0() != self.hf {
+if self.mem[self.ha as usize].b0() == LIGATURE_NODE {
+if self.mem[(self.ha + 1) as usize].b0() != self.hf {
 break 'found2_on1;
 } else {
-self.init_list = self.mem[(self.ha + 1 - self.size.mem_min) as usize].rh();
+self.init_list = self.mem[(self.ha + 1) as usize].rh();
 self.init_lig = true;
-self.init_lft = self.mem[(self.ha - self.size.mem_min) as usize].b1() > 1;
+self.init_lft = self.mem[self.ha as usize].b1() > 1;
 let t24 = 0;
-let t25 = self.mem[(self.ha + 1 - self.size.mem_min) as usize].b1() - MIN_QUARTERWORD;
+let t25 = self.mem[(self.ha + 1) as usize].b1() - MIN_QUARTERWORD;
 self.hu[t24] = t25;
 if self.init_list == 0 {
 if self.init_lft {
@@ -16449,8 +20065,8 @@ self.free_node(self.ha, SMALL_NODE_SIZE);
 }
 } else {
 if !(r >= self.hi_mem_min) {
-if self.mem[(r - self.size.mem_min) as usize].b0() == LIGATURE_NODE {
-if self.mem[(r - self.size.mem_min) as usize].b1() > 1 {
+if self.mem[r as usize].b0() == LIGATURE_NODE {
+if self.mem[r as usize].b1() > 1 {
 break 'found2_on1;
 }
 }
@@ -16462,8 +20078,8 @@ break 'common_ending_on1;
 }
 }
 s = self.cur_p;
-while self.mem[(s - self.size.mem_min) as usize].rh() != self.ha {
-s = self.mem[(s - self.size.mem_min) as usize].rh();
+while self.mem[s as usize].rh() != self.ha {
+s = self.mem[s as usize].rh();
 }
 j = 0;
 break 'common_ending_on1;
@@ -16479,35 +20095,35 @@ loop {
 l = j;
 j = self.reconstitute(j, self.hn, bchar, self.hyf_char + MIN_QUARTERWORD) + 1;
 if self.hyphen_passed == 0 {
-let t28 = (s - self.size.mem_min) as usize;
-let t29 = self.mem[(self.size.mem_top - 4 - self.size.mem_min) as usize].rh();
+let t28 = s as usize;
+let t29 = self.mem[(self.size.mem_top - 4) as usize].rh();
 self.mem[t28].set_rh(t29);
-while self.mem[(s - self.size.mem_min) as usize].rh() > 0 {
-s = self.mem[(s - self.size.mem_min) as usize].rh();
+while self.mem[s as usize].rh() > 0 {
+s = self.mem[s as usize].rh();
 }
 if (self.hyf[(j - 1) as usize] & 1 != 0) {
 l = j;
 self.hyphen_passed = j - 1;
-self.mem[(self.size.mem_top - 4 - self.size.mem_min) as usize].set_rh(0);
+self.mem[(self.size.mem_top - 4) as usize].set_rh(0);
 }
 }
 if self.hyphen_passed > 0 {
 loop {
 r = self.get_node(SMALL_NODE_SIZE);
-let t31 = (r - self.size.mem_min) as usize;
-let t32 = self.mem[(self.size.mem_top - 4 - self.size.mem_min) as usize].rh();
+let t31 = r as usize;
+let t32 = self.mem[(self.size.mem_top - 4) as usize].rh();
 self.mem[t31].set_rh(t32);
-self.mem[(r - self.size.mem_min) as usize].set_b0(DISC_NODE);
+self.mem[r as usize].set_b0(DISC_NODE);
 major_tail = r;
 r_count = 0;
-while self.mem[(major_tail - self.size.mem_min) as usize].rh() > 0 {
-major_tail = self.mem[(major_tail - self.size.mem_min) as usize].rh();
+while self.mem[major_tail as usize].rh() > 0 {
+major_tail = self.mem[major_tail as usize].rh();
 r_count = r_count + 1;
 }
 i = self.hyphen_passed;
 self.hyf[i as usize] = 0;
 minor_tail = 0;
-self.mem[(r + 1 - self.size.mem_min) as usize].set_lh(0);
+self.mem[(r + 1) as usize].set_lh(0);
 hyf_node = self.new_character(self.hf, self.hyf_char);
 if hyf_node != 0 {
 i = i + 1;
@@ -16515,7 +20131,7 @@ c = self.hu[i as usize];
 let t36 = i as usize;
 let t37 = self.hyf_char;
 self.hu[t36] = t37;
-let t38 = (hyf_node - self.size.mem_min) as usize;
+let t38 = hyf_node as usize;
 let t39 = self.avail;
 self.mem[t38].set_rh(t39);
 self.avail = hyf_node;
@@ -16523,19 +20139,19 @@ self.dyn_used = self.dyn_used - 1;
 }
 while l <= i {
 l = self.reconstitute(l, i, self.font_bchar[(self.hf - FONT_BASE) as usize], 256 + MIN_QUARTERWORD) + 1;
-if self.mem[(self.size.mem_top - 4 - self.size.mem_min) as usize].rh() > 0 {
+if self.mem[(self.size.mem_top - 4) as usize].rh() > 0 {
 if minor_tail == 0 {
-let t40 = (r + 1 - self.size.mem_min) as usize;
-let t41 = self.mem[(self.size.mem_top - 4 - self.size.mem_min) as usize].rh();
+let t40 = (r + 1) as usize;
+let t41 = self.mem[(self.size.mem_top - 4) as usize].rh();
 self.mem[t40].set_lh(t41);
 } else {
-let t42 = (minor_tail - self.size.mem_min) as usize;
-let t43 = self.mem[(self.size.mem_top - 4 - self.size.mem_min) as usize].rh();
+let t42 = minor_tail as usize;
+let t43 = self.mem[(self.size.mem_top - 4) as usize].rh();
 self.mem[t42].set_rh(t43);
 }
-minor_tail = self.mem[(self.size.mem_top - 4 - self.size.mem_min) as usize].rh();
-while self.mem[(minor_tail - self.size.mem_min) as usize].rh() > 0 {
-minor_tail = self.mem[(minor_tail - self.size.mem_min) as usize].rh();
+minor_tail = self.mem[(self.size.mem_top - 4) as usize].rh();
+while self.mem[minor_tail as usize].rh() > 0 {
+minor_tail = self.mem[minor_tail as usize].rh();
 }
 }
 }
@@ -16546,7 +20162,7 @@ l = i;
 i = i - 1;
 }
 minor_tail = 0;
-self.mem[(r + 1 - self.size.mem_min) as usize].set_rh(0);
+self.mem[(r + 1) as usize].set_rh(0);
 c_loc = 0;
 if self.bchar_label[(self.hf - FONT_BASE) as usize] != NON_ADDRESS {
 l = l - 1;
@@ -16562,50 +20178,50 @@ let t47 = c_loc as usize;
 self.hu[t47] = c;
 c_loc = 0;
 }
-if self.mem[(self.size.mem_top - 4 - self.size.mem_min) as usize].rh() > 0 {
+if self.mem[(self.size.mem_top - 4) as usize].rh() > 0 {
 if minor_tail == 0 {
-let t48 = (r + 1 - self.size.mem_min) as usize;
-let t49 = self.mem[(self.size.mem_top - 4 - self.size.mem_min) as usize].rh();
+let t48 = (r + 1) as usize;
+let t49 = self.mem[(self.size.mem_top - 4) as usize].rh();
 self.mem[t48].set_rh(t49);
 } else {
-let t50 = (minor_tail - self.size.mem_min) as usize;
-let t51 = self.mem[(self.size.mem_top - 4 - self.size.mem_min) as usize].rh();
+let t50 = minor_tail as usize;
+let t51 = self.mem[(self.size.mem_top - 4) as usize].rh();
 self.mem[t50].set_rh(t51);
 }
-minor_tail = self.mem[(self.size.mem_top - 4 - self.size.mem_min) as usize].rh();
-while self.mem[(minor_tail - self.size.mem_min) as usize].rh() > 0 {
-minor_tail = self.mem[(minor_tail - self.size.mem_min) as usize].rh();
+minor_tail = self.mem[(self.size.mem_top - 4) as usize].rh();
+while self.mem[minor_tail as usize].rh() > 0 {
+minor_tail = self.mem[minor_tail as usize].rh();
 }
 }
 if l >= j { break; } }
 while l > j {
 j = self.reconstitute(j, self.hn, bchar, 256 + MIN_QUARTERWORD) + 1;
-let t52 = (major_tail - self.size.mem_min) as usize;
-let t53 = self.mem[(self.size.mem_top - 4 - self.size.mem_min) as usize].rh();
+let t52 = major_tail as usize;
+let t53 = self.mem[(self.size.mem_top - 4) as usize].rh();
 self.mem[t52].set_rh(t53);
-while self.mem[(major_tail - self.size.mem_min) as usize].rh() > 0 {
-major_tail = self.mem[(major_tail - self.size.mem_min) as usize].rh();
+while self.mem[major_tail as usize].rh() > 0 {
+major_tail = self.mem[major_tail as usize].rh();
 r_count = r_count + 1;
 }
 }
 }
 if r_count > 127 {
-let t54 = (s - self.size.mem_min) as usize;
-let t55 = self.mem[(r - self.size.mem_min) as usize].rh();
+let t54 = s as usize;
+let t55 = self.mem[r as usize].rh();
 self.mem[t54].set_rh(t55);
-self.mem[(r - self.size.mem_min) as usize].set_rh(0);
+self.mem[r as usize].set_rh(0);
 self.flush_node_list(r);
 } else {
-self.mem[(s - self.size.mem_min) as usize].set_rh(r);
-self.mem[(r - self.size.mem_min) as usize].set_b1(r_count);
+self.mem[s as usize].set_rh(r);
+self.mem[r as usize].set_b1(r_count);
 }
 s = major_tail;
 self.hyphen_passed = j - 1;
-self.mem[(self.size.mem_top - 4 - self.size.mem_min) as usize].set_rh(0);
+self.mem[(self.size.mem_top - 4) as usize].set_rh(0);
 if !(self.hyf[(j - 1) as usize] & 1 != 0) { break; } }
 }
 if j > self.hn { break; } }
-self.mem[(s - self.size.mem_min) as usize].set_rh(q);
+self.mem[s as usize].set_rh(q);
 self.flush_list(self.init_list);
 }
 }
@@ -16621,11 +20237,11 @@ loop {
 l = self.trie_op_hash[(h - (-self.size.trie_op_size)) as usize];
 if l == 0 {
 if self.trie_op_ptr == self.size.trie_op_size {
-self.overflow(949, self.size.trie_op_size);
+self.overflow(961, self.size.trie_op_size);
 }
 u = self.trie_used[self.cur_lang as usize];
 if u == MAX_QUARTERWORD {
-self.overflow(950, MAX_QUARTERWORD - MIN_QUARTERWORD);
+self.overflow(962, MAX_QUARTERWORD - MIN_QUARTERWORD);
 }
 self.trie_op_ptr = self.trie_op_ptr + 1;
 u = u + 1;
@@ -16717,7 +20333,7 @@ loop {
 h = z - c;
 if self.trie_max < (h + 256) {
 if self.size.trie_size <= (h + 256) {
-self.overflow(951, self.size.trie_size);
+self.overflow(963, self.size.trie_size);
 }
 loop {
 self.trie_max = self.trie_max + 1;
@@ -16844,10 +20460,10 @@ self.cur_chr = self.eqtb[(LC_CODE_BASE + self.cur_chr - ACTIVE_BASE) as usize].r
 if self.cur_chr == 0 {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(957);
+self.print_nl(263);
+self.print(969);
 self.help_ptr = 1;
-self.help_line[0] = 956;
+self.help_line[0] = 968;
 self.error();
 }
 }
@@ -16906,7 +20522,7 @@ first_child = false;
 }
 if (p == 0) || (c < self.trie_c[p as usize]) {
 if self.trie_ptr == self.size.trie_size {
-self.overflow(951, self.size.trie_size);
+self.overflow(963, self.size.trie_size);
 }
 self.trie_ptr = self.trie_ptr + 1;
 let t14 = self.trie_ptr as usize;
@@ -16927,10 +20543,10 @@ q = p;
 if self.trie_o[q as usize] != MIN_QUARTERWORD {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(958);
+self.print_nl(263);
+self.print(970);
 self.help_ptr = 1;
-self.help_line[0] = 956;
+self.help_line[0] = 968;
 self.error();
 }
 self.trie_o[q as usize] = v;
@@ -16945,28 +20561,94 @@ digit_sensed = false;
 _ => {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(955);
-self.print_esc(953);
+self.print_nl(263);
+self.print(967);
+self.print_esc(965);
 self.help_ptr = 1;
-self.help_line[0] = 956;
+self.help_line[0] = 968;
 self.error();
 }
 }
+}
+}
+if self.eqtb[(INT_BASE + SAVING_HYPH_CODES_CODE - ACTIVE_BASE) as usize].int() > 0 {
+c = self.cur_lang;
+first_child = false;
+p = 0;
+loop {
+q = p;
+p = self.trie_r[q as usize];
+if (p == 0) || (c <= self.trie_c[p as usize]) { break; } }
+if (p == 0) || (c < self.trie_c[p as usize]) {
+if self.trie_ptr == self.size.trie_size {
+self.overflow(963, self.size.trie_size);
+}
+self.trie_ptr = self.trie_ptr + 1;
+let t24 = self.trie_ptr as usize;
+self.trie_r[t24] = p;
+p = self.trie_ptr;
+self.trie_l[p as usize] = 0;
+if first_child {
+self.trie_l[q as usize] = p;
+} else {
+self.trie_r[q as usize] = p;
+}
+let t28 = p as usize;
+self.trie_c[t28] = c;
+self.trie_o[p as usize] = MIN_QUARTERWORD;
+}
+q = p;
+p = self.trie_l[q as usize];
+first_child = true;
+for t30 in 0..=255 { c = t30;
+if (self.eqtb[(LC_CODE_BASE + c - ACTIVE_BASE) as usize].rh() > 0) || ((c == 255) && first_child) {
+if p == 0 {
+if self.trie_ptr == self.size.trie_size {
+self.overflow(963, self.size.trie_size);
+}
+self.trie_ptr = self.trie_ptr + 1;
+let t31 = self.trie_ptr as usize;
+self.trie_r[t31] = p;
+p = self.trie_ptr;
+self.trie_l[p as usize] = 0;
+if first_child {
+self.trie_l[q as usize] = p;
+} else {
+self.trie_r[q as usize] = p;
+}
+let t35 = p as usize;
+self.trie_c[t35] = c;
+self.trie_o[p as usize] = MIN_QUARTERWORD;
+} else {
+let t37 = p as usize;
+self.trie_c[t37] = c;
+}
+let t38 = p as usize;
+let t39 = self.eqtb[(LC_CODE_BASE + c - ACTIVE_BASE) as usize].rh() + MIN_QUARTERWORD;
+self.trie_o[t38] = t39;
+q = p;
+p = self.trie_r[q as usize];
+first_child = false;
+}
+}
+if first_child {
+self.trie_l[q as usize] = 0;
+} else {
+self.trie_r[q as usize] = 0;
 }
 }
 } else {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(952);
-self.print_esc(953);
+self.print_nl(263);
+self.print(964);
+self.print_esc(965);
 self.help_ptr = 1;
-self.help_line[0] = 954;
+self.help_line[0] = 966;
 self.error();
-let t25 = self.scan_toks(false, false);
-let t26 = (self.size.mem_top - 12 - self.size.mem_min) as usize;
-self.mem[t26].set_rh(t25);
+let t43 = self.scan_toks(false, false);
+let t44 = (self.size.mem_top - 12) as usize;
+self.mem[t44].set_rh(t43);
 self.flush_list(self.def_ref);
 }
 }
@@ -17017,13 +20699,16 @@ self.trie_op_hash[(k - (-self.size.trie_op_size)) as usize] = k;
 for t21 in 0..=self.size.trie_size { p = t21;
 self.trie_hash[p as usize] = 0;
 }
-let t23 = self.compress_trie(self.trie_l[0]);
+let t23 = self.compress_trie(self.trie_r[0]);
 let t24 = 0;
-self.trie_l[t24] = t23;
-for t25 in 0..=self.trie_ptr { p = t25;
+self.trie_r[t24] = t23;
+let t25 = self.compress_trie(self.trie_l[0]);
+let t26 = 0;
+self.trie_l[t26] = t25;
+for t27 in 0..=self.trie_ptr { p = t27;
 self.trie_hash[p as usize] = 0;
 }
-for t27 in 0..=255 { p = t27;
+for t29 in 0..=255 { p = t29;
 self.trie_min[p as usize] = p + 1;
 }
 self.trie[0].set_rh(1);
@@ -17032,16 +20717,31 @@ if self.trie_l[0] != 0 {
 self.first_fit(self.trie_l[0]);
 self.trie_pack(self.trie_l[0]);
 }
+if self.trie_r[0] != 0 {
+if self.trie_l[0] == 0 {
+for t32 in 0..=255 { p = t32;
+self.trie_min[p as usize] = p + 2;
+}
+}
+self.first_fit(self.trie_r[0]);
+self.trie_pack(self.trie_r[0]);
+self.hyph_start = self.trie_hash[self.trie_r[0] as usize];
+}
 h.set_rh(0);
 h.set_b0(MIN_QUARTERWORD);
 h.set_b1(MIN_QUARTERWORD);
-if self.trie_l[0] == 0 {
-for t30 in 0..=256 { r = t30;
+if self.trie_max == 0 {
+for t34 in 0..=256 { r = t34;
 self.trie[r as usize] = h;
 }
 self.trie_max = 256;
 } else {
+if self.trie_r[0] > 0 {
+self.trie_fix(self.trie_r[0]);
+}
+if self.trie_l[0] > 0 {
 self.trie_fix(self.trie_l[0]);
+}
 r = 0;
 loop {
 s = self.trie[r as usize].rh();
@@ -17053,9 +20753,8 @@ self.trie[0].set_b1(63 + MIN_QUARTERWORD);
 self.trie_not_ready = false;
 }
 
-pub fn line_break(&mut self, mut final_widow_penalty: i32) {
+pub fn line_break(&mut self, mut d: bool) {
 let mut auto_breaking: bool = Default::default();
-let mut prev_p: i32 = Default::default();
 let mut q: i32 = Default::default();
 let mut r: i32 = Default::default();
 let mut s: i32 = Default::default();
@@ -17064,65 +20763,83 @@ let mut f: i32 = Default::default();
 let mut j: i32 = Default::default();
 let mut c: i32 = Default::default();
 self.pack_begin_line = self.cur_list.ml_field;
-let t2 = (self.size.mem_top - 3 - self.size.mem_min) as usize;
-let t3 = self.mem[(self.cur_list.head_field - self.size.mem_min) as usize].rh();
+let t2 = (self.size.mem_top - 3) as usize;
+let t3 = self.mem[self.cur_list.head_field as usize].rh();
 self.mem[t2].set_rh(t3);
 if self.cur_list.tail_field >= self.hi_mem_min {
 let t4 = self.new_penalty(INF_PENALTY);
-let t5 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t5 = self.cur_list.tail_field as usize;
 self.mem[t5].set_rh(t4);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
 } else {
-if self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].b0() != GLUE_NODE {
+if self.mem[self.cur_list.tail_field as usize].b0() != GLUE_NODE {
 let t6 = self.new_penalty(INF_PENALTY);
-let t7 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t7 = self.cur_list.tail_field as usize;
 self.mem[t7].set_rh(t6);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
 } else {
-let t8 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t8 = self.cur_list.tail_field as usize;
 self.mem[t8].set_b0(PENALTY_NODE);
-self.delete_glue_ref(self.mem[(self.cur_list.tail_field + 1 - self.size.mem_min) as usize].lh());
-self.flush_node_list(self.mem[(self.cur_list.tail_field + 1 - self.size.mem_min) as usize].rh());
-let t9 = (self.cur_list.tail_field + 1 - self.size.mem_min) as usize;
+self.delete_glue_ref(self.mem[(self.cur_list.tail_field + 1) as usize].lh());
+self.flush_node_list(self.mem[(self.cur_list.tail_field + 1) as usize].rh());
+let t9 = (self.cur_list.tail_field + 1) as usize;
 self.mem[t9].set_int(INF_PENALTY);
 }
 }
 let t10 = self.new_param_glue(PAR_FILL_SKIP_CODE);
-let t11 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t11 = self.cur_list.tail_field as usize;
 self.mem[t11].set_rh(t10);
+self.last_line_fill = self.mem[self.cur_list.tail_field as usize].rh();
 self.init_cur_lang = self.cur_list.pg_field % 65536;
 self.init_l_hyf = self.cur_list.pg_field / 4194304;
 self.init_r_hyf = (self.cur_list.pg_field / 65536) % 64;
 self.pop_nest();
 self.no_shrink_error_yet = true;
-if (self.mem[(self.eqtb[(GLUE_BASE + LEFT_SKIP_CODE - ACTIVE_BASE) as usize].rh() - self.size.mem_min) as usize].b1() != NORMAL) && (self.mem[(self.eqtb[(GLUE_BASE + LEFT_SKIP_CODE - ACTIVE_BASE) as usize].rh() + 3 - self.size.mem_min) as usize].int() != 0) {
+if (self.mem[self.eqtb[(GLUE_BASE + LEFT_SKIP_CODE - ACTIVE_BASE) as usize].rh() as usize].b1() != NORMAL) && (self.mem[(self.eqtb[(GLUE_BASE + LEFT_SKIP_CODE - ACTIVE_BASE) as usize].rh() + 3) as usize].int() != 0) {
 let t12 = self.finite_shrink(self.eqtb[(GLUE_BASE + LEFT_SKIP_CODE - ACTIVE_BASE) as usize].rh());
 let t13 = (GLUE_BASE + LEFT_SKIP_CODE - ACTIVE_BASE) as usize;
 self.eqtb[t13].set_rh(t12);
 }
-if (self.mem[(self.eqtb[(GLUE_BASE + RIGHT_SKIP_CODE - ACTIVE_BASE) as usize].rh() - self.size.mem_min) as usize].b1() != NORMAL) && (self.mem[(self.eqtb[(GLUE_BASE + RIGHT_SKIP_CODE - ACTIVE_BASE) as usize].rh() + 3 - self.size.mem_min) as usize].int() != 0) {
+if (self.mem[self.eqtb[(GLUE_BASE + RIGHT_SKIP_CODE - ACTIVE_BASE) as usize].rh() as usize].b1() != NORMAL) && (self.mem[(self.eqtb[(GLUE_BASE + RIGHT_SKIP_CODE - ACTIVE_BASE) as usize].rh() + 3) as usize].int() != 0) {
 let t14 = self.finite_shrink(self.eqtb[(GLUE_BASE + RIGHT_SKIP_CODE - ACTIVE_BASE) as usize].rh());
 let t15 = (GLUE_BASE + RIGHT_SKIP_CODE - ACTIVE_BASE) as usize;
 self.eqtb[t15].set_rh(t14);
 }
 q = self.eqtb[(GLUE_BASE + LEFT_SKIP_CODE - ACTIVE_BASE) as usize].rh();
 r = self.eqtb[(GLUE_BASE + RIGHT_SKIP_CODE - ACTIVE_BASE) as usize].rh();
-let t16 = (1 - 1) as usize;
-let t17 = self.mem[(q + WIDTH_OFFSET - self.size.mem_min) as usize].int() + self.mem[(r + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+let t16 = 0;
+let t17 = self.mem[(q + WIDTH_OFFSET) as usize].int() + self.mem[(r + WIDTH_OFFSET) as usize].int();
 self.background[t16] = t17;
-self.background[(2 - 1) as usize] = 0;
-self.background[(3 - 1) as usize] = 0;
-self.background[(4 - 1) as usize] = 0;
-self.background[(5 - 1) as usize] = 0;
-let t22 = (2 + self.mem[(q - self.size.mem_min) as usize].b0() - 1) as usize;
-let t23 = self.mem[(q + 2 - self.size.mem_min) as usize].int();
+self.background[1] = 0;
+self.background[2] = 0;
+self.background[3] = 0;
+self.background[4] = 0;
+let t22 = (2 + self.mem[q as usize].b0() - 1) as usize;
+let t23 = self.mem[(q + 2) as usize].int();
 self.background[t22] = t23;
-let t24 = (2 + self.mem[(r - self.size.mem_min) as usize].b0() - 1) as usize;
-let t25 = self.background[(2 + self.mem[(r - self.size.mem_min) as usize].b0() - 1) as usize] + self.mem[(r + 2 - self.size.mem_min) as usize].int();
+let t24 = (2 + self.mem[r as usize].b0() - 1) as usize;
+let t25 = self.background[(2 + self.mem[r as usize].b0() - 1) as usize] + self.mem[(r + 2) as usize].int();
 self.background[t24] = t25;
-let t26 = (6 - 1) as usize;
-let t27 = self.mem[(q + 3 - self.size.mem_min) as usize].int() + self.mem[(r + 3 - self.size.mem_min) as usize].int();
+let t26 = 5;
+let t27 = self.mem[(q + 3) as usize].int() + self.mem[(r + 3) as usize].int();
 self.background[t26] = t27;
+self.do_last_line_fit = false;
+self.active_node_size = ACTIVE_NODE_SIZE_NORMAL;
+if self.eqtb[(INT_BASE + LAST_LINE_FIT_CODE - ACTIVE_BASE) as usize].int() > 0 {
+q = self.mem[(self.last_line_fill + 1) as usize].lh();
+if (self.mem[(q + 2) as usize].int() > 0) && (self.mem[q as usize].b0() > NORMAL) {
+if ((self.background[2] == 0) && (self.background[3] == 0)) && (self.background[4] == 0) {
+self.do_last_line_fit = true;
+self.active_node_size = ACTIVE_NODE_SIZE_EXTENDED;
+self.fill_width[0] = 0;
+self.fill_width[1] = 0;
+self.fill_width[2] = 0;
+let t31 = (self.mem[q as usize].b0() - 1) as usize;
+let t32 = self.mem[(q + 2) as usize].int();
+self.fill_width[t31] = t32;
+}
+}
+}
 self.minimum_demerits = 1073741823;
 self.minimal_demerits[(TIGHT_FIT - VERY_LOOSE_FIT) as usize] = 1073741823;
 self.minimal_demerits[(DECENT_FIT - VERY_LOOSE_FIT) as usize] = 1073741823;
@@ -17156,20 +20873,25 @@ self.second_indent = 0;
 }
 }
 } else {
-self.last_special_line = self.mem[(self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].rh() - self.size.mem_min) as usize].lh() - 1;
-self.second_width = self.mem[(self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].rh() + (2 * (self.last_special_line + 1)) - self.size.mem_min) as usize].int();
-self.second_indent = self.mem[((self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].rh() + (2 * self.last_special_line)) + 1 - self.size.mem_min) as usize].int();
+self.last_special_line = self.mem[self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].rh() as usize].lh() - 1;
+self.second_width = self.mem[(self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].rh() + (2 * (self.last_special_line + 1))) as usize].int();
+self.second_indent = self.mem[((self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].rh() + (2 * self.last_special_line)) + 1) as usize].int();
 }
 if self.eqtb[(INT_BASE + LOOSENESS_CODE - ACTIVE_BASE) as usize].int() == 0 {
 self.easy_line = self.last_special_line;
 } else {
 self.easy_line = 268435455;
 }
+self.spreading = false;
+self.protruding = false;
+if self.ltx_on {
+self.ltx_begin_lines();
+}
 self.threshold = self.eqtb[(INT_BASE + PRETOLERANCE_CODE - ACTIVE_BASE) as usize].int();
 if self.threshold >= 0 {
 if self.eqtb[(INT_BASE + TRACING_PARAGRAPHS_CODE - ACTIVE_BASE) as usize].int() > 0 {
 self.begin_diagnostic();
-self.print_nl(933);
+self.print_nl(945);
 }
 self.second_pass = false;
 self.final_pass = false;
@@ -17193,247 +20915,333 @@ self.init_trie();
 self.cur_lang = self.init_cur_lang;
 self.l_hyf = self.init_l_hyf;
 self.r_hyf = self.init_r_hyf;
+if self.trie[(self.hyph_start + self.cur_lang) as usize].b1() != (self.cur_lang + MIN_QUARTERWORD) {
+self.hyph_index = 0;
+} else {
+self.hyph_index = self.trie[(self.hyph_start + self.cur_lang) as usize].rh();
 }
-q = self.get_node(ACTIVE_NODE_SIZE);
-self.mem[(q - self.size.mem_min) as usize].set_b0(UNHYPHENATED);
-self.mem[(q - self.size.mem_min) as usize].set_b1(DECENT_FIT);
-self.mem[(q - self.size.mem_min) as usize].set_rh(self.size.mem_top - 7);
-self.mem[(q + 1 - self.size.mem_min) as usize].set_rh(0);
-let t36 = (q + 1 - self.size.mem_min) as usize;
-let t37 = self.cur_list.pg_field + 1;
-self.mem[t36].set_lh(t37);
-self.mem[(q + 2 - self.size.mem_min) as usize].set_int(0);
-self.mem[(self.size.mem_top - 7 - self.size.mem_min) as usize].set_rh(q);
-let t40 = (1 - 1) as usize;
-let t41 = self.background[(1 - 1) as usize];
-self.active_width[t40] = t41;
-let t42 = (2 - 1) as usize;
-let t43 = self.background[(2 - 1) as usize];
-self.active_width[t42] = t43;
-let t44 = (3 - 1) as usize;
-let t45 = self.background[(3 - 1) as usize];
-self.active_width[t44] = t45;
-let t46 = (4 - 1) as usize;
-let t47 = self.background[(4 - 1) as usize];
-self.active_width[t46] = t47;
-let t48 = (5 - 1) as usize;
-let t49 = self.background[(5 - 1) as usize];
-self.active_width[t48] = t49;
-let t50 = (6 - 1) as usize;
-let t51 = self.background[(6 - 1) as usize];
-self.active_width[t50] = t51;
+}
+q = self.get_node(self.active_node_size);
+self.mem[q as usize].set_b0(UNHYPHENATED);
+self.mem[q as usize].set_b1(DECENT_FIT);
+self.mem[q as usize].set_rh(self.size.mem_top - 7);
+self.mem[(q + 1) as usize].set_rh(0);
+let t41 = (q + 1) as usize;
+let t42 = self.cur_list.pg_field + 1;
+self.mem[t41].set_lh(t42);
+self.mem[(q + 2) as usize].set_int(0);
+self.mem[(self.size.mem_top - 7) as usize].set_rh(q);
+if self.do_last_line_fit {
+self.mem[(q + 3) as usize].set_int(0);
+self.mem[(q + 4) as usize].set_int(0);
+}
+let t47 = 0;
+let t48 = self.background[0];
+self.active_width[t47] = t48;
+let t49 = 1;
+let t50 = self.background[1];
+self.active_width[t49] = t50;
+let t51 = 2;
+let t52 = self.background[2];
+self.active_width[t51] = t52;
+let t53 = 3;
+let t54 = self.background[3];
+self.active_width[t53] = t54;
+let t55 = 4;
+let t56 = self.background[4];
+self.active_width[t55] = t56;
+let t57 = 5;
+let t58 = self.background[5];
+self.active_width[t57] = t58;
+let t59 = 6;
+let t60 = self.background[6];
+self.active_width[t59] = t60;
+let t61 = 7;
+let t62 = self.background[7];
+self.active_width[t61] = t62;
+if self.ltx_on {
+self.ltx_begin_pass();
+}
 self.passive = 0;
 self.printed_node = self.size.mem_top - 3;
 self.pass_number = 0;
 self.font_in_short_display = FONT_BASE;
-self.cur_p = self.mem[(self.size.mem_top - 3 - self.size.mem_min) as usize].rh();
+self.cur_p = self.mem[(self.size.mem_top - 3) as usize].rh();
 auto_breaking = true;
-prev_p = self.cur_p;
-while (self.cur_p != 0) && (self.mem[(self.size.mem_top - 7 - self.size.mem_min) as usize].rh() != (self.size.mem_top - 7)) {
+self.prev_p = self.cur_p;
+while (self.cur_p != 0) && (self.mem[(self.size.mem_top - 7) as usize].rh() != (self.size.mem_top - 7)) {
 if self.cur_p >= self.hi_mem_min {
-prev_p = self.cur_p;
 loop {
-f = self.mem[(self.cur_p - self.size.mem_min) as usize].b0();
-let t53 = (1 - 1) as usize;
-let t54 = self.active_width[(1 - 1) as usize] + self.font_info[(self.width_base[(f - FONT_BASE) as usize] + self.font_info[(self.char_base[(f - FONT_BASE) as usize] + self.mem[(self.cur_p - self.size.mem_min) as usize].b1()) as usize].b0()) as usize].int();
-self.active_width[t53] = t54;
-self.cur_p = self.mem[(self.cur_p - self.size.mem_min) as usize].rh();
+self.prev_p = self.cur_p;
+f = self.mem[self.cur_p as usize].b0();
+let t64 = 0;
+let t65 = self.active_width[0] + self.font_info[(self.width_base[(f - FONT_BASE) as usize] + self.font_info[(self.char_base[(f - FONT_BASE) as usize] + self.mem[self.cur_p as usize].b1()) as usize].b0()) as usize].int();
+self.active_width[t64] = t65;
+if self.spreading {
+self.ltx_spread(0, self.cur_p);
+}
+self.cur_p = self.mem[self.cur_p as usize].rh();
 if !(self.cur_p >= self.hi_mem_min) { break; } }
 }
-'done5_on52: {
-match self.mem[(self.cur_p - self.size.mem_min) as usize].b0() {
+'done5_on63: {
+match self.mem[self.cur_p as usize].b0() {
 0 | 1 | 2 => { // hlist_node, vlist_node, rule_node
-let t55 = (1 - 1) as usize;
-let t56 = self.active_width[(1 - 1) as usize] + self.mem[(self.cur_p + WIDTH_OFFSET - self.size.mem_min) as usize].int();
-self.active_width[t55] = t56;
+let t66 = 0;
+let t67 = self.active_width[0] + self.mem[(self.cur_p + WIDTH_OFFSET) as usize].int();
+self.active_width[t66] = t67;
 }
 8 => { // whatsit_node
-if self.mem[(self.cur_p - self.size.mem_min) as usize].b1() == LANGUAGE_NODE {
-self.cur_lang = self.mem[(self.cur_p + 1 - self.size.mem_min) as usize].rh();
-self.l_hyf = self.mem[(self.cur_p + 1 - self.size.mem_min) as usize].b0();
-self.r_hyf = self.mem[(self.cur_p + 1 - self.size.mem_min) as usize].b1();
+if self.mem[self.cur_p as usize].b1() == LANGUAGE_NODE {
+self.cur_lang = self.mem[(self.cur_p + 1) as usize].rh();
+self.l_hyf = self.mem[(self.cur_p + 1) as usize].b0();
+self.r_hyf = self.mem[(self.cur_p + 1) as usize].b1();
+if self.trie[(self.hyph_start + self.cur_lang) as usize].b1() != (self.cur_lang + MIN_QUARTERWORD) {
+self.hyph_index = 0;
+} else {
+self.hyph_index = self.trie[(self.hyph_start + self.cur_lang) as usize].rh();
+}
+}
+if (self.mem[self.cur_p as usize].b1() >= LTX_BASE) && (self.mem[self.cur_p as usize].b1() < (LTX_BASE + 2)) {
+let t68 = 0;
+let t69 = self.active_width[0] + self.mem[(self.cur_p + WIDTH_OFFSET) as usize].int();
+self.active_width[t68] = t69;
 }
 }
 10 => { // glue_node
 if auto_breaking {
-if prev_p >= self.hi_mem_min {
+if self.prev_p >= self.hi_mem_min {
 self.try_break(0, UNHYPHENATED);
 } else {
-if self.mem[(prev_p - self.size.mem_min) as usize].b0() < MATH_NODE {
+if self.mem[self.prev_p as usize].b0() < MATH_NODE {
 self.try_break(0, UNHYPHENATED);
 } else {
-if (self.mem[(prev_p - self.size.mem_min) as usize].b0() == KERN_NODE) && (self.mem[(prev_p - self.size.mem_min) as usize].b1() != EXPLICIT) {
+if (self.mem[self.prev_p as usize].b0() == KERN_NODE) && (self.mem[self.prev_p as usize].b1() != EXPLICIT) {
 self.try_break(0, UNHYPHENATED);
 }
 }
 }
 }
-if (self.mem[(self.mem[(self.cur_p + 1 - self.size.mem_min) as usize].lh() - self.size.mem_min) as usize].b1() != NORMAL) && (self.mem[(self.mem[(self.cur_p + 1 - self.size.mem_min) as usize].lh() + 3 - self.size.mem_min) as usize].int() != 0) {
-let t57 = self.finite_shrink(self.mem[(self.cur_p + 1 - self.size.mem_min) as usize].lh());
-let t58 = (self.cur_p + 1 - self.size.mem_min) as usize;
-self.mem[t58].set_lh(t57);
+if (self.mem[self.mem[(self.cur_p + 1) as usize].lh() as usize].b1() != NORMAL) && (self.mem[(self.mem[(self.cur_p + 1) as usize].lh() + 3) as usize].int() != 0) {
+let t70 = self.finite_shrink(self.mem[(self.cur_p + 1) as usize].lh());
+let t71 = (self.cur_p + 1) as usize;
+self.mem[t71].set_lh(t70);
 }
-q = self.mem[(self.cur_p + 1 - self.size.mem_min) as usize].lh();
-let t59 = (1 - 1) as usize;
-let t60 = self.active_width[(1 - 1) as usize] + self.mem[(q + WIDTH_OFFSET - self.size.mem_min) as usize].int();
-self.active_width[t59] = t60;
-let t61 = (2 + self.mem[(q - self.size.mem_min) as usize].b0() - 1) as usize;
-let t62 = self.active_width[(2 + self.mem[(q - self.size.mem_min) as usize].b0() - 1) as usize] + self.mem[(q + 2 - self.size.mem_min) as usize].int();
-self.active_width[t61] = t62;
-let t63 = (6 - 1) as usize;
-let t64 = self.active_width[(6 - 1) as usize] + self.mem[(q + 3 - self.size.mem_min) as usize].int();
-self.active_width[t63] = t64;
+q = self.mem[(self.cur_p + 1) as usize].lh();
+let t72 = 0;
+let t73 = self.active_width[0] + self.mem[(q + WIDTH_OFFSET) as usize].int();
+self.active_width[t72] = t73;
+let t74 = (2 + self.mem[q as usize].b0() - 1) as usize;
+let t75 = self.active_width[(2 + self.mem[q as usize].b0() - 1) as usize] + self.mem[(q + 2) as usize].int();
+self.active_width[t74] = t75;
+let t76 = 5;
+let t77 = self.active_width[5] + self.mem[(q + 3) as usize].int();
+self.active_width[t76] = t77;
 if self.second_pass && auto_breaking {
 prev_s = self.cur_p;
-s = self.mem[(prev_s - self.size.mem_min) as usize].rh();
-'done1_on65: {
+s = self.mem[prev_s as usize].rh();
+'done1_on78: {
 if s != 0 {
-'done2_on66: {
+'done2_on79: {
 loop {
-'continue_on67: {
+'continue_on80: {
 if s >= self.hi_mem_min {
-c = self.mem[(s - self.size.mem_min) as usize].b1() - MIN_QUARTERWORD;
-self.hf = self.mem[(s - self.size.mem_min) as usize].b0();
+c = self.mem[s as usize].b1() - MIN_QUARTERWORD;
+self.hf = self.mem[s as usize].b0();
 } else {
-if self.mem[(s - self.size.mem_min) as usize].b0() == LIGATURE_NODE {
-if self.mem[(s + 1 - self.size.mem_min) as usize].rh() == 0 {
-break 'continue_on67;
+if self.mem[s as usize].b0() == LIGATURE_NODE {
+if self.mem[(s + 1) as usize].rh() == 0 {
+break 'continue_on80;
 } else {
-q = self.mem[(s + 1 - self.size.mem_min) as usize].rh();
-c = self.mem[(q - self.size.mem_min) as usize].b1() - MIN_QUARTERWORD;
-self.hf = self.mem[(q - self.size.mem_min) as usize].b0();
+q = self.mem[(s + 1) as usize].rh();
+c = self.mem[q as usize].b1() - MIN_QUARTERWORD;
+self.hf = self.mem[q as usize].b0();
 }
 } else {
-if (self.mem[(s - self.size.mem_min) as usize].b0() == KERN_NODE) && (self.mem[(s - self.size.mem_min) as usize].b1() == NORMAL) {
-break 'continue_on67;
+if (self.mem[s as usize].b0() == KERN_NODE) && (self.mem[s as usize].b1() == NORMAL) {
+break 'continue_on80;
 } else {
-if self.mem[(s - self.size.mem_min) as usize].b0() == WHATSIT_NODE {
-if self.mem[(s - self.size.mem_min) as usize].b1() == LANGUAGE_NODE {
-self.cur_lang = self.mem[(s + 1 - self.size.mem_min) as usize].rh();
-self.l_hyf = self.mem[(s + 1 - self.size.mem_min) as usize].b0();
-self.r_hyf = self.mem[(s + 1 - self.size.mem_min) as usize].b1();
-}
-break 'continue_on67;
+if (self.mem[s as usize].b0() == MATH_NODE) && (self.mem[s as usize].b1() >= L_CODE) {
+break 'continue_on80;
 } else {
-break 'done1_on65;
-}
-}
-}
-}
-if self.eqtb[(LC_CODE_BASE + c - ACTIVE_BASE) as usize].rh() != 0 {
-if (self.eqtb[(LC_CODE_BASE + c - ACTIVE_BASE) as usize].rh() == c) || (self.eqtb[(INT_BASE + UC_HYPH_CODE - ACTIVE_BASE) as usize].int() > 0) {
-break 'done2_on66;
+if self.mem[s as usize].b0() == WHATSIT_NODE {
+if self.mem[s as usize].b1() == LANGUAGE_NODE {
+self.cur_lang = self.mem[(s + 1) as usize].rh();
+self.l_hyf = self.mem[(s + 1) as usize].b0();
+self.r_hyf = self.mem[(s + 1) as usize].b1();
+if self.trie[(self.hyph_start + self.cur_lang) as usize].b1() != (self.cur_lang + MIN_QUARTERWORD) {
+self.hyph_index = 0;
 } else {
-break 'done1_on65;
+self.hyph_index = self.trie[(self.hyph_start + self.cur_lang) as usize].rh();
+}
+}
+break 'continue_on80;
+} else {
+break 'done1_on78;
+}
+}
+}
+}
+}
+if self.hyph_index == 0 {
+let t81 = 0;
+let t82 = self.eqtb[(LC_CODE_BASE + c - ACTIVE_BASE) as usize].rh();
+self.hc[t81] = t82;
+} else {
+if self.trie[(self.hyph_index + c) as usize].b1() != (c + MIN_QUARTERWORD) {
+self.hc[0] = 0;
+} else {
+let t84 = 0;
+let t85 = self.trie[(self.hyph_index + c) as usize].b0() - MIN_QUARTERWORD;
+self.hc[t84] = t85;
+}
+}
+if self.hc[0] != 0 {
+if (self.hc[0] == c) || (self.eqtb[(INT_BASE + UC_HYPH_CODE - ACTIVE_BASE) as usize].int() > 0) {
+break 'done2_on79;
+} else {
+break 'done1_on78;
 }
 }
 }
 prev_s = s;
-s = self.mem[(prev_s - self.size.mem_min) as usize].rh();
+s = self.mem[prev_s as usize].rh();
 }
 }
 self.hyf_char = self.hyphen_char[(self.hf - FONT_BASE) as usize];
 if self.hyf_char < 0 {
-break 'done1_on65;
+break 'done1_on78;
 }
 if self.hyf_char > 255 {
-break 'done1_on65;
+break 'done1_on78;
 }
 self.ha = prev_s;
 if (self.l_hyf + self.r_hyf) > 63 {
-break 'done1_on65;
+break 'done1_on78;
 }
 self.hn = 0;
-'done3_on66: {
+'done3_on79: {
 loop {
 if s >= self.hi_mem_min {
-if self.mem[(s - self.size.mem_min) as usize].b0() != self.hf {
-break 'done3_on66;
+if self.mem[s as usize].b0() != self.hf {
+break 'done3_on79;
 }
-self.hyf_bchar = self.mem[(s - self.size.mem_min) as usize].b1();
+self.hyf_bchar = self.mem[s as usize].b1();
 c = self.hyf_bchar - MIN_QUARTERWORD;
-if self.eqtb[(LC_CODE_BASE + c - ACTIVE_BASE) as usize].rh() == 0 {
-break 'done3_on66;
+if self.hyph_index == 0 {
+let t86 = 0;
+let t87 = self.eqtb[(LC_CODE_BASE + c - ACTIVE_BASE) as usize].rh();
+self.hc[t86] = t87;
+} else {
+if self.trie[(self.hyph_index + c) as usize].b1() != (c + MIN_QUARTERWORD) {
+self.hc[0] = 0;
+} else {
+let t89 = 0;
+let t90 = self.trie[(self.hyph_index + c) as usize].b0() - MIN_QUARTERWORD;
+self.hc[t89] = t90;
+}
+}
+if self.hc[0] == 0 {
+break 'done3_on79;
 }
 if self.hn == 63 {
-break 'done3_on66;
+break 'done3_on79;
 }
 self.hb = s;
 self.hn = self.hn + 1;
-let t68 = self.hn as usize;
-self.hu[t68] = c;
-let t69 = self.hn as usize;
-let t70 = self.eqtb[(LC_CODE_BASE + c - ACTIVE_BASE) as usize].rh();
-self.hc[t69] = t70;
+let t91 = self.hn as usize;
+self.hu[t91] = c;
+let t92 = self.hn as usize;
+let t93 = self.hc[0];
+self.hc[t92] = t93;
 self.hyf_bchar = 256 + MIN_QUARTERWORD;
 } else {
-if self.mem[(s - self.size.mem_min) as usize].b0() == LIGATURE_NODE {
-if self.mem[(s + 1 - self.size.mem_min) as usize].b0() != self.hf {
-break 'done3_on66;
+if self.mem[s as usize].b0() == LIGATURE_NODE {
+if self.mem[(s + 1) as usize].b0() != self.hf {
+break 'done3_on79;
 }
 j = self.hn;
-q = self.mem[(s + 1 - self.size.mem_min) as usize].rh();
+q = self.mem[(s + 1) as usize].rh();
 if q > 0 {
-self.hyf_bchar = self.mem[(q - self.size.mem_min) as usize].b1();
+self.hyf_bchar = self.mem[q as usize].b1();
 }
 while q > 0 {
-c = self.mem[(q - self.size.mem_min) as usize].b1() - MIN_QUARTERWORD;
-if self.eqtb[(LC_CODE_BASE + c - ACTIVE_BASE) as usize].rh() == 0 {
-break 'done3_on66;
+c = self.mem[q as usize].b1() - MIN_QUARTERWORD;
+if self.hyph_index == 0 {
+let t94 = 0;
+let t95 = self.eqtb[(LC_CODE_BASE + c - ACTIVE_BASE) as usize].rh();
+self.hc[t94] = t95;
+} else {
+if self.trie[(self.hyph_index + c) as usize].b1() != (c + MIN_QUARTERWORD) {
+self.hc[0] = 0;
+} else {
+let t97 = 0;
+let t98 = self.trie[(self.hyph_index + c) as usize].b0() - MIN_QUARTERWORD;
+self.hc[t97] = t98;
+}
+}
+if self.hc[0] == 0 {
+break 'done3_on79;
 }
 if j == 63 {
-break 'done3_on66;
+break 'done3_on79;
 }
 j = j + 1;
-let t71 = j as usize;
-self.hu[t71] = c;
-let t72 = j as usize;
-let t73 = self.eqtb[(LC_CODE_BASE + c - ACTIVE_BASE) as usize].rh();
-self.hc[t72] = t73;
-q = self.mem[(q - self.size.mem_min) as usize].rh();
+let t99 = j as usize;
+self.hu[t99] = c;
+let t100 = j as usize;
+let t101 = self.hc[0];
+self.hc[t100] = t101;
+q = self.mem[q as usize].rh();
 }
 self.hb = s;
 self.hn = j;
-if (self.mem[(s - self.size.mem_min) as usize].b1() & 1 != 0) {
+if (self.mem[s as usize].b1() & 1 != 0) {
 self.hyf_bchar = self.font_bchar[(self.hf - FONT_BASE) as usize];
 } else {
 self.hyf_bchar = 256 + MIN_QUARTERWORD;
 }
 } else {
-if (self.mem[(s - self.size.mem_min) as usize].b0() == KERN_NODE) && (self.mem[(s - self.size.mem_min) as usize].b1() == NORMAL) {
+if (self.mem[s as usize].b0() == KERN_NODE) && (self.mem[s as usize].b1() == NORMAL) {
 self.hb = s;
 self.hyf_bchar = self.font_bchar[(self.hf - FONT_BASE) as usize];
 } else {
-break 'done3_on66;
+break 'done3_on79;
 }
 }
 }
-s = self.mem[(s - self.size.mem_min) as usize].rh();
+s = self.mem[s as usize].rh();
 }
 }
 if self.hn < (self.l_hyf + self.r_hyf) {
-break 'done1_on65;
+break 'done1_on78;
 }
-'done4_on66: {
+'done4_on79: {
 loop {
 if !(s >= self.hi_mem_min) {
-match self.mem[(s - self.size.mem_min) as usize].b0() {
+match self.mem[s as usize].b0() {
 6 => { // ligature_node
 }
 11 => { // kern_node
-if self.mem[(s - self.size.mem_min) as usize].b1() != NORMAL {
-break 'done4_on66;
+if self.mem[s as usize].b1() != NORMAL {
+break 'done4_on79;
 }
 }
 8 | 10 | 12 | 3 | 5 | 4 => { // whatsit_node, glue_node, penalty_node, ins_node, adjust_node, mark_node
-break 'done4_on66;
+break 'done4_on79;
+}
+9 => { // math_node
+if self.mem[s as usize].b1() >= L_CODE {
+break 'done4_on79;
+} else {
+break 'done1_on78;
+}
 }
 _ => {
-break 'done1_on65;
+break 'done1_on78;
 }
 }
 }
-s = self.mem[(s - self.size.mem_min) as usize].rh();
+s = self.mem[s as usize].rh();
 }
 }
 self.hyphenate();
@@ -17442,190 +21250,218 @@ self.hyphenate();
 }
 }
 11 => { // kern_node
-if self.mem[(self.cur_p - self.size.mem_min) as usize].b1() == EXPLICIT {
-if (!(self.mem[(self.cur_p - self.size.mem_min) as usize].rh() >= self.hi_mem_min)) && auto_breaking {
-if self.mem[(self.mem[(self.cur_p - self.size.mem_min) as usize].rh() - self.size.mem_min) as usize].b0() == GLUE_NODE {
+if self.mem[self.cur_p as usize].b1() == EXPLICIT {
+if (!(self.mem[self.cur_p as usize].rh() >= self.hi_mem_min)) && auto_breaking {
+if self.mem[self.mem[self.cur_p as usize].rh() as usize].b0() == GLUE_NODE {
 self.try_break(0, UNHYPHENATED);
 }
 }
-let t74 = (1 - 1) as usize;
-let t75 = self.active_width[(1 - 1) as usize] + self.mem[(self.cur_p + WIDTH_OFFSET - self.size.mem_min) as usize].int();
-self.active_width[t74] = t75;
+let t102 = 0;
+let t103 = self.active_width[0] + self.mem[(self.cur_p + WIDTH_OFFSET) as usize].int();
+self.active_width[t102] = t103;
 } else {
-let t76 = (1 - 1) as usize;
-let t77 = self.active_width[(1 - 1) as usize] + self.mem[(self.cur_p + WIDTH_OFFSET - self.size.mem_min) as usize].int();
-self.active_width[t76] = t77;
+let t104 = 0;
+let t105 = self.active_width[0] + self.mem[(self.cur_p + WIDTH_OFFSET) as usize].int();
+self.active_width[t104] = t105;
+if self.spreading {
+self.ltx_spread(0, self.cur_p);
+}
 }
 }
 6 => { // ligature_node
-f = self.mem[(self.cur_p + 1 - self.size.mem_min) as usize].b0();
-let t78 = (1 - 1) as usize;
-let t79 = self.active_width[(1 - 1) as usize] + self.font_info[(self.width_base[(f - FONT_BASE) as usize] + self.font_info[(self.char_base[(f - FONT_BASE) as usize] + self.mem[(self.cur_p + 1 - self.size.mem_min) as usize].b1()) as usize].b0()) as usize].int();
-self.active_width[t78] = t79;
+f = self.mem[(self.cur_p + 1) as usize].b0();
+let t106 = 0;
+let t107 = self.active_width[0] + self.font_info[(self.width_base[(f - FONT_BASE) as usize] + self.font_info[(self.char_base[(f - FONT_BASE) as usize] + self.mem[(self.cur_p + 1) as usize].b1()) as usize].b0()) as usize].int();
+self.active_width[t106] = t107;
+if self.spreading {
+self.ltx_spread(0, self.cur_p);
+}
 }
 7 => { // disc_node
-s = self.mem[(self.cur_p + 1 - self.size.mem_min) as usize].lh();
+s = self.mem[(self.cur_p + 1) as usize].lh();
 self.disc_width = 0;
+self.disc_stretch = 0;
+self.disc_shrink = 0;
 if s == 0 {
 self.try_break(self.eqtb[(INT_BASE + EX_HYPHEN_PENALTY_CODE - ACTIVE_BASE) as usize].int(), HYPHENATED);
 } else {
 loop {
 if s >= self.hi_mem_min {
-f = self.mem[(s - self.size.mem_min) as usize].b0();
-self.disc_width = self.disc_width + self.font_info[(self.width_base[(f - FONT_BASE) as usize] + self.font_info[(self.char_base[(f - FONT_BASE) as usize] + self.mem[(s - self.size.mem_min) as usize].b1()) as usize].b0()) as usize].int();
+f = self.mem[s as usize].b0();
+self.disc_width = self.disc_width + self.font_info[(self.width_base[(f - FONT_BASE) as usize] + self.font_info[(self.char_base[(f - FONT_BASE) as usize] + self.mem[s as usize].b1()) as usize].b0()) as usize].int();
 } else {
-match self.mem[(s - self.size.mem_min) as usize].b0() {
+match self.mem[s as usize].b0() {
 6 => { // ligature_node
-f = self.mem[(s + 1 - self.size.mem_min) as usize].b0();
-self.disc_width = self.disc_width + self.font_info[(self.width_base[(f - FONT_BASE) as usize] + self.font_info[(self.char_base[(f - FONT_BASE) as usize] + self.mem[(s + 1 - self.size.mem_min) as usize].b1()) as usize].b0()) as usize].int();
+f = self.mem[(s + 1) as usize].b0();
+self.disc_width = self.disc_width + self.font_info[(self.width_base[(f - FONT_BASE) as usize] + self.font_info[(self.char_base[(f - FONT_BASE) as usize] + self.mem[(s + 1) as usize].b1()) as usize].b0()) as usize].int();
 }
 0 | 1 | 2 | 11 => { // hlist_node, vlist_node, rule_node, kern_node
-self.disc_width = self.disc_width + self.mem[(s + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+self.disc_width = self.disc_width + self.mem[(s + WIDTH_OFFSET) as usize].int();
 }
 _ => {
-self.confusion(937);
+self.confusion(949);
 }
 }
 }
-s = self.mem[(s - self.size.mem_min) as usize].rh();
+if self.spreading {
+self.ltx_spread(2, s);
+}
+s = self.mem[s as usize].rh();
 if s == 0 { break; } }
-let t80 = (1 - 1) as usize;
-let t81 = self.active_width[(1 - 1) as usize] + self.disc_width;
-self.active_width[t80] = t81;
+let t108 = 0;
+let t109 = self.active_width[0] + self.disc_width;
+self.active_width[t108] = t109;
+let t110 = 6;
+let t111 = self.active_width[6] + self.disc_stretch;
+self.active_width[t110] = t111;
+let t112 = 7;
+let t113 = self.active_width[7] + self.disc_shrink;
+self.active_width[t112] = t113;
 self.try_break(self.eqtb[(INT_BASE + HYPHEN_PENALTY_CODE - ACTIVE_BASE) as usize].int(), HYPHENATED);
-let t82 = (1 - 1) as usize;
-let t83 = self.active_width[(1 - 1) as usize] - self.disc_width;
-self.active_width[t82] = t83;
+let t114 = 0;
+let t115 = self.active_width[0] - self.disc_width;
+self.active_width[t114] = t115;
+let t116 = 6;
+let t117 = self.active_width[6] - self.disc_stretch;
+self.active_width[t116] = t117;
+let t118 = 7;
+let t119 = self.active_width[7] - self.disc_shrink;
+self.active_width[t118] = t119;
 }
-r = self.mem[(self.cur_p - self.size.mem_min) as usize].b1();
-s = self.mem[(self.cur_p - self.size.mem_min) as usize].rh();
+r = self.mem[self.cur_p as usize].b1();
+s = self.mem[self.cur_p as usize].rh();
 while r > 0 {
 if s >= self.hi_mem_min {
-f = self.mem[(s - self.size.mem_min) as usize].b0();
-let t84 = (1 - 1) as usize;
-let t85 = self.active_width[(1 - 1) as usize] + self.font_info[(self.width_base[(f - FONT_BASE) as usize] + self.font_info[(self.char_base[(f - FONT_BASE) as usize] + self.mem[(s - self.size.mem_min) as usize].b1()) as usize].b0()) as usize].int();
-self.active_width[t84] = t85;
+f = self.mem[s as usize].b0();
+let t120 = 0;
+let t121 = self.active_width[0] + self.font_info[(self.width_base[(f - FONT_BASE) as usize] + self.font_info[(self.char_base[(f - FONT_BASE) as usize] + self.mem[s as usize].b1()) as usize].b0()) as usize].int();
+self.active_width[t120] = t121;
 } else {
-match self.mem[(s - self.size.mem_min) as usize].b0() {
+match self.mem[s as usize].b0() {
 6 => { // ligature_node
-f = self.mem[(s + 1 - self.size.mem_min) as usize].b0();
-let t86 = (1 - 1) as usize;
-let t87 = self.active_width[(1 - 1) as usize] + self.font_info[(self.width_base[(f - FONT_BASE) as usize] + self.font_info[(self.char_base[(f - FONT_BASE) as usize] + self.mem[(s + 1 - self.size.mem_min) as usize].b1()) as usize].b0()) as usize].int();
-self.active_width[t86] = t87;
+f = self.mem[(s + 1) as usize].b0();
+let t122 = 0;
+let t123 = self.active_width[0] + self.font_info[(self.width_base[(f - FONT_BASE) as usize] + self.font_info[(self.char_base[(f - FONT_BASE) as usize] + self.mem[(s + 1) as usize].b1()) as usize].b0()) as usize].int();
+self.active_width[t122] = t123;
 }
 0 | 1 | 2 | 11 => { // hlist_node, vlist_node, rule_node, kern_node
-let t88 = (1 - 1) as usize;
-let t89 = self.active_width[(1 - 1) as usize] + self.mem[(s + WIDTH_OFFSET - self.size.mem_min) as usize].int();
-self.active_width[t88] = t89;
+let t124 = 0;
+let t125 = self.active_width[0] + self.mem[(s + WIDTH_OFFSET) as usize].int();
+self.active_width[t124] = t125;
 }
 _ => {
-self.confusion(938);
+self.confusion(950);
 }
 }
+}
+if self.spreading {
+self.ltx_spread(0, s);
 }
 r = r - 1;
-s = self.mem[(s - self.size.mem_min) as usize].rh();
+s = self.mem[s as usize].rh();
 }
-prev_p = self.cur_p;
+self.prev_p = self.cur_p;
 self.cur_p = s;
-break 'done5_on52;
+break 'done5_on63;
 }
 9 => { // math_node
-auto_breaking = self.mem[(self.cur_p - self.size.mem_min) as usize].b1() == AFTER;
-if (!(self.mem[(self.cur_p - self.size.mem_min) as usize].rh() >= self.hi_mem_min)) && auto_breaking {
-if self.mem[(self.mem[(self.cur_p - self.size.mem_min) as usize].rh() - self.size.mem_min) as usize].b0() == GLUE_NODE {
+if self.mem[self.cur_p as usize].b1() < L_CODE {
+auto_breaking = (self.mem[self.cur_p as usize].b1() & 1 != 0);
+}
+if (!(self.mem[self.cur_p as usize].rh() >= self.hi_mem_min)) && auto_breaking {
+if self.mem[self.mem[self.cur_p as usize].rh() as usize].b0() == GLUE_NODE {
 self.try_break(0, UNHYPHENATED);
 }
 }
-let t90 = (1 - 1) as usize;
-let t91 = self.active_width[(1 - 1) as usize] + self.mem[(self.cur_p + WIDTH_OFFSET - self.size.mem_min) as usize].int();
-self.active_width[t90] = t91;
+let t126 = 0;
+let t127 = self.active_width[0] + self.mem[(self.cur_p + WIDTH_OFFSET) as usize].int();
+self.active_width[t126] = t127;
 }
 12 => { // penalty_node
-self.try_break(self.mem[(self.cur_p + 1 - self.size.mem_min) as usize].int(), UNHYPHENATED);
+self.try_break(self.mem[(self.cur_p + 1) as usize].int(), UNHYPHENATED);
 }
 4 | 3 | 5 => { // mark_node, ins_node, adjust_node
 }
 _ => {
-self.confusion(936);
+self.confusion(948);
 }
 }
-prev_p = self.cur_p;
-self.cur_p = self.mem[(self.cur_p - self.size.mem_min) as usize].rh();
+self.prev_p = self.cur_p;
+self.cur_p = self.mem[self.cur_p as usize].rh();
 }
 }
 if self.cur_p == 0 {
 self.try_break(EJECT_PENALTY, HYPHENATED);
-if self.mem[(self.size.mem_top - 7 - self.size.mem_min) as usize].rh() != (self.size.mem_top - 7) {
-r = self.mem[(self.size.mem_top - 7 - self.size.mem_min) as usize].rh();
+if self.mem[(self.size.mem_top - 7) as usize].rh() != (self.size.mem_top - 7) {
+r = self.mem[(self.size.mem_top - 7) as usize].rh();
 self.fewest_demerits = 1073741823;
 loop {
-if self.mem[(r - self.size.mem_min) as usize].b0() != DELTA_NODE {
-if self.mem[(r + 2 - self.size.mem_min) as usize].int() < self.fewest_demerits {
-self.fewest_demerits = self.mem[(r + 2 - self.size.mem_min) as usize].int();
+if self.mem[r as usize].b0() != DELTA_NODE {
+if self.mem[(r + 2) as usize].int() < self.fewest_demerits {
+self.fewest_demerits = self.mem[(r + 2) as usize].int();
 self.best_bet = r;
 }
 }
-r = self.mem[(r - self.size.mem_min) as usize].rh();
+r = self.mem[r as usize].rh();
 if r == (self.size.mem_top - 7) { break; } }
-self.best_line = self.mem[(self.best_bet + 1 - self.size.mem_min) as usize].lh();
+self.best_line = self.mem[(self.best_bet + 1) as usize].lh();
 if self.eqtb[(INT_BASE + LOOSENESS_CODE - ACTIVE_BASE) as usize].int() == 0 {
 break 'done_on1;
 }
-r = self.mem[(self.size.mem_top - 7 - self.size.mem_min) as usize].rh();
+r = self.mem[(self.size.mem_top - 7) as usize].rh();
 self.actual_looseness = 0;
 loop {
-if self.mem[(r - self.size.mem_min) as usize].b0() != DELTA_NODE {
-self.line_diff = self.mem[(r + 1 - self.size.mem_min) as usize].lh() - self.best_line;
+if self.mem[r as usize].b0() != DELTA_NODE {
+self.line_diff = self.mem[(r + 1) as usize].lh() - self.best_line;
 if ((self.line_diff < self.actual_looseness) && (self.eqtb[(INT_BASE + LOOSENESS_CODE - ACTIVE_BASE) as usize].int() <= self.line_diff)) || ((self.line_diff > self.actual_looseness) && (self.eqtb[(INT_BASE + LOOSENESS_CODE - ACTIVE_BASE) as usize].int() >= self.line_diff)) {
 self.best_bet = r;
 self.actual_looseness = self.line_diff;
-self.fewest_demerits = self.mem[(r + 2 - self.size.mem_min) as usize].int();
+self.fewest_demerits = self.mem[(r + 2) as usize].int();
 } else {
-if (self.line_diff == self.actual_looseness) && (self.mem[(r + 2 - self.size.mem_min) as usize].int() < self.fewest_demerits) {
+if (self.line_diff == self.actual_looseness) && (self.mem[(r + 2) as usize].int() < self.fewest_demerits) {
 self.best_bet = r;
-self.fewest_demerits = self.mem[(r + 2 - self.size.mem_min) as usize].int();
+self.fewest_demerits = self.mem[(r + 2) as usize].int();
 }
 }
 }
-r = self.mem[(r - self.size.mem_min) as usize].rh();
+r = self.mem[r as usize].rh();
 if r == (self.size.mem_top - 7) { break; } }
-self.best_line = self.mem[(self.best_bet + 1 - self.size.mem_min) as usize].lh();
+self.best_line = self.mem[(self.best_bet + 1) as usize].lh();
 if (self.actual_looseness == self.eqtb[(INT_BASE + LOOSENESS_CODE - ACTIVE_BASE) as usize].int()) || self.final_pass {
 break 'done_on1;
 }
 }
 }
-q = self.mem[(self.size.mem_top - 7 - self.size.mem_min) as usize].rh();
+q = self.mem[(self.size.mem_top - 7) as usize].rh();
 while q != (self.size.mem_top - 7) {
-self.cur_p = self.mem[(q - self.size.mem_min) as usize].rh();
-if self.mem[(q - self.size.mem_min) as usize].b0() == DELTA_NODE {
+self.cur_p = self.mem[q as usize].rh();
+if self.mem[q as usize].b0() == DELTA_NODE {
 self.free_node(q, DELTA_NODE_SIZE);
 } else {
-self.free_node(q, ACTIVE_NODE_SIZE);
+self.free_node(q, self.active_node_size);
 }
 q = self.cur_p;
 }
 q = self.passive;
 while q != 0 {
-self.cur_p = self.mem[(q - self.size.mem_min) as usize].rh();
+self.cur_p = self.mem[q as usize].rh();
 self.free_node(q, PASSIVE_NODE_SIZE);
 q = self.cur_p;
 }
 if !self.second_pass {
 if self.eqtb[(INT_BASE + TRACING_PARAGRAPHS_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.print_nl(934);
+self.print_nl(946);
 }
 self.threshold = self.eqtb[(INT_BASE + TOLERANCE_CODE - ACTIVE_BASE) as usize].int();
 self.second_pass = true;
 self.final_pass = self.eqtb[(DIMEN_BASE + EMERGENCY_STRETCH_CODE - ACTIVE_BASE) as usize].int() <= 0;
 } else {
 if self.eqtb[(INT_BASE + TRACING_PARAGRAPHS_CODE - ACTIVE_BASE) as usize].int() > 0 {
-self.print_nl(935);
+self.print_nl(947);
 }
-let t92 = (2 - 1) as usize;
-let t93 = self.background[(2 - 1) as usize] + self.eqtb[(DIMEN_BASE + EMERGENCY_STRETCH_CODE - ACTIVE_BASE) as usize].int();
-self.background[t92] = t93;
+let t128 = 1;
+let t129 = self.background[1] + self.eqtb[(DIMEN_BASE + EMERGENCY_STRETCH_CODE - ACTIVE_BASE) as usize].int();
+self.background[t128] = t129;
 self.final_pass = true;
 }
 }
@@ -17634,24 +21470,265 @@ if self.eqtb[(INT_BASE + TRACING_PARAGRAPHS_CODE - ACTIVE_BASE) as usize].int() 
 self.end_diagnostic(true);
 self.normalize_selector();
 }
-self.post_line_break(final_widow_penalty);
-q = self.mem[(self.size.mem_top - 7 - self.size.mem_min) as usize].rh();
+if self.do_last_line_fit {
+if self.mem[(self.best_bet + 3) as usize].int() == 0 {
+self.do_last_line_fit = false;
+} else {
+q = self.new_spec(self.mem[(self.last_line_fill + 1) as usize].lh());
+self.delete_glue_ref(self.mem[(self.last_line_fill + 1) as usize].lh());
+let t130 = (q + WIDTH_OFFSET) as usize;
+let t131 = (self.mem[(q + WIDTH_OFFSET) as usize].int() + self.mem[(self.best_bet + 3) as usize].int()) - self.mem[(self.best_bet + 4) as usize].int();
+self.mem[t130].set_int(t131);
+self.mem[(q + 2) as usize].set_int(0);
+let t133 = (self.last_line_fill + 1) as usize;
+self.mem[t133].set_lh(q);
+}
+}
+self.post_line_break(d);
+q = self.mem[(self.size.mem_top - 7) as usize].rh();
 while q != (self.size.mem_top - 7) {
-self.cur_p = self.mem[(q - self.size.mem_min) as usize].rh();
-if self.mem[(q - self.size.mem_min) as usize].b0() == DELTA_NODE {
+self.cur_p = self.mem[q as usize].rh();
+if self.mem[q as usize].b0() == DELTA_NODE {
 self.free_node(q, DELTA_NODE_SIZE);
 } else {
-self.free_node(q, ACTIVE_NODE_SIZE);
+self.free_node(q, self.active_node_size);
 }
 q = self.cur_p;
 }
 q = self.passive;
 while q != 0 {
-self.cur_p = self.mem[(q - self.size.mem_min) as usize].rh();
+self.cur_p = self.mem[q as usize].rh();
 self.free_node(q, PASSIVE_NODE_SIZE);
 q = self.cur_p;
 }
 self.pack_begin_line = 0;
+}
+
+pub fn etex_enabled(&mut self, mut b: bool, mut j: i32, mut k: i32) -> bool {
+let mut result: bool = Default::default();
+if !b {
+if self.interaction == ERROR_STOP_MODE {
+}
+self.print_nl(263);
+self.print(689);
+self.print_cmd_chr(j, k);
+self.help_ptr = 1;
+self.help_line[0] = 1311;
+self.error();
+}
+result = b;
+result }
+
+pub fn show_save_groups(&mut self) {
+let mut p: i32 = Default::default();
+let mut m: i32 = Default::default();
+let mut v: i32 = Default::default();
+let mut l: i32 = Default::default();
+let mut c: i32 = Default::default();
+let mut a: i32 = Default::default();
+let mut i: i32 = Default::default();
+let mut j: i32 = Default::default();
+let mut s: i32 = Default::default();
+p = self.nest_ptr;
+let t2 = p as usize;
+let t3 = self.cur_list;
+self.nest[t2] = t3;
+v = self.save_ptr;
+l = self.cur_level;
+c = self.cur_group;
+self.save_ptr = self.cur_boundary;
+self.cur_level = self.cur_level - 1;
+a = 1;
+self.print_nl(339);
+self.print_ln();
+'done_on1: {
+loop {
+self.print_nl(368);
+self.print_group(true);
+if self.cur_group == BOTTOM_LEVEL {
+break 'done_on1;
+}
+loop {
+m = self.nest[p as usize].mode_field;
+if p > 0 {
+p = p - 1;
+} else {
+m = VMODE;
+}
+if m != HMODE { break; } }
+self.print(287);
+'found_on4: {
+'found2_on4: {
+'found1_on4: {
+match self.cur_group {
+1 => { // simple_group
+p = p + 1;
+break 'found2_on4;
+}
+2 | 3 => { // hbox_group, adjusted_hbox_group
+s = 1072;
+}
+4 => { // vbox_group
+s = 979;
+}
+5 => { // vtop_group
+s = 1071;
+}
+6 => { // align_group
+if a == 0 {
+if m == (-VMODE) {
+s = 523;
+} else {
+s = 542;
+}
+a = 1;
+break 'found1_on4;
+} else {
+if a == 1 {
+self.print(1348);
+} else {
+self.print_esc(911);
+}
+if p >= a {
+p = p - a;
+}
+a = 0;
+break 'found_on4;
+}
+}
+7 => { // no_align_group
+p = p + 1;
+a = -1;
+self.print_esc(530);
+break 'found2_on4;
+}
+8 => { // output_group
+self.print_esc(403);
+break 'found_on4;
+}
+9 => { // math_group
+break 'found2_on4;
+}
+10 | 13 => { // disc_group, math_choice_group
+if self.cur_group == DISC_GROUP {
+self.print_esc(354);
+} else {
+self.print_esc(528);
+}
+for t5 in 1..=3 { i = t5;
+if i <= self.save_stack[(self.save_ptr + (-2)) as usize].int() {
+self.print(871);
+}
+}
+break 'found2_on4;
+}
+11 => { // insert_group
+if self.save_stack[(self.save_ptr + (-2)) as usize].int() == 255 {
+self.print_esc(357);
+} else {
+self.print_esc(331);
+self.print_int(self.save_stack[(self.save_ptr + (-2)) as usize].int());
+}
+break 'found2_on4;
+}
+12 => { // vcenter_group
+s = 543;
+break 'found1_on4;
+}
+14 => { // semi_simple_group
+p = p + 1;
+self.print_esc(515);
+break 'found_on4;
+}
+15 => { // math_shift_group
+if m == MMODE {
+self.print_char(36);
+} else {
+if self.nest[p as usize].mode_field == MMODE {
+self.print_cmd_chr(EQ_NO, self.save_stack[(self.save_ptr + (-2)) as usize].int());
+break 'found_on4;
+}
+}
+self.print_char(36);
+break 'found_on4;
+}
+16 => { // math_left_group
+if self.mem[self.nest[(p + 1) as usize].etex_aux_field as usize].b0() == LEFT_NOAD {
+self.print_esc(887);
+} else {
+self.print_esc(889);
+}
+break 'found_on4;
+}
+_ => {
+}
+}
+i = self.save_stack[(self.save_ptr + (-4)) as usize].int();
+if i != 0 {
+if i < 1073741824 {
+if self.nest[p as usize].mode_field.abs() == VMODE {
+j = HMOVE;
+} else {
+j = VMOVE;
+}
+if i > 0 {
+self.print_cmd_chr(j, 0);
+} else {
+self.print_cmd_chr(j, 1);
+}
+self.print_scaled(i.abs());
+self.print(402);
+} else {
+if i < 1073807360 {
+if i >= 1073774592 {
+self.print_esc(1186);
+i = i - (1073774592 - 1073741824);
+}
+self.print_esc(540);
+self.print_int(i - 1073741824);
+self.print_char(61);
+} else {
+self.print_cmd_chr(LEADER_SHIP, i - (1073807361 - A_LEADERS));
+}
+}
+}
+}
+self.print_esc(s);
+if self.save_stack[(self.save_ptr + (-2)) as usize].int() != 0 {
+self.print_char(32);
+if self.save_stack[(self.save_ptr + (-3)) as usize].int() == EXACTLY {
+self.print(853);
+} else {
+self.print(854);
+}
+self.print_scaled(self.save_stack[(self.save_ptr + (-2)) as usize].int());
+self.print(402);
+}
+}
+self.print_char(123);
+}
+self.print_char(41);
+self.cur_level = self.cur_level - 1;
+self.cur_group = self.save_stack[self.save_ptr as usize].b1();
+self.save_ptr = self.save_stack[self.save_ptr as usize].rh();
+}
+}
+self.save_ptr = v;
+self.cur_level = l;
+self.cur_group = c;
+}
+
+pub fn new_interaction(&mut self) {
+self.print_ln();
+self.interaction = self.cur_chr;
+if self.interaction == BATCH_MODE {
+self.selector = NO_PRINT;
+} else {
+self.selector = TERM_ONLY;
+}
+if self.log_opened {
+self.selector = self.selector + 2;
+}
 }
 
 pub fn new_hyph_exceptions(&mut self) {
@@ -17675,6 +21752,17 @@ self.cur_lang = 0;
 self.cur_lang = self.eqtb[(INT_BASE + LANGUAGE_CODE - ACTIVE_BASE) as usize].int();
 }
 }
+'not_found1_on1: {
+if self.trie_not_ready {
+self.hyph_index = 0;
+break 'not_found1_on1;
+}
+if self.trie[(self.hyph_start + self.cur_lang) as usize].b1() != (self.cur_lang + MIN_QUARTERWORD) {
+self.hyph_index = 0;
+} else {
+self.hyph_index = self.trie[(self.hyph_start + self.cur_lang) as usize].rh();
+}
+}
 n = 0;
 p = 0;
 'exit_on1: {
@@ -17686,26 +21774,39 @@ match self.cur_cmd {
 if self.cur_chr == 45 {
 if n < 63 {
 q = self.get_avail();
-self.mem[(q - self.size.mem_min) as usize].set_rh(p);
-self.mem[(q - self.size.mem_min) as usize].set_lh(n);
+self.mem[q as usize].set_rh(p);
+self.mem[q as usize].set_lh(n);
 p = q;
 }
 } else {
-if self.eqtb[(LC_CODE_BASE + self.cur_chr - ACTIVE_BASE) as usize].rh() == 0 {
+if self.hyph_index == 0 {
+let t5 = 0;
+let t6 = self.eqtb[(LC_CODE_BASE + self.cur_chr - ACTIVE_BASE) as usize].rh();
+self.hc[t5] = t6;
+} else {
+if self.trie[(self.hyph_index + self.cur_chr) as usize].b1() != (self.cur_chr + MIN_QUARTERWORD) {
+self.hc[0] = 0;
+} else {
+let t8 = 0;
+let t9 = self.trie[(self.hyph_index + self.cur_chr) as usize].b0() - MIN_QUARTERWORD;
+self.hc[t8] = t9;
+}
+}
+if self.hc[0] == 0 {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(945);
+self.print_nl(263);
+self.print(957);
 self.help_ptr = 2;
-self.help_line[1] = 946;
-self.help_line[0] = 947;
+self.help_line[1] = 958;
+self.help_line[0] = 959;
 self.error();
 } else {
 if n < 63 {
 n = n + 1;
-let t7 = n as usize;
-let t8 = self.eqtb[(LC_CODE_BASE + self.cur_chr - ACTIVE_BASE) as usize].rh();
-self.hc[t7] = t8;
+let t12 = n as usize;
+let t13 = self.hc[0];
+self.hc[t12] = t13;
 }
 }
 }
@@ -17719,43 +21820,43 @@ continue 'reswitch_again2;
 10 | 2 => { // spacer, right_brace
 if n > 1 {
 n = n + 1;
-let t9 = n as usize;
-let t10 = self.cur_lang;
-self.hc[t9] = t10;
+let t14 = n as usize;
+let t15 = self.cur_lang;
+self.hc[t14] = t15;
 if (self.pool_ptr + n) > self.size.pool_size {
-self.overflow(257, self.size.pool_size - self.init_pool_ptr);
+self.overflow(258, self.size.pool_size - self.init_pool_ptr);
 }
 h = 0;
-for t11 in 1..=n { j = t11;
+for t16 in 1..=n { j = t16;
 h = ((h + h) + self.hc[j as usize]) % HYPH_SIZE;
-let t12 = self.pool_ptr as usize;
-let t13 = self.hc[j as usize];
-self.str_pool[t12] = t13;
+let t17 = self.pool_ptr as usize;
+let t18 = self.hc[j as usize];
+self.str_pool[t17] = t18;
 self.pool_ptr = self.pool_ptr + 1;
 }
 s = self.make_string();
 if self.hyph_count == HYPH_SIZE {
-self.overflow(948, HYPH_SIZE);
+self.overflow(960, HYPH_SIZE);
 }
 self.hyph_count = self.hyph_count + 1;
 while self.hyph_word[h as usize] != 0 {
 k = self.hyph_word[h as usize];
-'not_found_on14: {
-'found_on14: {
+'not_found_on19: {
+'found_on19: {
 if (self.str_start[(k + 1) as usize] - self.str_start[k as usize]) < (self.str_start[(s + 1) as usize] - self.str_start[s as usize]) {
-break 'found_on14;
+break 'found_on19;
 }
 if (self.str_start[(k + 1) as usize] - self.str_start[k as usize]) > (self.str_start[(s + 1) as usize] - self.str_start[s as usize]) {
-break 'not_found_on14;
+break 'not_found_on19;
 }
 u = self.str_start[k as usize];
 v = self.str_start[s as usize];
 loop {
 if self.str_pool[u as usize] < self.str_pool[v as usize] {
-break 'found_on14;
+break 'found_on19;
 }
 if self.str_pool[u as usize] > self.str_pool[v as usize] {
-break 'not_found_on14;
+break 'not_found_on19;
 }
 u = u + 1;
 v = v + 1;
@@ -17786,13 +21887,13 @@ p = 0;
 _ => {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(680);
-self.print_esc(941);
-self.print(942);
+self.print_nl(263);
+self.print(689);
+self.print_esc(953);
+self.print(954);
 self.help_ptr = 2;
-self.help_line[1] = 943;
-self.help_line[0] = 944;
+self.help_line[1] = 955;
+self.help_line[0] = 956;
 self.error();
 }
 }
@@ -17801,45 +21902,57 @@ break; }
 }
 }
 
-pub fn prune_page_top(&mut self, mut p: i32) -> i32 {
+pub fn prune_page_top(&mut self, mut p: i32, mut s: bool) -> i32 {
 let mut result: i32 = Default::default();
 let mut prev_p: i32 = Default::default();
 let mut q: i32 = Default::default();
+let mut r: i32 = Default::default();
 prev_p = self.size.mem_top - 3;
-self.mem[(self.size.mem_top - 3 - self.size.mem_min) as usize].set_rh(p);
+self.mem[(self.size.mem_top - 3) as usize].set_rh(p);
 while p != 0 {
-match self.mem[(p - self.size.mem_min) as usize].b0() {
+match self.mem[p as usize].b0() {
 0 | 1 | 2 => { // hlist_node, vlist_node, rule_node
 q = self.new_skip_param(SPLIT_TOP_SKIP_CODE);
-self.mem[(prev_p - self.size.mem_min) as usize].set_rh(q);
-self.mem[(q - self.size.mem_min) as usize].set_rh(p);
-if self.mem[(self.temp_ptr + WIDTH_OFFSET - self.size.mem_min) as usize].int() > self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].int() {
-let t4 = (self.temp_ptr + WIDTH_OFFSET - self.size.mem_min) as usize;
-let t5 = self.mem[(self.temp_ptr + WIDTH_OFFSET - self.size.mem_min) as usize].int() - self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+let t2 = prev_p as usize;
+self.mem[t2].set_rh(q);
+self.mem[q as usize].set_rh(p);
+if self.mem[(self.temp_ptr + WIDTH_OFFSET) as usize].int() > self.mem[(p + HEIGHT_OFFSET) as usize].int() {
+let t4 = (self.temp_ptr + WIDTH_OFFSET) as usize;
+let t5 = self.mem[(self.temp_ptr + WIDTH_OFFSET) as usize].int() - self.mem[(p + HEIGHT_OFFSET) as usize].int();
 self.mem[t4].set_int(t5);
 } else {
-let t6 = (self.temp_ptr + WIDTH_OFFSET - self.size.mem_min) as usize;
+let t6 = (self.temp_ptr + WIDTH_OFFSET) as usize;
 self.mem[t6].set_int(0);
 }
 p = 0;
 }
 8 | 4 | 3 => { // whatsit_node, mark_node, ins_node
 prev_p = p;
-p = self.mem[(prev_p - self.size.mem_min) as usize].rh();
+p = self.mem[prev_p as usize].rh();
 }
 10 | 11 | 12 => { // glue_node, kern_node, penalty_node
 q = p;
-p = self.mem[(q - self.size.mem_min) as usize].rh();
-self.mem[(q - self.size.mem_min) as usize].set_rh(0);
-self.mem[(prev_p - self.size.mem_min) as usize].set_rh(p);
+p = self.mem[q as usize].rh();
+self.mem[q as usize].set_rh(0);
+let t8 = prev_p as usize;
+self.mem[t8].set_rh(p);
+if s {
+if self.disc_ptr[(VSPLIT_CODE - COPY_CODE) as usize] == 0 {
+self.disc_ptr[(VSPLIT_CODE - COPY_CODE) as usize] = q;
+} else {
+self.mem[r as usize].set_rh(q);
+}
+r = q;
+} else {
 self.flush_node_list(q);
 }
+}
 _ => {
-self.confusion(959);
+self.confusion(971);
 }
 }
 }
-result = self.mem[(self.size.mem_top - 3 - self.size.mem_min) as usize].rh();
+result = self.mem[(self.size.mem_top - 3) as usize].rh();
 result }
 
 pub fn vert_break(&mut self, mut p: i32, mut h: i32, mut d: i32) -> i32 {
@@ -17855,12 +21968,12 @@ let mut prev_dp: i32 = Default::default();
 let mut t: i32 = Default::default();
 prev_p = p;
 least_cost = 1073741823;
-self.active_width[(1 - 1) as usize] = 0;
-self.active_width[(2 - 1) as usize] = 0;
-self.active_width[(3 - 1) as usize] = 0;
-self.active_width[(4 - 1) as usize] = 0;
-self.active_width[(5 - 1) as usize] = 0;
-self.active_width[(6 - 1) as usize] = 0;
+self.active_width[0] = 0;
+self.active_width[1] = 0;
+self.active_width[2] = 0;
+self.active_width[3] = 0;
+self.active_width[4] = 0;
+self.active_width[5] = 0;
 prev_dp = 0;
 'done_on1: {
 loop {
@@ -17869,29 +21982,35 @@ loop {
 if p == 0 {
 pi = EJECT_PENALTY;
 } else {
-match self.mem[(p - self.size.mem_min) as usize].b0() {
+match self.mem[p as usize].b0() {
 0 | 1 | 2 => { // hlist_node, vlist_node, rule_node
-let t9 = (1 - 1) as usize;
-let t10 = (self.active_width[(1 - 1) as usize] + prev_dp) + self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+let t9 = 0;
+let t10 = (self.active_width[0] + prev_dp) + self.mem[(p + HEIGHT_OFFSET) as usize].int();
 self.active_width[t9] = t10;
-prev_dp = self.mem[(p + DEPTH_OFFSET - self.size.mem_min) as usize].int();
+prev_dp = self.mem[(p + DEPTH_OFFSET) as usize].int();
 break 'not_found_on8;
 }
 8 => { // whatsit_node
+if (self.mem[p as usize].b1() >= LTX_BASE) && (self.mem[p as usize].b1() < (LTX_BASE + 2)) {
+let t11 = 0;
+let t12 = (self.active_width[0] + prev_dp) + self.mem[(p + HEIGHT_OFFSET) as usize].int();
+self.active_width[t11] = t12;
+prev_dp = self.mem[(p + DEPTH_OFFSET) as usize].int();
+}
 break 'not_found_on8;
 }
 10 => { // glue_node
-if self.mem[(prev_p - self.size.mem_min) as usize].b0() < MATH_NODE {
+if self.mem[prev_p as usize].b0() < MATH_NODE {
 pi = 0;
 } else {
 break 'update_heights_on8;
 }
 }
 11 => { // kern_node
-if self.mem[(p - self.size.mem_min) as usize].rh() == 0 {
+if self.mem[p as usize].rh() == 0 {
 t = PENALTY_NODE;
 } else {
-t = self.mem[(self.mem[(p - self.size.mem_min) as usize].rh() - self.size.mem_min) as usize].b0();
+t = self.mem[self.mem[p as usize].rh() as usize].b0();
 }
 if t == GLUE_NODE {
 pi = 0;
@@ -17900,28 +22019,28 @@ break 'update_heights_on8;
 }
 }
 12 => { // penalty_node
-pi = self.mem[(p + 1 - self.size.mem_min) as usize].int();
+pi = self.mem[(p + 1) as usize].int();
 }
 4 | 3 => { // mark_node, ins_node
 break 'not_found_on8;
 }
 _ => {
-self.confusion(960);
+self.confusion(972);
 }
 }
 }
 if pi < INF_PENALTY {
-if self.active_width[(1 - 1) as usize] < h {
-if ((self.active_width[(3 - 1) as usize] != 0) || (self.active_width[(4 - 1) as usize] != 0)) || (self.active_width[(5 - 1) as usize] != 0) {
+if self.active_width[0] < h {
+if ((self.active_width[2] != 0) || (self.active_width[3] != 0)) || (self.active_width[4] != 0) {
 b = 0;
 } else {
-b = self.badness(h - self.active_width[(1 - 1) as usize], self.active_width[(2 - 1) as usize]);
+b = self.badness(h - self.active_width[0], self.active_width[1]);
 }
 } else {
-if (self.active_width[(1 - 1) as usize] - h) > self.active_width[(6 - 1) as usize] {
+if (self.active_width[0] - h) > self.active_width[5] {
 b = 1073741823;
 } else {
-b = self.badness(self.active_width[(1 - 1) as usize] - h, self.active_width[(6 - 1) as usize]);
+b = self.badness(self.active_width[0] - h, self.active_width[5]);
 }
 }
 if b < 1073741823 {
@@ -17938,60 +22057,157 @@ b = 100000;
 if b <= least_cost {
 best_place = p;
 least_cost = b;
-self.best_height_plus_depth = self.active_width[(1 - 1) as usize] + prev_dp;
+self.best_height_plus_depth = self.active_width[0] + prev_dp;
 }
 if (b == 1073741823) || (pi <= EJECT_PENALTY) {
 break 'done_on1;
 }
 }
-if (self.mem[(p - self.size.mem_min) as usize].b0() < GLUE_NODE) || (self.mem[(p - self.size.mem_min) as usize].b0() > KERN_NODE) {
+if (self.mem[p as usize].b0() < GLUE_NODE) || (self.mem[p as usize].b0() > KERN_NODE) {
 break 'not_found_on8;
 }
 }
-if self.mem[(p - self.size.mem_min) as usize].b0() == KERN_NODE {
+if self.mem[p as usize].b0() == KERN_NODE {
 q = p;
 } else {
-q = self.mem[(p + 1 - self.size.mem_min) as usize].lh();
-let t11 = (2 + self.mem[(q - self.size.mem_min) as usize].b0() - 1) as usize;
-let t12 = self.active_width[(2 + self.mem[(q - self.size.mem_min) as usize].b0() - 1) as usize] + self.mem[(q + 2 - self.size.mem_min) as usize].int();
-self.active_width[t11] = t12;
-let t13 = (6 - 1) as usize;
-let t14 = self.active_width[(6 - 1) as usize] + self.mem[(q + 3 - self.size.mem_min) as usize].int();
+q = self.mem[(p + 1) as usize].lh();
+let t13 = (2 + self.mem[q as usize].b0() - 1) as usize;
+let t14 = self.active_width[(2 + self.mem[q as usize].b0() - 1) as usize] + self.mem[(q + 2) as usize].int();
 self.active_width[t13] = t14;
-if (self.mem[(q - self.size.mem_min) as usize].b1() != NORMAL) && (self.mem[(q + 3 - self.size.mem_min) as usize].int() != 0) {
+let t15 = 5;
+let t16 = self.active_width[5] + self.mem[(q + 3) as usize].int();
+self.active_width[t15] = t16;
+if (self.mem[q as usize].b1() != NORMAL) && (self.mem[(q + 3) as usize].int() != 0) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(961);
+self.print_nl(263);
+self.print(973);
 self.help_ptr = 4;
-self.help_line[3] = 962;
-self.help_line[2] = 963;
-self.help_line[1] = 964;
-self.help_line[0] = 922;
+self.help_line[3] = 974;
+self.help_line[2] = 975;
+self.help_line[1] = 976;
+self.help_line[0] = 934;
 self.error();
 r = self.new_spec(q);
-self.mem[(r - self.size.mem_min) as usize].set_b1(NORMAL);
+self.mem[r as usize].set_b1(NORMAL);
 self.delete_glue_ref(q);
-self.mem[(p + 1 - self.size.mem_min) as usize].set_lh(r);
+self.mem[(p + 1) as usize].set_lh(r);
 q = r;
 }
 }
-let t21 = (1 - 1) as usize;
-let t22 = (self.active_width[(1 - 1) as usize] + prev_dp) + self.mem[(q + WIDTH_OFFSET - self.size.mem_min) as usize].int();
-self.active_width[t21] = t22;
+let t23 = 0;
+let t24 = (self.active_width[0] + prev_dp) + self.mem[(q + WIDTH_OFFSET) as usize].int();
+self.active_width[t23] = t24;
 prev_dp = 0;
 }
 if prev_dp > d {
-let t23 = (1 - 1) as usize;
-let t24 = (self.active_width[(1 - 1) as usize] + prev_dp) - d;
-self.active_width[t23] = t24;
+let t25 = 0;
+let t26 = (self.active_width[0] + prev_dp) - d;
+self.active_width[t25] = t26;
 prev_dp = d;
 }
 prev_p = p;
-p = self.mem[(prev_p - self.size.mem_min) as usize].rh();
+p = self.mem[prev_p as usize].rh();
 }
 }
 result = best_place;
+result }
+
+pub fn do_marks(&mut self, mut a: i32, mut l: i32, mut q: i32) -> bool {
+let mut result: bool = Default::default();
+let mut i: i32 = Default::default();
+if l < 4 {
+for t1 in 0..=15 { i = t1;
+if (i & 1 != 0) {
+self.cur_ptr = self.mem[((q + (i / 2)) + 1) as usize].rh();
+} else {
+self.cur_ptr = self.mem[((q + (i / 2)) + 1) as usize].lh();
+}
+if self.cur_ptr != 0 {
+if self.do_marks(a, l + 1, self.cur_ptr) {
+if (i & 1 != 0) {
+self.mem[((q + (i / 2)) + 1) as usize].set_rh(0);
+} else {
+self.mem[((q + (i / 2)) + 1) as usize].set_lh(0);
+}
+let t4 = q as usize;
+let t5 = self.mem[q as usize].b1() - 1;
+self.mem[t4].set_b1(t5);
+}
+}
+}
+if self.mem[q as usize].b1() == 0 {
+self.free_node(q, INDEX_NODE_SIZE);
+q = 0;
+}
+} else {
+match a {
+0 => { // 0
+if self.mem[(q + 2) as usize].rh() != 0 {
+self.delete_token_ref(self.mem[(q + 2) as usize].rh());
+self.mem[(q + 2) as usize].set_rh(0);
+self.delete_token_ref(self.mem[(q + 3) as usize].lh());
+self.mem[(q + 3) as usize].set_lh(0);
+}
+}
+1 => { // 1
+if self.mem[(q + 2) as usize].lh() != 0 {
+if self.mem[(q + 1) as usize].lh() != 0 {
+self.delete_token_ref(self.mem[(q + 1) as usize].lh());
+}
+self.delete_token_ref(self.mem[(q + 1) as usize].rh());
+self.mem[(q + 1) as usize].set_rh(0);
+if self.mem[self.mem[(q + 2) as usize].lh() as usize].rh() == 0 {
+self.delete_token_ref(self.mem[(q + 2) as usize].lh());
+self.mem[(q + 2) as usize].set_lh(0);
+} else {
+let t10 = self.mem[(q + 2) as usize].lh() as usize;
+let t11 = self.mem[self.mem[(q + 2) as usize].lh() as usize].lh() + 1;
+self.mem[t10].set_lh(t11);
+}
+let t12 = (q + 1) as usize;
+let t13 = self.mem[(q + 2) as usize].lh();
+self.mem[t12].set_lh(t13);
+}
+}
+2 => { // 2
+if (self.mem[(q + 1) as usize].lh() != 0) && (self.mem[(q + 1) as usize].rh() == 0) {
+let t14 = (q + 1) as usize;
+let t15 = self.mem[(q + 1) as usize].lh();
+self.mem[t14].set_rh(t15);
+let t16 = self.mem[(q + 1) as usize].lh() as usize;
+let t17 = self.mem[self.mem[(q + 1) as usize].lh() as usize].lh() + 1;
+self.mem[t16].set_lh(t17);
+}
+}
+3 => { // 3
+for t18 in TOP_MARK_CODE..=SPLIT_BOT_MARK_CODE { i = t18;
+if (i & 1 != 0) {
+self.cur_ptr = self.mem[((q + (i / 2)) + 1) as usize].rh();
+} else {
+self.cur_ptr = self.mem[((q + (i / 2)) + 1) as usize].lh();
+}
+if self.cur_ptr != 0 {
+self.delete_token_ref(self.cur_ptr);
+if (i & 1 != 0) {
+self.mem[((q + (i / 2)) + 1) as usize].set_rh(0);
+} else {
+self.mem[((q + (i / 2)) + 1) as usize].set_lh(0);
+}
+}
+}
+}
+_ => {
+}
+}
+if self.mem[(q + 2) as usize].lh() == 0 {
+if self.mem[(q + 3) as usize].lh() == 0 {
+self.free_node(q, MARK_CLASS_NODE_SIZE);
+q = 0;
+}
+}
+}
+result = q == 0;
 result }
 
 pub fn vsplit(&mut self, mut n: i32, mut h: i32) -> i32 {
@@ -17999,7 +22215,24 @@ let mut result: i32 = Default::default();
 let mut v: i32 = Default::default();
 let mut p: i32 = Default::default();
 let mut q: i32 = Default::default();
-v = self.eqtb[(BOX_BASE + n - ACTIVE_BASE) as usize].rh();
+self.cur_val = n;
+if self.cur_val < 256 {
+v = self.eqtb[(BOX_BASE + self.cur_val - ACTIVE_BASE) as usize].rh();
+} else {
+self.find_sa_element(4, self.cur_val, false);
+if self.cur_ptr == 0 {
+v = 0;
+} else {
+v = self.mem[(self.cur_ptr + 1) as usize].rh();
+}
+}
+self.flush_node_list(self.disc_ptr[(VSPLIT_CODE - COPY_CODE) as usize]);
+self.disc_ptr[(VSPLIT_CODE - COPY_CODE) as usize] = 0;
+if self.sa_root[(MARK_VAL - INT_VAL) as usize] != 0 {
+if self.do_marks(0, 0, self.sa_root[(MARK_VAL - INT_VAL) as usize]) {
+self.sa_root[(MARK_VAL - INT_VAL) as usize] = 0;
+}
+}
 if self.cur_mark[(SPLIT_FIRST_MARK_CODE - TOP_MARK_CODE) as usize] != 0 {
 self.delete_token_ref(self.cur_mark[(SPLIT_FIRST_MARK_CODE - TOP_MARK_CODE) as usize]);
 self.cur_mark[(SPLIT_FIRST_MARK_CODE - TOP_MARK_CODE) as usize] = 0;
@@ -18011,66 +22244,96 @@ if v == 0 {
 result = 0;
 break 'exit_on1;
 }
-if self.mem[(v - self.size.mem_min) as usize].b0() != VLIST_NODE {
+if self.mem[v as usize].b0() != VLIST_NODE {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(338);
-self.print_esc(965);
-self.print(966);
-self.print_esc(967);
+self.print_nl(263);
+self.print(339);
+self.print_esc(977);
+self.print(978);
+self.print_esc(979);
 self.help_ptr = 2;
-self.help_line[1] = 968;
-self.help_line[0] = 969;
+self.help_line[1] = 980;
+self.help_line[0] = 981;
 self.error();
 result = 0;
 break 'exit_on1;
 }
-q = self.vert_break(self.mem[(v + LIST_OFFSET - self.size.mem_min) as usize].rh(), h, self.eqtb[(DIMEN_BASE + SPLIT_MAX_DEPTH_CODE - ACTIVE_BASE) as usize].int());
-p = self.mem[(v + LIST_OFFSET - self.size.mem_min) as usize].rh();
+q = self.vert_break(self.mem[(v + LIST_OFFSET) as usize].rh(), h, self.eqtb[(DIMEN_BASE + SPLIT_MAX_DEPTH_CODE - ACTIVE_BASE) as usize].int());
+p = self.mem[(v + LIST_OFFSET) as usize].rh();
 'done_on1: {
 if p == q {
-self.mem[(v + LIST_OFFSET - self.size.mem_min) as usize].set_rh(0);
+self.mem[(v + LIST_OFFSET) as usize].set_rh(0);
 } else {
 loop {
-if self.mem[(p - self.size.mem_min) as usize].b0() == MARK_NODE {
-if self.cur_mark[(SPLIT_FIRST_MARK_CODE - TOP_MARK_CODE) as usize] == 0 {
-let t7 = (SPLIT_FIRST_MARK_CODE - TOP_MARK_CODE) as usize;
-let t8 = self.mem[(p + 1 - self.size.mem_min) as usize].int();
-self.cur_mark[t7] = t8;
-let t9 = (SPLIT_BOT_MARK_CODE - TOP_MARK_CODE) as usize;
-let t10 = self.cur_mark[(SPLIT_FIRST_MARK_CODE - TOP_MARK_CODE) as usize];
-self.cur_mark[t9] = t10;
-let t11 = (self.cur_mark[(SPLIT_FIRST_MARK_CODE - TOP_MARK_CODE) as usize] - self.size.mem_min) as usize;
-let t12 = self.mem[(self.cur_mark[(SPLIT_FIRST_MARK_CODE - TOP_MARK_CODE) as usize] - self.size.mem_min) as usize].lh() + 2;
+if self.mem[p as usize].b0() == MARK_NODE {
+if self.mem[(p + 1) as usize].lh() != 0 {
+self.find_sa_element(MARK_VAL, self.mem[(p + 1) as usize].lh(), true);
+if self.mem[(self.cur_ptr + 2) as usize].rh() == 0 {
+let t9 = (self.cur_ptr + 2) as usize;
+let t10 = self.mem[(p + 1) as usize].rh();
+self.mem[t9].set_rh(t10);
+let t11 = self.mem[(p + 1) as usize].rh() as usize;
+let t12 = self.mem[self.mem[(p + 1) as usize].rh() as usize].lh() + 1;
 self.mem[t11].set_lh(t12);
 } else {
-self.delete_token_ref(self.cur_mark[(SPLIT_BOT_MARK_CODE - TOP_MARK_CODE) as usize]);
-let t13 = (SPLIT_BOT_MARK_CODE - TOP_MARK_CODE) as usize;
-let t14 = self.mem[(p + 1 - self.size.mem_min) as usize].int();
-self.cur_mark[t13] = t14;
-let t15 = (self.cur_mark[(SPLIT_BOT_MARK_CODE - TOP_MARK_CODE) as usize] - self.size.mem_min) as usize;
-let t16 = self.mem[(self.cur_mark[(SPLIT_BOT_MARK_CODE - TOP_MARK_CODE) as usize] - self.size.mem_min) as usize].lh() + 1;
+self.delete_token_ref(self.mem[(self.cur_ptr + 3) as usize].lh());
+}
+let t13 = (self.cur_ptr + 3) as usize;
+let t14 = self.mem[(p + 1) as usize].rh();
+self.mem[t13].set_lh(t14);
+let t15 = self.mem[(p + 1) as usize].rh() as usize;
+let t16 = self.mem[self.mem[(p + 1) as usize].rh() as usize].lh() + 1;
 self.mem[t15].set_lh(t16);
+} else {
+if self.cur_mark[(SPLIT_FIRST_MARK_CODE - TOP_MARK_CODE) as usize] == 0 {
+let t17 = (SPLIT_FIRST_MARK_CODE - TOP_MARK_CODE) as usize;
+let t18 = self.mem[(p + 1) as usize].rh();
+self.cur_mark[t17] = t18;
+let t19 = (SPLIT_BOT_MARK_CODE - TOP_MARK_CODE) as usize;
+let t20 = self.cur_mark[(SPLIT_FIRST_MARK_CODE - TOP_MARK_CODE) as usize];
+self.cur_mark[t19] = t20;
+let t21 = self.cur_mark[(SPLIT_FIRST_MARK_CODE - TOP_MARK_CODE) as usize] as usize;
+let t22 = self.mem[self.cur_mark[(SPLIT_FIRST_MARK_CODE - TOP_MARK_CODE) as usize] as usize].lh() + 2;
+self.mem[t21].set_lh(t22);
+} else {
+self.delete_token_ref(self.cur_mark[(SPLIT_BOT_MARK_CODE - TOP_MARK_CODE) as usize]);
+let t23 = (SPLIT_BOT_MARK_CODE - TOP_MARK_CODE) as usize;
+let t24 = self.mem[(p + 1) as usize].rh();
+self.cur_mark[t23] = t24;
+let t25 = self.cur_mark[(SPLIT_BOT_MARK_CODE - TOP_MARK_CODE) as usize] as usize;
+let t26 = self.mem[self.cur_mark[(SPLIT_BOT_MARK_CODE - TOP_MARK_CODE) as usize] as usize].lh() + 1;
+self.mem[t25].set_lh(t26);
 }
 }
-if self.mem[(p - self.size.mem_min) as usize].rh() == q {
-self.mem[(p - self.size.mem_min) as usize].set_rh(0);
+}
+if self.mem[p as usize].rh() == q {
+self.mem[p as usize].set_rh(0);
 break 'done_on1;
 }
-p = self.mem[(p - self.size.mem_min) as usize].rh();
+p = self.mem[p as usize].rh();
 }
 }
 }
-q = self.prune_page_top(q);
-p = self.mem[(v + LIST_OFFSET - self.size.mem_min) as usize].rh();
+q = self.prune_page_top(q, self.eqtb[(INT_BASE + SAVING_VDISCARDS_CODE - ACTIVE_BASE) as usize].int() > 0);
+p = self.mem[(v + LIST_OFFSET) as usize].rh();
 self.free_node(v, BOX_NODE_SIZE);
-if q == 0 {
-self.eqtb[(BOX_BASE + n - ACTIVE_BASE) as usize].set_rh(0);
+if q != 0 {
+q = self.vpackage(q, 0, ADDITIONAL, 1073741823);
+}
+if self.cur_val < 256 {
+let t28 = (BOX_BASE + self.cur_val - ACTIVE_BASE) as usize;
+self.eqtb[t28].set_rh(q);
 } else {
-let t19 = self.vpackage(q, 0, ADDITIONAL, 1073741823);
-let t20 = (BOX_BASE + n - ACTIVE_BASE) as usize;
-self.eqtb[t20].set_rh(t19);
+self.find_sa_element(4, self.cur_val, false);
+if self.cur_ptr != 0 {
+let t29 = (self.cur_ptr + 1) as usize;
+self.mem[t29].set_rh(q);
+let t30 = (self.cur_ptr + 1) as usize;
+let t31 = self.mem[(self.cur_ptr + 1) as usize].lh() + 1;
+self.mem[t30].set_lh(t31);
+self.delete_sa_ref(self.cur_ptr);
+}
 }
 result = self.vpackage(p, h, EXACTLY, self.eqtb[(DIMEN_BASE + SPLIT_MAX_DEPTH_CODE - ACTIVE_BASE) as usize].int());
 }
@@ -18092,9 +22355,9 @@ self.page_so_far[6] = 0;
 self.least_page_cost = 1073741823;
 if self.eqtb[(INT_BASE + TRACING_PAGES_CODE - ACTIVE_BASE) as usize].int() > 0 {
 self.begin_diagnostic();
-self.print_nl(987);
+self.print_nl(999);
 self.print_scaled(self.page_so_far[0]);
-self.print(988);
+self.print(1000);
 self.print_scaled(self.page_max_depth);
 self.end_diagnostic(false);
 }
@@ -18103,7 +22366,7 @@ self.end_diagnostic(false);
 pub fn box_error(&mut self, mut n: i32) {
 self.error();
 self.begin_diagnostic();
-self.print_nl(836);
+self.print_nl(847);
 self.show_box(self.eqtb[(BOX_BASE + n - ACTIVE_BASE) as usize].rh());
 self.end_diagnostic(true);
 self.flush_node_list(self.eqtb[(BOX_BASE + n - ACTIVE_BASE) as usize].rh());
@@ -18114,15 +22377,15 @@ pub fn ensure_vbox(&mut self, mut n: i32) {
 let mut p: i32 = Default::default();
 p = self.eqtb[(BOX_BASE + n - ACTIVE_BASE) as usize].rh();
 if p != 0 {
-if self.mem[(p - self.size.mem_min) as usize].b0() == HLIST_NODE {
+if self.mem[p as usize].b0() == HLIST_NODE {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(989);
+self.print_nl(263);
+self.print(1001);
 self.help_ptr = 3;
-self.help_line[2] = 990;
-self.help_line[1] = 991;
-self.help_line[0] = 992;
+self.help_line[2] = 1002;
+self.help_line[1] = 1003;
+self.help_line[0] = 1004;
 self.box_error(n);
 }
 }
@@ -18139,23 +22402,28 @@ let mut wait: bool = Default::default();
 let mut save_vbadness: i32 = Default::default();
 let mut save_vfuzz: i32 = Default::default();
 let mut save_split_top_skip: i32 = Default::default();
-if self.mem[(self.best_page_break - self.size.mem_min) as usize].b0() == PENALTY_NODE {
-self.geq_word_define(INT_BASE + OUTPUT_PENALTY_CODE, self.mem[(self.best_page_break + 1 - self.size.mem_min) as usize].int());
-let t2 = (self.best_page_break + 1 - self.size.mem_min) as usize;
+if self.mem[self.best_page_break as usize].b0() == PENALTY_NODE {
+self.geq_word_define(INT_BASE + OUTPUT_PENALTY_CODE, self.mem[(self.best_page_break + 1) as usize].int());
+let t2 = (self.best_page_break + 1) as usize;
 self.mem[t2].set_int(INF_PENALTY);
 } else {
 self.geq_word_define(INT_BASE + OUTPUT_PENALTY_CODE, INF_PENALTY);
+}
+if self.sa_root[(MARK_VAL - INT_VAL) as usize] != 0 {
+if self.do_marks(1, 0, self.sa_root[(MARK_VAL - INT_VAL) as usize]) {
+self.sa_root[(MARK_VAL - INT_VAL) as usize] = 0;
+}
 }
 if self.cur_mark[(BOT_MARK_CODE - TOP_MARK_CODE) as usize] != 0 {
 if self.cur_mark[(TOP_MARK_CODE - TOP_MARK_CODE) as usize] != 0 {
 self.delete_token_ref(self.cur_mark[(TOP_MARK_CODE - TOP_MARK_CODE) as usize]);
 }
-let t3 = (TOP_MARK_CODE - TOP_MARK_CODE) as usize;
-let t4 = self.cur_mark[(BOT_MARK_CODE - TOP_MARK_CODE) as usize];
-self.cur_mark[t3] = t4;
-let t5 = (self.cur_mark[(TOP_MARK_CODE - TOP_MARK_CODE) as usize] - self.size.mem_min) as usize;
-let t6 = self.mem[(self.cur_mark[(TOP_MARK_CODE - TOP_MARK_CODE) as usize] - self.size.mem_min) as usize].lh() + 1;
-self.mem[t5].set_lh(t6);
+let t4 = (TOP_MARK_CODE - TOP_MARK_CODE) as usize;
+let t5 = self.cur_mark[(BOT_MARK_CODE - TOP_MARK_CODE) as usize];
+self.cur_mark[t4] = t5;
+let t6 = self.cur_mark[(TOP_MARK_CODE - TOP_MARK_CODE) as usize] as usize;
+let t7 = self.mem[self.cur_mark[(TOP_MARK_CODE - TOP_MARK_CODE) as usize] as usize].lh() + 1;
+self.mem[t6].set_lh(t7);
 self.delete_token_ref(self.cur_mark[(FIRST_MARK_CODE - TOP_MARK_CODE) as usize]);
 self.cur_mark[(FIRST_MARK_CODE - TOP_MARK_CODE) as usize] = 0;
 }
@@ -18165,155 +22433,177 @@ self.best_page_break = 0;
 if self.eqtb[(BOX_BASE + 255 - ACTIVE_BASE) as usize].rh() != 0 {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(338);
-self.print_esc(409);
-self.print(1003);
+self.print_nl(263);
+self.print(339);
+self.print_esc(414);
+self.print(1015);
 self.help_ptr = 2;
-self.help_line[1] = 1004;
-self.help_line[0] = 992;
+self.help_line[1] = 1016;
+self.help_line[0] = 1004;
 self.box_error(255);
 }
 self.insert_penalties = 0;
 save_split_top_skip = self.eqtb[(GLUE_BASE + SPLIT_TOP_SKIP_CODE - ACTIVE_BASE) as usize].rh();
 if self.eqtb[(INT_BASE + HOLDING_INSERTS_CODE - ACTIVE_BASE) as usize].int() <= 0 {
-r = self.mem[(self.size.mem_top - self.size.mem_min) as usize].rh();
+r = self.mem[self.size.mem_top as usize].rh();
 while r != self.size.mem_top {
-if self.mem[(r + 2 - self.size.mem_min) as usize].lh() != 0 {
-n = self.mem[(r - self.size.mem_min) as usize].b1() - MIN_QUARTERWORD;
+if self.mem[(r + 2) as usize].lh() != 0 {
+n = self.mem[r as usize].b1() - MIN_QUARTERWORD;
 self.ensure_vbox(n);
 if self.eqtb[(BOX_BASE + n - ACTIVE_BASE) as usize].rh() == 0 {
-let t10 = self.new_null_box();
-let t11 = (BOX_BASE + n - ACTIVE_BASE) as usize;
-self.eqtb[t11].set_rh(t10);
+let t11 = self.new_null_box();
+let t12 = (BOX_BASE + n - ACTIVE_BASE) as usize;
+self.eqtb[t12].set_rh(t11);
 }
 p = self.eqtb[(BOX_BASE + n - ACTIVE_BASE) as usize].rh() + LIST_OFFSET;
-while self.mem[(p - self.size.mem_min) as usize].rh() != 0 {
-p = self.mem[(p - self.size.mem_min) as usize].rh();
+while self.mem[p as usize].rh() != 0 {
+p = self.mem[p as usize].rh();
 }
-self.mem[(r + 2 - self.size.mem_min) as usize].set_rh(p);
+self.mem[(r + 2) as usize].set_rh(p);
 }
-r = self.mem[(r - self.size.mem_min) as usize].rh();
+r = self.mem[r as usize].rh();
 }
 }
 q = self.size.mem_top - 4;
-self.mem[(q - self.size.mem_min) as usize].set_rh(0);
+self.mem[q as usize].set_rh(0);
 prev_p = self.size.mem_top - 2;
-p = self.mem[(prev_p - self.size.mem_min) as usize].rh();
+p = self.mem[prev_p as usize].rh();
 while p != self.best_page_break {
-if self.mem[(p - self.size.mem_min) as usize].b0() == INS_NODE {
+if self.mem[p as usize].b0() == INS_NODE {
 if self.eqtb[(INT_BASE + HOLDING_INSERTS_CODE - ACTIVE_BASE) as usize].int() <= 0 {
-r = self.mem[(self.size.mem_top - self.size.mem_min) as usize].rh();
-while self.mem[(r - self.size.mem_min) as usize].b1() != self.mem[(p - self.size.mem_min) as usize].b1() {
-r = self.mem[(r - self.size.mem_min) as usize].rh();
+r = self.mem[self.size.mem_top as usize].rh();
+while self.mem[r as usize].b1() != self.mem[p as usize].b1() {
+r = self.mem[r as usize].rh();
 }
-if self.mem[(r + 2 - self.size.mem_min) as usize].lh() == 0 {
+if self.mem[(r + 2) as usize].lh() == 0 {
 wait = true;
 } else {
 wait = false;
-s = self.mem[(r + 2 - self.size.mem_min) as usize].rh();
-let t14 = (s - self.size.mem_min) as usize;
-let t15 = self.mem[(p + 4 - self.size.mem_min) as usize].lh();
-self.mem[t14].set_rh(t15);
-if self.mem[(r + 2 - self.size.mem_min) as usize].lh() == p {
-if self.mem[(r - self.size.mem_min) as usize].b0() == SPLIT_UP {
-if (self.mem[(r + 1 - self.size.mem_min) as usize].lh() == p) && (self.mem[(r + 1 - self.size.mem_min) as usize].rh() != 0) {
-while self.mem[(s - self.size.mem_min) as usize].rh() != self.mem[(r + 1 - self.size.mem_min) as usize].rh() {
-s = self.mem[(s - self.size.mem_min) as usize].rh();
+s = self.mem[(r + 2) as usize].rh();
+let t15 = s as usize;
+let t16 = self.mem[(p + 4) as usize].lh();
+self.mem[t15].set_rh(t16);
+if self.mem[(r + 2) as usize].lh() == p {
+if self.mem[r as usize].b0() == SPLIT_UP {
+if (self.mem[(r + 1) as usize].lh() == p) && (self.mem[(r + 1) as usize].rh() != 0) {
+while self.mem[s as usize].rh() != self.mem[(r + 1) as usize].rh() {
+s = self.mem[s as usize].rh();
 }
-self.mem[(s - self.size.mem_min) as usize].set_rh(0);
-let t17 = (GLUE_BASE + SPLIT_TOP_SKIP_CODE - ACTIVE_BASE) as usize;
-let t18 = self.mem[(p + 4 - self.size.mem_min) as usize].rh();
-self.eqtb[t17].set_rh(t18);
-let t19 = self.prune_page_top(self.mem[(r + 1 - self.size.mem_min) as usize].rh());
-let t20 = (p + 4 - self.size.mem_min) as usize;
-self.mem[t20].set_lh(t19);
-if self.mem[(p + 4 - self.size.mem_min) as usize].lh() != 0 {
-self.temp_ptr = self.vpackage(self.mem[(p + 4 - self.size.mem_min) as usize].lh(), 0, ADDITIONAL, 1073741823);
-let t21 = (p + HEIGHT_OFFSET - self.size.mem_min) as usize;
-let t22 = self.mem[(self.temp_ptr + HEIGHT_OFFSET - self.size.mem_min) as usize].int() + self.mem[(self.temp_ptr + DEPTH_OFFSET - self.size.mem_min) as usize].int();
-self.mem[t21].set_int(t22);
+self.mem[s as usize].set_rh(0);
+let t18 = (GLUE_BASE + SPLIT_TOP_SKIP_CODE - ACTIVE_BASE) as usize;
+let t19 = self.mem[(p + 4) as usize].rh();
+self.eqtb[t18].set_rh(t19);
+let t20 = self.prune_page_top(self.mem[(r + 1) as usize].rh(), false);
+let t21 = (p + 4) as usize;
+self.mem[t21].set_lh(t20);
+if self.mem[(p + 4) as usize].lh() != 0 {
+self.temp_ptr = self.vpackage(self.mem[(p + 4) as usize].lh(), 0, ADDITIONAL, 1073741823);
+let t22 = (p + HEIGHT_OFFSET) as usize;
+let t23 = self.mem[(self.temp_ptr + HEIGHT_OFFSET) as usize].int() + self.mem[(self.temp_ptr + DEPTH_OFFSET) as usize].int();
+self.mem[t22].set_int(t23);
 self.free_node(self.temp_ptr, BOX_NODE_SIZE);
 wait = true;
 }
 }
 }
-self.mem[(r + 2 - self.size.mem_min) as usize].set_lh(0);
-n = self.mem[(r - self.size.mem_min) as usize].b1() - MIN_QUARTERWORD;
-self.temp_ptr = self.mem[(self.eqtb[(BOX_BASE + n - ACTIVE_BASE) as usize].rh() + LIST_OFFSET - self.size.mem_min) as usize].rh();
+self.mem[(r + 2) as usize].set_lh(0);
+n = self.mem[r as usize].b1() - MIN_QUARTERWORD;
+self.temp_ptr = self.mem[(self.eqtb[(BOX_BASE + n - ACTIVE_BASE) as usize].rh() + LIST_OFFSET) as usize].rh();
 self.free_node(self.eqtb[(BOX_BASE + n - ACTIVE_BASE) as usize].rh(), BOX_NODE_SIZE);
-let t24 = self.vpackage(self.temp_ptr, 0, ADDITIONAL, 1073741823);
-let t25 = (BOX_BASE + n - ACTIVE_BASE) as usize;
-self.eqtb[t25].set_rh(t24);
+let t25 = self.vpackage(self.temp_ptr, 0, ADDITIONAL, 1073741823);
+let t26 = (BOX_BASE + n - ACTIVE_BASE) as usize;
+self.eqtb[t26].set_rh(t25);
 } else {
-while self.mem[(s - self.size.mem_min) as usize].rh() != 0 {
-s = self.mem[(s - self.size.mem_min) as usize].rh();
+while self.mem[s as usize].rh() != 0 {
+s = self.mem[s as usize].rh();
 }
-self.mem[(r + 2 - self.size.mem_min) as usize].set_rh(s);
+self.mem[(r + 2) as usize].set_rh(s);
 }
 }
-let t27 = (prev_p - self.size.mem_min) as usize;
-let t28 = self.mem[(p - self.size.mem_min) as usize].rh();
-self.mem[t27].set_rh(t28);
-self.mem[(p - self.size.mem_min) as usize].set_rh(0);
+let t28 = prev_p as usize;
+let t29 = self.mem[p as usize].rh();
+self.mem[t28].set_rh(t29);
+self.mem[p as usize].set_rh(0);
 if wait {
-self.mem[(q - self.size.mem_min) as usize].set_rh(p);
+self.mem[q as usize].set_rh(p);
 q = p;
 self.insert_penalties = self.insert_penalties + 1;
 } else {
-self.delete_glue_ref(self.mem[(p + 4 - self.size.mem_min) as usize].rh());
+self.delete_glue_ref(self.mem[(p + 4) as usize].rh());
 self.free_node(p, INS_NODE_SIZE);
 }
 p = prev_p;
 }
 } else {
-if self.mem[(p - self.size.mem_min) as usize].b0() == MARK_NODE {
+if self.mem[p as usize].b0() == MARK_NODE {
+if self.mem[(p + 1) as usize].lh() != 0 {
+self.find_sa_element(MARK_VAL, self.mem[(p + 1) as usize].lh(), true);
+if self.mem[(self.cur_ptr + 1) as usize].rh() == 0 {
+let t32 = (self.cur_ptr + 1) as usize;
+let t33 = self.mem[(p + 1) as usize].rh();
+self.mem[t32].set_rh(t33);
+let t34 = self.mem[(p + 1) as usize].rh() as usize;
+let t35 = self.mem[self.mem[(p + 1) as usize].rh() as usize].lh() + 1;
+self.mem[t34].set_lh(t35);
+}
+if self.mem[(self.cur_ptr + 2) as usize].lh() != 0 {
+self.delete_token_ref(self.mem[(self.cur_ptr + 2) as usize].lh());
+}
+let t36 = (self.cur_ptr + 2) as usize;
+let t37 = self.mem[(p + 1) as usize].rh();
+self.mem[t36].set_lh(t37);
+let t38 = self.mem[(p + 1) as usize].rh() as usize;
+let t39 = self.mem[self.mem[(p + 1) as usize].rh() as usize].lh() + 1;
+self.mem[t38].set_lh(t39);
+} else {
 if self.cur_mark[(FIRST_MARK_CODE - TOP_MARK_CODE) as usize] == 0 {
-let t31 = (FIRST_MARK_CODE - TOP_MARK_CODE) as usize;
-let t32 = self.mem[(p + 1 - self.size.mem_min) as usize].int();
-self.cur_mark[t31] = t32;
-let t33 = (self.cur_mark[(FIRST_MARK_CODE - TOP_MARK_CODE) as usize] - self.size.mem_min) as usize;
-let t34 = self.mem[(self.cur_mark[(FIRST_MARK_CODE - TOP_MARK_CODE) as usize] - self.size.mem_min) as usize].lh() + 1;
-self.mem[t33].set_lh(t34);
+let t40 = (FIRST_MARK_CODE - TOP_MARK_CODE) as usize;
+let t41 = self.mem[(p + 1) as usize].rh();
+self.cur_mark[t40] = t41;
+let t42 = self.cur_mark[(FIRST_MARK_CODE - TOP_MARK_CODE) as usize] as usize;
+let t43 = self.mem[self.cur_mark[(FIRST_MARK_CODE - TOP_MARK_CODE) as usize] as usize].lh() + 1;
+self.mem[t42].set_lh(t43);
 }
 if self.cur_mark[(BOT_MARK_CODE - TOP_MARK_CODE) as usize] != 0 {
 self.delete_token_ref(self.cur_mark[(BOT_MARK_CODE - TOP_MARK_CODE) as usize]);
 }
-let t35 = (BOT_MARK_CODE - TOP_MARK_CODE) as usize;
-let t36 = self.mem[(p + 1 - self.size.mem_min) as usize].int();
-self.cur_mark[t35] = t36;
-let t37 = (self.cur_mark[(BOT_MARK_CODE - TOP_MARK_CODE) as usize] - self.size.mem_min) as usize;
-let t38 = self.mem[(self.cur_mark[(BOT_MARK_CODE - TOP_MARK_CODE) as usize] - self.size.mem_min) as usize].lh() + 1;
-self.mem[t37].set_lh(t38);
+let t44 = (BOT_MARK_CODE - TOP_MARK_CODE) as usize;
+let t45 = self.mem[(p + 1) as usize].rh();
+self.cur_mark[t44] = t45;
+let t46 = self.cur_mark[(BOT_MARK_CODE - TOP_MARK_CODE) as usize] as usize;
+let t47 = self.mem[self.cur_mark[(BOT_MARK_CODE - TOP_MARK_CODE) as usize] as usize].lh() + 1;
+self.mem[t46].set_lh(t47);
+}
 }
 }
 prev_p = p;
-p = self.mem[(prev_p - self.size.mem_min) as usize].rh();
+p = self.mem[prev_p as usize].rh();
 }
 self.eqtb[(GLUE_BASE + SPLIT_TOP_SKIP_CODE - ACTIVE_BASE) as usize].set_rh(save_split_top_skip);
 if p != 0 {
-if self.mem[(self.size.mem_top - 1 - self.size.mem_min) as usize].rh() == 0 {
+if self.mem[(self.size.mem_top - 1) as usize].rh() == 0 {
 if self.nest_ptr == 0 {
 self.cur_list.tail_field = self.page_tail;
 } else {
-let t40 = 0;
-let t41 = self.page_tail;
-self.nest[t40].tail_field = t41;
+let t49 = 0;
+let t50 = self.page_tail;
+self.nest[t49].tail_field = t50;
 }
 }
-let t42 = (self.page_tail - self.size.mem_min) as usize;
-let t43 = self.mem[(self.size.mem_top - 1 - self.size.mem_min) as usize].rh();
-self.mem[t42].set_rh(t43);
-self.mem[(self.size.mem_top - 1 - self.size.mem_min) as usize].set_rh(p);
-self.mem[(prev_p - self.size.mem_min) as usize].set_rh(0);
+let t51 = self.page_tail as usize;
+let t52 = self.mem[(self.size.mem_top - 1) as usize].rh();
+self.mem[t51].set_rh(t52);
+self.mem[(self.size.mem_top - 1) as usize].set_rh(p);
+let t54 = prev_p as usize;
+self.mem[t54].set_rh(0);
 }
 save_vbadness = self.eqtb[(INT_BASE + VBADNESS_CODE - ACTIVE_BASE) as usize].int();
 self.eqtb[(INT_BASE + VBADNESS_CODE - ACTIVE_BASE) as usize].set_int(INF_BAD);
 save_vfuzz = self.eqtb[(DIMEN_BASE + VFUZZ_CODE - ACTIVE_BASE) as usize].int();
 self.eqtb[(DIMEN_BASE + VFUZZ_CODE - ACTIVE_BASE) as usize].set_int(1073741823);
-let t48 = self.vpackage(self.mem[(self.size.mem_top - 2 - self.size.mem_min) as usize].rh(), self.best_size, EXACTLY, self.page_max_depth);
-let t49 = (BOX_BASE + 255 - ACTIVE_BASE) as usize;
-self.eqtb[t49].set_rh(t48);
+let t57 = self.vpackage(self.mem[(self.size.mem_top - 2) as usize].rh(), self.best_size, EXACTLY, self.page_max_depth);
+let t58 = (BOX_BASE + 255 - ACTIVE_BASE) as usize;
+self.eqtb[t58].set_rh(t57);
 self.eqtb[(INT_BASE + VBADNESS_CODE - ACTIVE_BASE) as usize].set_int(save_vbadness);
 self.eqtb[(DIMEN_BASE + VFUZZ_CODE - ACTIVE_BASE) as usize].set_int(save_vfuzz);
 if self.last_glue != 268435455 {
@@ -18321,46 +22611,52 @@ self.delete_glue_ref(self.last_glue);
 }
 self.page_contents = EMPTY;
 self.page_tail = self.size.mem_top - 2;
-self.mem[(self.size.mem_top - 2 - self.size.mem_min) as usize].set_rh(0);
+self.mem[(self.size.mem_top - 2) as usize].set_rh(0);
 self.last_glue = 268435455;
 self.last_penalty = 0;
 self.last_kern = 0;
+self.last_node_type = -1;
 self.page_so_far[7] = 0;
 self.page_max_depth = 0;
 if q != (self.size.mem_top - 4) {
-let t54 = (self.size.mem_top - 2 - self.size.mem_min) as usize;
-let t55 = self.mem[(self.size.mem_top - 4 - self.size.mem_min) as usize].rh();
-self.mem[t54].set_rh(t55);
+let t63 = (self.size.mem_top - 2) as usize;
+let t64 = self.mem[(self.size.mem_top - 4) as usize].rh();
+self.mem[t63].set_rh(t64);
 self.page_tail = q;
 }
-r = self.mem[(self.size.mem_top - self.size.mem_min) as usize].rh();
+r = self.mem[self.size.mem_top as usize].rh();
 while r != self.size.mem_top {
-q = self.mem[(r - self.size.mem_min) as usize].rh();
+q = self.mem[r as usize].rh();
 self.free_node(r, PAGE_INS_NODE_SIZE);
 r = q;
 }
-self.mem[(self.size.mem_top - self.size.mem_min) as usize].set_rh(self.size.mem_top);
+self.mem[self.size.mem_top as usize].set_rh(self.size.mem_top);
+if self.sa_root[(MARK_VAL - INT_VAL) as usize] != 0 {
+if self.do_marks(2, 0, self.sa_root[(MARK_VAL - INT_VAL) as usize]) {
+self.sa_root[(MARK_VAL - INT_VAL) as usize] = 0;
+}
+}
 if (self.cur_mark[(TOP_MARK_CODE - TOP_MARK_CODE) as usize] != 0) && (self.cur_mark[(FIRST_MARK_CODE - TOP_MARK_CODE) as usize] == 0) {
-let t57 = (FIRST_MARK_CODE - TOP_MARK_CODE) as usize;
-let t58 = self.cur_mark[(TOP_MARK_CODE - TOP_MARK_CODE) as usize];
-self.cur_mark[t57] = t58;
-let t59 = (self.cur_mark[(TOP_MARK_CODE - TOP_MARK_CODE) as usize] - self.size.mem_min) as usize;
-let t60 = self.mem[(self.cur_mark[(TOP_MARK_CODE - TOP_MARK_CODE) as usize] - self.size.mem_min) as usize].lh() + 1;
-self.mem[t59].set_lh(t60);
+let t67 = (FIRST_MARK_CODE - TOP_MARK_CODE) as usize;
+let t68 = self.cur_mark[(TOP_MARK_CODE - TOP_MARK_CODE) as usize];
+self.cur_mark[t67] = t68;
+let t69 = self.cur_mark[(TOP_MARK_CODE - TOP_MARK_CODE) as usize] as usize;
+let t70 = self.mem[self.cur_mark[(TOP_MARK_CODE - TOP_MARK_CODE) as usize] as usize].lh() + 1;
+self.mem[t69].set_lh(t70);
 }
 'exit_on1: {
 if self.eqtb[(OUTPUT_ROUTINE_LOC - ACTIVE_BASE) as usize].rh() != 0 {
 if self.dead_cycles >= self.eqtb[(INT_BASE + MAX_DEAD_CYCLES_CODE - ACTIVE_BASE) as usize].int() {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1005);
+self.print_nl(263);
+self.print(1017);
 self.print_int(self.dead_cycles);
-self.print(1006);
+self.print(1018);
 self.help_ptr = 3;
-self.help_line[2] = 1007;
-self.help_line[1] = 1008;
-self.help_line[0] = 1009;
+self.help_line[2] = 1019;
+self.help_line[1] = 1020;
+self.help_line[0] = 1021;
 self.error();
 } else {
 self.output_active = true;
@@ -18376,26 +22672,28 @@ self.scan_left_brace();
 break 'exit_on1;
 }
 }
-if self.mem[(self.size.mem_top - 2 - self.size.mem_min) as usize].rh() != 0 {
-if self.mem[(self.size.mem_top - 1 - self.size.mem_min) as usize].rh() == 0 {
+if self.mem[(self.size.mem_top - 2) as usize].rh() != 0 {
+if self.mem[(self.size.mem_top - 1) as usize].rh() == 0 {
 if self.nest_ptr == 0 {
 self.cur_list.tail_field = self.page_tail;
 } else {
-let t64 = 0;
-let t65 = self.page_tail;
-self.nest[t64].tail_field = t65;
+let t74 = 0;
+let t75 = self.page_tail;
+self.nest[t74].tail_field = t75;
 }
 } else {
-let t66 = (self.page_tail - self.size.mem_min) as usize;
-let t67 = self.mem[(self.size.mem_top - 1 - self.size.mem_min) as usize].rh();
-self.mem[t66].set_rh(t67);
+let t76 = self.page_tail as usize;
+let t77 = self.mem[(self.size.mem_top - 1) as usize].rh();
+self.mem[t76].set_rh(t77);
 }
-let t68 = (self.size.mem_top - 1 - self.size.mem_min) as usize;
-let t69 = self.mem[(self.size.mem_top - 2 - self.size.mem_min) as usize].rh();
-self.mem[t68].set_rh(t69);
-self.mem[(self.size.mem_top - 2 - self.size.mem_min) as usize].set_rh(0);
+let t78 = (self.size.mem_top - 1) as usize;
+let t79 = self.mem[(self.size.mem_top - 2) as usize].rh();
+self.mem[t78].set_rh(t79);
+self.mem[(self.size.mem_top - 2) as usize].set_rh(0);
 self.page_tail = self.size.mem_top - 2;
 }
+self.flush_node_list(self.disc_ptr[(LAST_BOX_CODE - COPY_CODE) as usize]);
+self.disc_ptr[(LAST_BOX_CODE - COPY_CODE) as usize] = 0;
 self.ship_out(self.eqtb[(BOX_BASE + 255 - ACTIVE_BASE) as usize].rh());
 self.eqtb[(BOX_BASE + 255 - ACTIVE_BASE) as usize].set_rh(0);
 }
@@ -18413,13 +22711,13 @@ self.main_p = self.font_glue[(self.eqtb[(CUR_FONT_LOC - ACTIVE_BASE) as usize].r
 if self.main_p == 0 {
 self.main_p = self.new_spec(self.size.mem_bot);
 self.main_k = self.param_base[(self.eqtb[(CUR_FONT_LOC - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize] + SPACE_CODE;
-let t1 = (self.main_p + WIDTH_OFFSET - self.size.mem_min) as usize;
+let t1 = (self.main_p + WIDTH_OFFSET) as usize;
 let t2 = self.font_info[self.main_k as usize].int();
 self.mem[t1].set_int(t2);
-let t3 = (self.main_p + 2 - self.size.mem_min) as usize;
+let t3 = (self.main_p + 2) as usize;
 let t4 = self.font_info[(self.main_k + 1) as usize].int();
 self.mem[t3].set_int(t4);
-let t5 = (self.main_p + 3 - self.size.mem_min) as usize;
+let t5 = (self.main_p + 3) as usize;
 let t6 = self.font_info[(self.main_k + 2) as usize].int();
 self.mem[t5].set_int(t6);
 let t7 = (self.eqtb[(CUR_FONT_LOC - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize;
@@ -18429,21 +22727,21 @@ self.font_glue[t7] = t8;
 }
 self.main_p = self.new_spec(self.main_p);
 if self.cur_list.aux_field.lh() >= 2000 {
-let t9 = (self.main_p + WIDTH_OFFSET - self.size.mem_min) as usize;
-let t10 = self.mem[(self.main_p + WIDTH_OFFSET - self.size.mem_min) as usize].int() + self.font_info[(EXTRA_SPACE_CODE + self.param_base[(self.eqtb[(CUR_FONT_LOC - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
+let t9 = (self.main_p + WIDTH_OFFSET) as usize;
+let t10 = self.mem[(self.main_p + WIDTH_OFFSET) as usize].int() + self.font_info[(EXTRA_SPACE_CODE + self.param_base[(self.eqtb[(CUR_FONT_LOC - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
 self.mem[t9].set_int(t10);
 }
-let t11 = self.xn_over_d(self.mem[(self.main_p + 2 - self.size.mem_min) as usize].int(), self.cur_list.aux_field.lh(), 1000);
-let t12 = (self.main_p + 2 - self.size.mem_min) as usize;
+let t11 = self.xn_over_d(self.mem[(self.main_p + 2) as usize].int(), self.cur_list.aux_field.lh(), 1000);
+let t12 = (self.main_p + 2) as usize;
 self.mem[t12].set_int(t11);
-let t13 = self.xn_over_d(self.mem[(self.main_p + 3 - self.size.mem_min) as usize].int(), 1000, self.cur_list.aux_field.lh());
-let t14 = (self.main_p + 3 - self.size.mem_min) as usize;
+let t13 = self.xn_over_d(self.mem[(self.main_p + 3) as usize].int(), 1000, self.cur_list.aux_field.lh());
+let t14 = (self.main_p + 3) as usize;
 self.mem[t14].set_int(t13);
 q = self.new_glue(self.main_p);
-let t15 = (self.main_p - self.size.mem_min) as usize;
+let t15 = self.main_p as usize;
 self.mem[t15].set_rh(0);
 }
-let t16 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t16 = self.cur_list.tail_field as usize;
 self.mem[t16].set_rh(q);
 self.cur_list.tail_field = q;
 }
@@ -18453,31 +22751,31 @@ self.back_input();
 self.cur_tok = MATH_SHIFT_TOKEN + 36;
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1017);
+self.print_nl(263);
+self.print(1029);
 self.help_ptr = 2;
-self.help_line[1] = 1018;
-self.help_line[0] = 1019;
+self.help_line[1] = 1030;
+self.help_line[0] = 1031;
 self.ins_error();
 }
 
 pub fn you_cant(&mut self) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(685);
+self.print_nl(263);
+self.print(694);
 self.print_cmd_chr(self.cur_cmd, self.cur_chr);
-self.print(1020);
+self.print(1032);
 self.print_mode(self.cur_list.mode_field);
 }
 
 pub fn report_illegal_case(&mut self) {
 self.you_cant();
 self.help_ptr = 4;
-self.help_line[3] = 1021;
-self.help_line[2] = 1022;
-self.help_line[1] = 1023;
-self.help_line[0] = 1024;
+self.help_line[3] = 1033;
+self.help_line[2] = 1034;
+self.help_line[1] = 1035;
+self.help_line[0] = 1036;
 self.error();
 }
 
@@ -18501,20 +22799,20 @@ break 'exit_on1;
 }
 self.back_input();
 let t2 = self.new_null_box();
-let t3 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t3 = self.cur_list.tail_field as usize;
 self.mem[t3].set_rh(t2);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
-let t4 = (self.cur_list.tail_field + WIDTH_OFFSET - self.size.mem_min) as usize;
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
+let t4 = (self.cur_list.tail_field + WIDTH_OFFSET) as usize;
 let t5 = self.eqtb[(DIMEN_BASE + HSIZE_CODE - ACTIVE_BASE) as usize].int();
 self.mem[t4].set_int(t5);
 let t6 = self.new_glue((self.size.mem_bot + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE);
-let t7 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t7 = self.cur_list.tail_field as usize;
 self.mem[t7].set_rh(t6);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
 let t8 = self.new_penalty(-1073741824);
-let t9 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t9 = self.cur_list.tail_field as usize;
 self.mem[t9].set_rh(t8);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
 self.build_page();
 }
 result = false;
@@ -18547,15 +22845,15 @@ _ => {
 }
 }
 let t1 = self.new_glue(self.cur_val);
-let t2 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t2 = self.cur_list.tail_field as usize;
 self.mem[t2].set_rh(t1);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
 if s >= SKIP_CODE {
-let t3 = (self.cur_val - self.size.mem_min) as usize;
-let t4 = self.mem[(self.cur_val - self.size.mem_min) as usize].rh() - 1;
+let t3 = self.cur_val as usize;
+let t4 = self.mem[self.cur_val as usize].rh() - 1;
 self.mem[t3].set_rh(t4);
 if s > SKIP_CODE {
-let t5 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t5 = self.cur_list.tail_field as usize;
 self.mem[t5].set_b1(MU_GLUE);
 }
 }
@@ -18566,10 +22864,10 @@ let mut s: i32 = Default::default();
 s = self.cur_chr;
 self.scan_dimen(s == MU_GLUE, false, false);
 let t1 = self.new_kern(self.cur_val);
-let t2 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t2 = self.cur_list.tail_field as usize;
 self.mem[t2].set_rh(t1);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
-let t3 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
+let t3 = self.cur_list.tail_field as usize;
 self.mem[t3].set_b1(s);
 }
 
@@ -18578,51 +22876,51 @@ let mut p: i32 = Default::default();
 if self.cur_group == BOTTOM_LEVEL {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(777);
+self.print_nl(263);
+self.print(788);
 self.print_cmd_chr(self.cur_cmd, self.cur_chr);
 self.help_ptr = 1;
-self.help_line[0] = 1043;
+self.help_line[0] = 1054;
 self.error();
 } else {
 self.back_input();
 p = self.get_avail();
-self.mem[(self.size.mem_top - 3 - self.size.mem_min) as usize].set_rh(p);
+self.mem[(self.size.mem_top - 3) as usize].set_rh(p);
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(625);
+self.print_nl(263);
+self.print(634);
 match self.cur_group {
 14 => { // semi_simple_group
-self.mem[(p - self.size.mem_min) as usize].set_lh(4095 + FROZEN_END_GROUP);
-self.print_esc(516);
+self.mem[p as usize].set_lh(4095 + FROZEN_END_GROUP);
+self.print_esc(519);
 }
 15 => { // math_shift_group
-self.mem[(p - self.size.mem_min) as usize].set_lh(MATH_SHIFT_TOKEN + 36);
+self.mem[p as usize].set_lh(MATH_SHIFT_TOKEN + 36);
 self.print_char(36);
 }
 16 => { // math_left_group
-self.mem[(p - self.size.mem_min) as usize].set_lh(4095 + FROZEN_RIGHT);
+self.mem[p as usize].set_lh(4095 + FROZEN_RIGHT);
 let t6 = self.get_avail();
-let t7 = (p - self.size.mem_min) as usize;
+let t7 = p as usize;
 self.mem[t7].set_rh(t6);
-p = self.mem[(p - self.size.mem_min) as usize].rh();
-self.mem[(p - self.size.mem_min) as usize].set_lh(OTHER_TOKEN + 46);
-self.print_esc(1042);
+p = self.mem[p as usize].rh();
+self.mem[p as usize].set_lh(OTHER_TOKEN + 46);
+self.print_esc(1053);
 }
 _ => {
-self.mem[(p - self.size.mem_min) as usize].set_lh(RIGHT_BRACE_TOKEN + 125);
+self.mem[p as usize].set_lh(RIGHT_BRACE_TOKEN + 125);
 self.print_char(125);
 }
 }
-self.print(626);
-self.begin_token_list(self.mem[(self.size.mem_top - 3 - self.size.mem_min) as usize].rh(), INSERTED);
+self.print(635);
+self.begin_token_list(self.mem[(self.size.mem_top - 3) as usize].rh(), INSERTED);
 self.help_ptr = 5;
-self.help_line[4] = 1037;
-self.help_line[3] = 1038;
-self.help_line[2] = 1039;
-self.help_line[1] = 1040;
-self.help_line[0] = 1041;
+self.help_line[4] = 1048;
+self.help_line[3] = 1049;
+self.help_line[2] = 1050;
+self.help_line[1] = 1051;
+self.help_line[0] = 1052;
 self.error();
 }
 }
@@ -18630,43 +22928,44 @@ self.error();
 pub fn extra_right_brace(&mut self) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1048);
+self.print_nl(263);
+self.print(1059);
 match self.cur_group {
 14 => { // semi_simple_group
-self.print_esc(516);
+self.print_esc(519);
 }
 15 => { // math_shift_group
 self.print_char(36);
 }
 16 => { // math_left_group
-self.print_esc(877);
+self.print_esc(888);
 }
 _ => {
 }
 }
 self.help_ptr = 5;
-self.help_line[4] = 1049;
-self.help_line[3] = 1050;
-self.help_line[2] = 1051;
-self.help_line[1] = 1052;
-self.help_line[0] = 1053;
+self.help_line[4] = 1060;
+self.help_line[3] = 1061;
+self.help_line[2] = 1062;
+self.help_line[1] = 1063;
+self.help_line[0] = 1064;
 self.error();
 self.align_state = self.align_state + 1;
 }
 
 pub fn box_end(&mut self, mut box_context: i32) {
 let mut p: i32 = Default::default();
+let mut a: i32 = Default::default();
 if box_context < 1073741824 {
 if self.cur_box != 0 {
-let t1 = (self.cur_box + 4 - self.size.mem_min) as usize;
+let t1 = (self.cur_box + 4) as usize;
 self.mem[t1].set_int(box_context);
 if self.cur_list.mode_field.abs() == VMODE {
 self.append_to_vlist(self.cur_box);
 if self.adjust_tail != 0 {
 if (self.size.mem_top - 5) != self.adjust_tail {
-let t2 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-let t3 = self.mem[(self.size.mem_top - 5 - self.size.mem_min) as usize].rh();
+let t2 = self.cur_list.tail_field as usize;
+let t3 = self.mem[(self.size.mem_top - 5) as usize].rh();
 self.mem[t2].set_rh(t3);
 self.cur_list.tail_field = self.adjust_tail;
 }
@@ -18680,48 +22979,64 @@ if self.cur_list.mode_field.abs() == HMODE {
 self.cur_list.aux_field.set_lh(1000);
 } else {
 p = self.new_noad();
-self.mem[(p + 1 - self.size.mem_min) as usize].set_rh(SUB_BOX);
-let t5 = (p + 1 - self.size.mem_min) as usize;
+self.mem[(p + 1) as usize].set_rh(SUB_BOX);
+let t5 = (p + 1) as usize;
 let t6 = self.cur_box;
 self.mem[t5].set_lh(t6);
 self.cur_box = p;
 }
-let t7 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t7 = self.cur_list.tail_field as usize;
 let t8 = self.cur_box;
 self.mem[t7].set_rh(t8);
 self.cur_list.tail_field = self.cur_box;
 }
 }
 } else {
-if box_context < (1073741824 + 512) {
-if box_context < (1073741824 + 256) {
-self.eq_define((BOX_BASE - 1073741824) + box_context, BOX_REF, self.cur_box);
+if box_context < 1073807360 {
+if box_context < 1073774592 {
+self.cur_val = box_context - 1073741824;
+a = 0;
 } else {
-self.geq_define(((BOX_BASE - 1073741824) - 256) + box_context, BOX_REF, self.cur_box);
+self.cur_val = box_context - 1073774592;
+a = 4;
+}
+if self.cur_val < 256 {
+if a >= 4 {
+self.geq_define(BOX_BASE + self.cur_val, BOX_REF, self.cur_box);
+} else {
+self.eq_define(BOX_BASE + self.cur_val, BOX_REF, self.cur_box);
+}
+} else {
+self.find_sa_element(4, self.cur_val, true);
+if a >= 4 {
+self.gsa_def(self.cur_ptr, self.cur_box);
+} else {
+self.sa_def(self.cur_ptr, self.cur_box);
+}
 }
 } else {
 if self.cur_box != 0 {
-if box_context > (1073741824 + 512) {
+if box_context > 1073807360 {
 loop {
 self.get_x_token();
 if (self.cur_cmd != SPACER) && (self.cur_cmd != RELAX) { break; } }
 if ((self.cur_cmd == HSKIP) && (self.cur_list.mode_field.abs() != VMODE)) || ((self.cur_cmd == VSKIP) && (self.cur_list.mode_field.abs() == VMODE)) {
 self.append_glue();
-let t9 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-let t10 = box_context - ((1073741824 + 513) - A_LEADERS);
+let t9 = self.cur_list.tail_field as usize;
+let t10 = box_context - (1073807361 - A_LEADERS);
 self.mem[t9].set_b1(t10);
-let t11 = (self.cur_list.tail_field + 1 - self.size.mem_min) as usize;
+let t11 = (self.cur_list.tail_field + 1) as usize;
 let t12 = self.cur_box;
 self.mem[t11].set_rh(t12);
 } else {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1066);
+self.print_nl(263);
+self.print(1077);
 self.help_ptr = 3;
-self.help_line[2] = 1067;
-self.help_line[1] = 1068;
-self.help_line[0] = 1069;
+self.help_line[2] = 1078;
+self.help_line[1] = 1079;
+self.help_line[0] = 1080;
 self.back_error();
 self.flush_node_list(self.cur_box);
 }
@@ -18736,59 +23051,125 @@ self.ship_out(self.cur_box);
 pub fn begin_box(&mut self, mut box_context: i32) {
 let mut p: i32 = Default::default();
 let mut q: i32 = Default::default();
+let mut r: i32 = Default::default();
+let mut fm: bool = Default::default();
+let mut tx: i32 = Default::default();
 let mut m: i32 = Default::default();
 let mut k: i32 = Default::default();
 let mut n: i32 = Default::default();
 'exit_on1: {
 match self.cur_chr {
 0 => { // box_code
-self.scan_eight_bit_int();
+self.scan_register_num();
+if self.cur_val < 256 {
 self.cur_box = self.eqtb[(BOX_BASE + self.cur_val - ACTIVE_BASE) as usize].rh();
+} else {
+self.find_sa_element(4, self.cur_val, false);
+if self.cur_ptr == 0 {
+self.cur_box = 0;
+} else {
+self.cur_box = self.mem[(self.cur_ptr + 1) as usize].rh();
+}
+}
+if self.cur_val < 256 {
 let t2 = (BOX_BASE + self.cur_val - ACTIVE_BASE) as usize;
 self.eqtb[t2].set_rh(0);
+} else {
+self.find_sa_element(4, self.cur_val, false);
+if self.cur_ptr != 0 {
+let t3 = (self.cur_ptr + 1) as usize;
+self.mem[t3].set_rh(0);
+let t4 = (self.cur_ptr + 1) as usize;
+let t5 = self.mem[(self.cur_ptr + 1) as usize].lh() + 1;
+self.mem[t4].set_lh(t5);
+self.delete_sa_ref(self.cur_ptr);
+}
+}
 }
 1 => { // copy_code
-self.scan_eight_bit_int();
-self.cur_box = self.copy_node_list(self.eqtb[(BOX_BASE + self.cur_val - ACTIVE_BASE) as usize].rh());
+self.scan_register_num();
+if self.cur_val < 256 {
+q = self.eqtb[(BOX_BASE + self.cur_val - ACTIVE_BASE) as usize].rh();
+} else {
+self.find_sa_element(4, self.cur_val, false);
+if self.cur_ptr == 0 {
+q = 0;
+} else {
+q = self.mem[(self.cur_ptr + 1) as usize].rh();
+}
+}
+self.cur_box = self.copy_node_list(q);
 }
 2 => { // last_box_code
 self.cur_box = 0;
 if self.cur_list.mode_field.abs() == MMODE {
 self.you_cant();
 self.help_ptr = 1;
-self.help_line[0] = 1070;
+self.help_line[0] = 1082;
 self.error();
 } else {
 if (self.cur_list.mode_field == VMODE) && (self.cur_list.head_field == self.cur_list.tail_field) {
 self.you_cant();
 self.help_ptr = 2;
-self.help_line[1] = 1071;
-self.help_line[0] = 1072;
+self.help_line[1] = 1083;
+self.help_line[0] = 1084;
 self.error();
 } else {
-if !(self.cur_list.tail_field >= self.hi_mem_min) {
-if (self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].b0() == HLIST_NODE) || (self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].b0() == VLIST_NODE) {
-q = self.cur_list.head_field;
-'done_on6: {
+tx = self.cur_list.tail_field;
+if !(tx >= self.hi_mem_min) {
+if (self.mem[tx as usize].b0() == MATH_NODE) && (self.mem[tx as usize].b1() == END_M_CODE) {
+r = self.cur_list.head_field;
 loop {
+q = r;
+r = self.mem[q as usize].rh();
+if r == tx { break; } }
+tx = q;
+}
+}
+'done_on9: {
+if !(tx >= self.hi_mem_min) {
+if (self.mem[tx as usize].b0() == HLIST_NODE) || (self.mem[tx as usize].b0() == VLIST_NODE) {
+q = self.cur_list.head_field;
+p = 0;
+loop {
+r = p;
 p = q;
+fm = false;
 if !(q >= self.hi_mem_min) {
-if self.mem[(q - self.size.mem_min) as usize].b0() == DISC_NODE {
-for t7 in 1..=self.mem[(q - self.size.mem_min) as usize].b1() { m = t7;
-p = self.mem[(p - self.size.mem_min) as usize].rh();
+if self.mem[q as usize].b0() == DISC_NODE {
+for t10 in 1..=self.mem[q as usize].b1() { m = t10;
+p = self.mem[p as usize].rh();
 }
-if p == self.cur_list.tail_field {
-break 'done_on6;
+if p == tx {
+break 'done_on9;
+}
+} else {
+if (self.mem[q as usize].b0() == MATH_NODE) && (self.mem[q as usize].b1() == BEGIN_M_CODE) {
+fm = true;
 }
 }
 }
-q = self.mem[(p - self.size.mem_min) as usize].rh();
-if q == self.cur_list.tail_field { break; } }
-self.cur_box = self.cur_list.tail_field;
-let t8 = (self.cur_box + 4 - self.size.mem_min) as usize;
-self.mem[t8].set_int(0);
+q = self.mem[p as usize].rh();
+if q == tx { break; } }
+q = self.mem[tx as usize].rh();
+self.mem[p as usize].set_rh(q);
+self.mem[tx as usize].set_rh(0);
+if q == 0 {
+if fm {
+self.confusion(1081);
+} else {
 self.cur_list.tail_field = p;
-self.mem[(p - self.size.mem_min) as usize].set_rh(0);
+}
+} else {
+if fm {
+self.cur_list.tail_field = r;
+self.mem[r as usize].set_rh(0);
+self.flush_node_list(p);
+}
+}
+self.cur_box = tx;
+let t14 = (self.cur_box + 4) as usize;
+self.mem[t14].set_int(0);
 }
 }
 }
@@ -18796,16 +23177,16 @@ self.mem[(p - self.size.mem_min) as usize].set_rh(0);
 }
 }
 3 => { // vsplit_code
-self.scan_eight_bit_int();
+self.scan_register_num();
 n = self.cur_val;
-if !self.scan_keyword(842) {
+if !self.scan_keyword(853) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1073);
+self.print_nl(263);
+self.print(1085);
 self.help_ptr = 2;
-self.help_line[1] = 1074;
-self.help_line[0] = 1075;
+self.help_line[1] = 1086;
+self.help_line[0] = 1087;
 self.error();
 }
 self.scan_dimen(false, false, false);
@@ -18813,8 +23194,8 @@ self.cur_box = self.vsplit(n, self.cur_val);
 }
 _ => {
 k = self.cur_chr - VTOP_CODE;
-let t12 = (self.save_ptr + 0) as usize;
-self.save_stack[t12].set_int(box_context);
+let t17 = (self.save_ptr + 0) as usize;
+self.save_stack[t17].set_int(box_context);
 if k == HMODE {
 if (box_context < 1073741824) && (self.cur_list.mode_field.abs() == VMODE) {
 self.scan_spec(ADJUSTED_HBOX_GROUP, true);
@@ -18857,18 +23238,18 @@ if (self.cur_cmd != SPACER) && (self.cur_cmd != RELAX) { break; } }
 if self.cur_cmd == MAKE_BOX {
 self.begin_box(box_context);
 } else {
-if (box_context >= (1073741824 + 513)) && ((self.cur_cmd == HRULE) || (self.cur_cmd == VRULE)) {
+if (box_context >= 1073807361) && ((self.cur_cmd == HRULE) || (self.cur_cmd == VRULE)) {
 self.cur_box = self.scan_rule_spec();
 self.box_end(box_context);
 } else {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1076);
+self.print_nl(263);
+self.print(1088);
 self.help_ptr = 3;
-self.help_line[2] = 1077;
-self.help_line[1] = 1078;
-self.help_line[0] = 1079;
+self.help_line[2] = 1089;
+self.help_line[1] = 1090;
+self.help_line[0] = 1091;
 self.back_error();
 }
 }
@@ -18882,21 +23263,21 @@ d = self.eqtb[(DIMEN_BASE + BOX_MAX_DEPTH_CODE - ACTIVE_BASE) as usize].int();
 self.unsave();
 self.save_ptr = self.save_ptr - 3;
 if self.cur_list.mode_field == (-HMODE) {
-self.cur_box = self.hpack(self.mem[(self.cur_list.head_field - self.size.mem_min) as usize].rh(), self.save_stack[(self.save_ptr + 2) as usize].int(), self.save_stack[(self.save_ptr + 1) as usize].int());
+self.cur_box = self.hpack(self.mem[self.cur_list.head_field as usize].rh(), self.save_stack[(self.save_ptr + 2) as usize].int(), self.save_stack[(self.save_ptr + 1) as usize].int());
 } else {
-self.cur_box = self.vpackage(self.mem[(self.cur_list.head_field - self.size.mem_min) as usize].rh(), self.save_stack[(self.save_ptr + 2) as usize].int(), self.save_stack[(self.save_ptr + 1) as usize].int(), d);
+self.cur_box = self.vpackage(self.mem[self.cur_list.head_field as usize].rh(), self.save_stack[(self.save_ptr + 2) as usize].int(), self.save_stack[(self.save_ptr + 1) as usize].int(), d);
 if c == VTOP_CODE {
 h = 0;
-p = self.mem[(self.cur_box + LIST_OFFSET - self.size.mem_min) as usize].rh();
+p = self.mem[(self.cur_box + LIST_OFFSET) as usize].rh();
 if p != 0 {
-if self.mem[(p - self.size.mem_min) as usize].b0() <= RULE_NODE {
-h = self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+if self.mem[p as usize].b0() <= RULE_NODE {
+h = self.mem[(p + HEIGHT_OFFSET) as usize].int();
 }
 }
-let t1 = (self.cur_box + DEPTH_OFFSET - self.size.mem_min) as usize;
-let t2 = (self.mem[(self.cur_box + DEPTH_OFFSET - self.size.mem_min) as usize].int() - h) + self.mem[(self.cur_box + HEIGHT_OFFSET - self.size.mem_min) as usize].int();
+let t1 = (self.cur_box + DEPTH_OFFSET) as usize;
+let t2 = (self.mem[(self.cur_box + DEPTH_OFFSET) as usize].int() - h) + self.mem[(self.cur_box + HEIGHT_OFFSET) as usize].int();
 self.mem[t1].set_int(t2);
-let t3 = (self.cur_box + HEIGHT_OFFSET - self.size.mem_min) as usize;
+let t3 = (self.cur_box + HEIGHT_OFFSET) as usize;
 self.mem[t3].set_int(h);
 }
 }
@@ -18921,9 +23302,9 @@ pub fn new_graf(&mut self, mut indented: bool) {
 self.cur_list.pg_field = 0;
 if (self.cur_list.mode_field == VMODE) || (self.cur_list.head_field != self.cur_list.tail_field) {
 let t1 = self.new_param_glue(PAR_SKIP_CODE);
-let t2 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t2 = self.cur_list.tail_field as usize;
 self.mem[t2].set_rh(t1);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
 }
 self.push_nest();
 self.cur_list.mode_field = HMODE;
@@ -18943,10 +23324,10 @@ self.cur_list.pg_field = t3;
 if indented {
 let t4 = self.new_null_box();
 self.cur_list.tail_field = t4;
-let t5 = (self.cur_list.head_field - self.size.mem_min) as usize;
+let t5 = self.cur_list.head_field as usize;
 let t6 = self.cur_list.tail_field;
 self.mem[t5].set_rh(t6);
-let t7 = (self.cur_list.tail_field + WIDTH_OFFSET - self.size.mem_min) as usize;
+let t7 = (self.cur_list.tail_field + WIDTH_OFFSET) as usize;
 let t8 = self.eqtb[(DIMEN_BASE + PAR_INDENT_CODE - ACTIVE_BASE) as usize].int();
 self.mem[t7].set_int(t8);
 }
@@ -18963,20 +23344,20 @@ let mut p: i32 = Default::default();
 let mut q: i32 = Default::default();
 if self.cur_chr > 0 {
 p = self.new_null_box();
-let t1 = (p + WIDTH_OFFSET - self.size.mem_min) as usize;
+let t1 = (p + WIDTH_OFFSET) as usize;
 let t2 = self.eqtb[(DIMEN_BASE + PAR_INDENT_CODE - ACTIVE_BASE) as usize].int();
 self.mem[t1].set_int(t2);
 if self.cur_list.mode_field.abs() == HMODE {
 self.cur_list.aux_field.set_lh(1000);
 } else {
 q = self.new_noad();
-self.mem[(q + 1 - self.size.mem_min) as usize].set_rh(SUB_BOX);
-self.mem[(q + 1 - self.size.mem_min) as usize].set_lh(p);
+self.mem[(q + 1) as usize].set_rh(SUB_BOX);
+self.mem[(q + 1) as usize].set_lh(p);
 p = q;
 }
-let t5 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t5 = self.cur_list.tail_field as usize;
 self.mem[t5].set_rh(p);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
 }
 }
 
@@ -18987,13 +23368,13 @@ self.off_save();
 } else {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(685);
-self.print_esc(521);
-self.print(1082);
+self.print_nl(263);
+self.print(694);
+self.print_esc(524);
+self.print(1094);
 self.help_ptr = 2;
-self.help_line[1] = 1083;
-self.help_line[0] = 1084;
+self.help_line[1] = 1095;
+self.help_line[0] = 1096;
 self.error();
 }
 } else {
@@ -19009,7 +23390,11 @@ if self.cur_list.mode_field == HMODE {
 if self.cur_list.head_field == self.cur_list.tail_field {
 self.pop_nest();
 } else {
-self.line_break(self.eqtb[(INT_BASE + WIDOW_PENALTY_CODE - ACTIVE_BASE) as usize].int());
+self.line_break(false);
+}
+if self.cur_list.etex_aux_field != 0 {
+self.flush_list(self.cur_list.etex_aux_field);
+self.cur_list.etex_aux_field = 0;
 }
 self.normal_paragraph();
 self.error_count = 0;
@@ -19024,12 +23409,12 @@ self.scan_eight_bit_int();
 if self.cur_val == 255 {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1085);
-self.print_esc(330);
+self.print_nl(263);
+self.print(1097);
+self.print_esc(331);
 self.print_int(255);
 self.help_ptr = 1;
-self.help_line[0] = 1086;
+self.help_line[0] = 1098;
 self.error();
 self.cur_val = 0;
 }
@@ -19048,24 +23433,33 @@ self.cur_list.aux_field.set_int(-65536000);
 
 pub fn make_mark(&mut self) {
 let mut p: i32 = Default::default();
+let mut c: i32 = Default::default();
+if self.cur_chr == 0 {
+c = 0;
+} else {
+self.scan_register_num();
+c = self.cur_val;
+}
 p = self.scan_toks(false, true);
 p = self.get_node(SMALL_NODE_SIZE);
-self.mem[(p - self.size.mem_min) as usize].set_b0(MARK_NODE);
-self.mem[(p - self.size.mem_min) as usize].set_b1(0);
-let t3 = (p + 1 - self.size.mem_min) as usize;
-let t4 = self.def_ref;
-self.mem[t3].set_int(t4);
-let t5 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-self.mem[t5].set_rh(p);
+let t1 = (p + 1) as usize;
+self.mem[t1].set_lh(c);
+self.mem[p as usize].set_b0(MARK_NODE);
+self.mem[p as usize].set_b1(0);
+let t4 = (p + 1) as usize;
+let t5 = self.def_ref;
+self.mem[t4].set_rh(t5);
+let t6 = self.cur_list.tail_field as usize;
+self.mem[t6].set_rh(p);
 self.cur_list.tail_field = p;
 }
 
 pub fn append_penalty(&mut self) {
 self.scan_int();
 let t1 = self.new_penalty(self.cur_val);
-let t2 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t2 = self.cur_list.tail_field as usize;
 self.mem[t2].set_rh(t1);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
 if self.cur_list.mode_field == VMODE {
 self.build_page();
 }
@@ -19074,44 +23468,79 @@ self.build_page();
 pub fn delete_last(&mut self) {
 let mut p: i32 = Default::default();
 let mut q: i32 = Default::default();
+let mut r: i32 = Default::default();
+let mut fm: bool = Default::default();
+let mut tx: i32 = Default::default();
 let mut m: i32 = Default::default();
 'exit_on1: {
 if (self.cur_list.mode_field == VMODE) && (self.cur_list.tail_field == self.cur_list.head_field) {
 if (self.cur_chr != GLUE_NODE) || (self.last_glue != 268435455) {
 self.you_cant();
 self.help_ptr = 2;
-self.help_line[1] = 1071;
-self.help_line[0] = 1087;
+self.help_line[1] = 1083;
+self.help_line[0] = 1099;
 if self.cur_chr == KERN_NODE {
-self.help_line[0] = 1088;
+self.help_line[0] = 1100;
 } else {
 if self.cur_chr != GLUE_NODE {
-self.help_line[0] = 1089;
+self.help_line[0] = 1101;
 }
 }
 self.error();
 }
 } else {
-if !(self.cur_list.tail_field >= self.hi_mem_min) {
-if self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].b0() == self.cur_chr {
-q = self.cur_list.head_field;
+tx = self.cur_list.tail_field;
+if !(tx >= self.hi_mem_min) {
+if (self.mem[tx as usize].b0() == MATH_NODE) && (self.mem[tx as usize].b1() == END_M_CODE) {
+r = self.cur_list.head_field;
 loop {
-p = q;
-if !(q >= self.hi_mem_min) {
-if self.mem[(q - self.size.mem_min) as usize].b0() == DISC_NODE {
-for t6 in 1..=self.mem[(q - self.size.mem_min) as usize].b1() { m = t6;
-p = self.mem[(p - self.size.mem_min) as usize].rh();
+q = r;
+r = self.mem[q as usize].rh();
+if r == tx { break; } }
+tx = q;
 }
-if p == self.cur_list.tail_field {
+}
+if !(tx >= self.hi_mem_min) {
+if self.mem[tx as usize].b0() == self.cur_chr {
+q = self.cur_list.head_field;
+p = 0;
+loop {
+r = p;
+p = q;
+fm = false;
+if !(q >= self.hi_mem_min) {
+if self.mem[q as usize].b0() == DISC_NODE {
+for t6 in 1..=self.mem[q as usize].b1() { m = t6;
+p = self.mem[p as usize].rh();
+}
+if p == tx {
 break 'exit_on1;
 }
+} else {
+if (self.mem[q as usize].b0() == MATH_NODE) && (self.mem[q as usize].b1() == BEGIN_M_CODE) {
+fm = true;
 }
 }
-q = self.mem[(p - self.size.mem_min) as usize].rh();
-if q == self.cur_list.tail_field { break; } }
-self.mem[(p - self.size.mem_min) as usize].set_rh(0);
-self.flush_node_list(self.cur_list.tail_field);
+}
+q = self.mem[p as usize].rh();
+if q == tx { break; } }
+q = self.mem[tx as usize].rh();
+self.mem[p as usize].set_rh(q);
+self.mem[tx as usize].set_rh(0);
+if q == 0 {
+if fm {
+self.confusion(1081);
+} else {
 self.cur_list.tail_field = p;
+}
+} else {
+if fm {
+self.cur_list.tail_field = r;
+self.mem[r as usize].set_rh(0);
+self.flush_node_list(p);
+}
+}
+self.flush_node_list(tx);
 }
 }
 }
@@ -19121,39 +23550,78 @@ self.cur_list.tail_field = p;
 pub fn unpackage(&mut self) {
 let mut p: i32 = Default::default();
 let mut c: i32 = Default::default();
-c = self.cur_chr;
-self.scan_eight_bit_int();
-p = self.eqtb[(BOX_BASE + self.cur_val - ACTIVE_BASE) as usize].rh();
 'exit_on1: {
+'done_on1: {
+if self.cur_chr > COPY_CODE {
+let t2 = self.cur_list.tail_field as usize;
+let t3 = self.disc_ptr[(self.cur_chr - COPY_CODE) as usize];
+self.mem[t2].set_rh(t3);
+let t4 = (self.cur_chr - COPY_CODE) as usize;
+self.disc_ptr[t4] = 0;
+break 'done_on1;
+}
+c = self.cur_chr;
+self.scan_register_num();
+if self.cur_val < 256 {
+p = self.eqtb[(BOX_BASE + self.cur_val - ACTIVE_BASE) as usize].rh();
+} else {
+self.find_sa_element(4, self.cur_val, false);
+if self.cur_ptr == 0 {
+p = 0;
+} else {
+p = self.mem[(self.cur_ptr + 1) as usize].rh();
+}
+}
 if p == 0 {
 break 'exit_on1;
 }
-if ((self.cur_list.mode_field.abs() == MMODE) || ((self.cur_list.mode_field.abs() == VMODE) && (self.mem[(p - self.size.mem_min) as usize].b0() != VLIST_NODE))) || ((self.cur_list.mode_field.abs() == HMODE) && (self.mem[(p - self.size.mem_min) as usize].b0() != HLIST_NODE)) {
+if ((self.cur_list.mode_field.abs() == MMODE) || ((self.cur_list.mode_field.abs() == VMODE) && (self.mem[p as usize].b0() != VLIST_NODE))) || ((self.cur_list.mode_field.abs() == HMODE) && (self.mem[p as usize].b0() != HLIST_NODE)) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1097);
+self.print_nl(263);
+self.print(1109);
 self.help_ptr = 3;
-self.help_line[2] = 1098;
-self.help_line[1] = 1099;
-self.help_line[0] = 1100;
+self.help_line[2] = 1110;
+self.help_line[1] = 1111;
+self.help_line[0] = 1112;
 self.error();
 break 'exit_on1;
 }
 if c == COPY_CODE {
-let t5 = self.copy_node_list(self.mem[(p + LIST_OFFSET - self.size.mem_min) as usize].rh());
-let t6 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-self.mem[t6].set_rh(t5);
+let t8 = self.copy_node_list(self.mem[(p + LIST_OFFSET) as usize].rh());
+let t9 = self.cur_list.tail_field as usize;
+self.mem[t9].set_rh(t8);
 } else {
-let t7 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-let t8 = self.mem[(p + LIST_OFFSET - self.size.mem_min) as usize].rh();
-self.mem[t7].set_rh(t8);
-let t9 = (BOX_BASE + self.cur_val - ACTIVE_BASE) as usize;
-self.eqtb[t9].set_rh(0);
+let t10 = self.cur_list.tail_field as usize;
+let t11 = self.mem[(p + LIST_OFFSET) as usize].rh();
+self.mem[t10].set_rh(t11);
+if self.cur_val < 256 {
+let t12 = (BOX_BASE + self.cur_val - ACTIVE_BASE) as usize;
+self.eqtb[t12].set_rh(0);
+} else {
+self.find_sa_element(4, self.cur_val, false);
+if self.cur_ptr != 0 {
+let t13 = (self.cur_ptr + 1) as usize;
+self.mem[t13].set_rh(0);
+let t14 = (self.cur_ptr + 1) as usize;
+let t15 = self.mem[(self.cur_ptr + 1) as usize].lh() + 1;
+self.mem[t14].set_lh(t15);
+self.delete_sa_ref(self.cur_ptr);
+}
+}
 self.free_node(p, BOX_NODE_SIZE);
 }
-while self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh() != 0 {
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
+}
+while self.mem[self.cur_list.tail_field as usize].rh() != 0 {
+p = self.mem[self.cur_list.tail_field as usize].rh();
+if ((!(p >= self.hi_mem_min)) && (self.mem[p as usize].b0() == KERN_NODE)) && ((self.mem[p as usize].b1() == LEFT_MARGIN) || (self.mem[p as usize].b1() == RIGHT_MARGIN)) {
+let t16 = self.cur_list.tail_field as usize;
+let t17 = self.mem[p as usize].rh();
+self.mem[t16].set_rh(t17);
+self.free_node(p, SMALL_NODE_SIZE);
+} else {
+self.cur_list.tail_field = p;
+}
 }
 }
 }
@@ -19166,18 +23634,18 @@ if self.cur_list.tail_field != self.cur_list.head_field {
 if self.cur_list.tail_field >= self.hi_mem_min {
 p = self.cur_list.tail_field;
 } else {
-if self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].b0() == LIGATURE_NODE {
+if self.mem[self.cur_list.tail_field as usize].b0() == LIGATURE_NODE {
 p = self.cur_list.tail_field + 1;
 } else {
 break 'exit_on1;
 }
 }
-f = self.mem[(p - self.size.mem_min) as usize].b0();
-let t2 = self.new_kern(self.font_info[(self.italic_base[(f - FONT_BASE) as usize] + ((self.font_info[(self.char_base[(f - FONT_BASE) as usize] + self.mem[(p - self.size.mem_min) as usize].b1()) as usize].b2() - MIN_QUARTERWORD) / 4)) as usize].int());
-let t3 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+f = self.mem[p as usize].b0();
+let t2 = self.new_kern(self.font_info[(self.italic_base[(f - FONT_BASE) as usize] + ((self.font_info[(self.char_base[(f - FONT_BASE) as usize] + self.mem[p as usize].b1()) as usize].b2() - MIN_QUARTERWORD) / 4)) as usize].int());
+let t3 = self.cur_list.tail_field as usize;
 self.mem[t3].set_rh(t2);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
-let t4 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
+let t4 = self.cur_list.tail_field as usize;
 self.mem[t4].set_b1(EXPLICIT);
 }
 }
@@ -19186,15 +23654,15 @@ self.mem[t4].set_b1(EXPLICIT);
 pub fn append_discretionary(&mut self) {
 let mut c: i32 = Default::default();
 let t1 = self.new_disc();
-let t2 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t2 = self.cur_list.tail_field as usize;
 self.mem[t2].set_rh(t1);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
 if self.cur_chr == 1 {
 c = self.hyphen_char[(self.eqtb[(CUR_FONT_LOC - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize];
 if c >= 0 {
 if c < 256 {
 let t3 = self.new_character(self.eqtb[(CUR_FONT_LOC - ACTIVE_BASE) as usize].rh(), c);
-let t4 = (self.cur_list.tail_field + 1 - self.size.mem_min) as usize;
+let t4 = (self.cur_list.tail_field + 1) as usize;
 self.mem[t4].set_lh(t3);
 }
 }
@@ -19216,77 +23684,77 @@ let mut q: i32 = Default::default();
 let mut n: i32 = Default::default();
 self.unsave();
 q = self.cur_list.head_field;
-p = self.mem[(q - self.size.mem_min) as usize].rh();
+p = self.mem[q as usize].rh();
 n = 0;
 'done_on1: {
 while p != 0 {
 if !(p >= self.hi_mem_min) {
-if self.mem[(p - self.size.mem_min) as usize].b0() > RULE_NODE {
-if self.mem[(p - self.size.mem_min) as usize].b0() != KERN_NODE {
-if self.mem[(p - self.size.mem_min) as usize].b0() != LIGATURE_NODE {
+if self.mem[p as usize].b0() > RULE_NODE {
+if self.mem[p as usize].b0() != KERN_NODE {
+if self.mem[p as usize].b0() != LIGATURE_NODE {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1107);
+self.print_nl(263);
+self.print(1119);
 self.help_ptr = 1;
-self.help_line[0] = 1108;
+self.help_line[0] = 1120;
 self.error();
 self.begin_diagnostic();
-self.print_nl(1109);
+self.print_nl(1121);
 self.show_box(p);
 self.end_diagnostic(true);
 self.flush_node_list(p);
-self.mem[(q - self.size.mem_min) as usize].set_rh(0);
+self.mem[q as usize].set_rh(0);
 break 'done_on1;
 }
 }
 }
 }
 q = p;
-p = self.mem[(q - self.size.mem_min) as usize].rh();
+p = self.mem[q as usize].rh();
 n = n + 1;
 }
 }
-p = self.mem[(self.cur_list.head_field - self.size.mem_min) as usize].rh();
+p = self.mem[self.cur_list.head_field as usize].rh();
 self.pop_nest();
 'exit_on1: {
 match self.save_stack[(self.save_ptr + (-1)) as usize].int() {
 0 => { // 0
-let t4 = (self.cur_list.tail_field + 1 - self.size.mem_min) as usize;
+let t4 = (self.cur_list.tail_field + 1) as usize;
 self.mem[t4].set_lh(p);
 }
 1 => { // 1
-let t5 = (self.cur_list.tail_field + 1 - self.size.mem_min) as usize;
+let t5 = (self.cur_list.tail_field + 1) as usize;
 self.mem[t5].set_rh(p);
 }
 2 => { // 2
 if (n > 0) && (self.cur_list.mode_field.abs() == MMODE) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1101);
-self.print_esc(349);
+self.print_nl(263);
+self.print(1113);
+self.print_esc(354);
 self.help_ptr = 2;
-self.help_line[1] = 1102;
-self.help_line[0] = 1103;
+self.help_line[1] = 1114;
+self.help_line[0] = 1115;
 self.flush_node_list(p);
 n = 0;
 self.error();
 } else {
-let t8 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t8 = self.cur_list.tail_field as usize;
 self.mem[t8].set_rh(p);
 }
 if n <= MAX_QUARTERWORD {
-let t9 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t9 = self.cur_list.tail_field as usize;
 self.mem[t9].set_b1(n);
 } else {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1104);
+self.print_nl(263);
+self.print(1116);
 self.help_ptr = 2;
-self.help_line[1] = 1105;
-self.help_line[0] = 1106;
+self.help_line[1] = 1117;
+self.help_line[0] = 1118;
 self.error();
 }
 if n > 0 {
@@ -19328,7 +23796,7 @@ p = self.new_character(f, self.cur_val);
 if p != 0 {
 x = self.font_info[(X_HEIGHT_CODE + self.param_base[(f - FONT_BASE) as usize]) as usize].int();
 s = f64::from(self.font_info[(SLANT_CODE + self.param_base[(f - FONT_BASE) as usize]) as usize].int()) / 65536.0;
-a = self.font_info[(self.width_base[(f - FONT_BASE) as usize] + self.font_info[(self.char_base[(f - FONT_BASE) as usize] + self.mem[(p - self.size.mem_min) as usize].b1()) as usize].b0()) as usize].int();
+a = self.font_info[(self.width_base[(f - FONT_BASE) as usize] + self.font_info[(self.char_base[(f - FONT_BASE) as usize] + self.mem[p as usize].b1()) as usize].b0()) as usize].int();
 self.do_assignments();
 q = 0;
 f = self.eqtb[(CUR_FONT_LOC - ACTIVE_BASE) as usize].rh();
@@ -19344,29 +23812,29 @@ self.back_input();
 }
 if q != 0 {
 t = f64::from(self.font_info[(SLANT_CODE + self.param_base[(f - FONT_BASE) as usize]) as usize].int()) / 65536.0;
-i = self.font_info[(self.char_base[(f - FONT_BASE) as usize] + self.mem[(q - self.size.mem_min) as usize].b1()) as usize];
+i = self.font_info[(self.char_base[(f - FONT_BASE) as usize] + self.mem[q as usize].b1()) as usize];
 w = self.font_info[(self.width_base[(f - FONT_BASE) as usize] + i.b0()) as usize].int();
 h = self.font_info[(self.height_base[(f - FONT_BASE) as usize] + ((i.b1() - MIN_QUARTERWORD) / 16)) as usize].int();
 if h != x {
 p = self.hpack(p, 0, ADDITIONAL);
-self.mem[(p + 4 - self.size.mem_min) as usize].set_int(x - h);
+self.mem[(p + 4) as usize].set_int(x - h);
 }
 delta = round(((f64::from(w - a) / 2.0) + (f64::from(h) * t)) - (f64::from(x) * s));
 r = self.new_kern(delta);
-self.mem[(r - self.size.mem_min) as usize].set_b1(ACC_KERN);
-let t3 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+self.mem[r as usize].set_b1(ACC_KERN);
+let t3 = self.cur_list.tail_field as usize;
 self.mem[t3].set_rh(r);
-self.mem[(r - self.size.mem_min) as usize].set_rh(p);
+self.mem[r as usize].set_rh(p);
 let t5 = self.new_kern((-a) - delta);
 self.cur_list.tail_field = t5;
-let t6 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t6 = self.cur_list.tail_field as usize;
 self.mem[t6].set_b1(ACC_KERN);
-let t7 = (p - self.size.mem_min) as usize;
+let t7 = p as usize;
 let t8 = self.cur_list.tail_field;
 self.mem[t7].set_rh(t8);
 p = q;
 }
-let t9 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t9 = self.cur_list.tail_field as usize;
 self.mem[t9].set_rh(p);
 self.cur_list.tail_field = p;
 self.cur_list.aux_field.set_lh(1000);
@@ -19377,24 +23845,24 @@ pub fn align_error(&mut self) {
 if self.align_state.abs() > 2 {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1114);
+self.print_nl(263);
+self.print(1126);
 self.print_cmd_chr(self.cur_cmd, self.cur_chr);
 if self.cur_tok == (TAB_TOKEN + 38) {
 self.help_ptr = 6;
-self.help_line[5] = 1115;
-self.help_line[4] = 1116;
-self.help_line[3] = 1117;
-self.help_line[2] = 1118;
-self.help_line[1] = 1119;
-self.help_line[0] = 1120;
+self.help_line[5] = 1127;
+self.help_line[4] = 1128;
+self.help_line[3] = 1129;
+self.help_line[2] = 1130;
+self.help_line[1] = 1131;
+self.help_line[0] = 1132;
 } else {
 self.help_ptr = 5;
-self.help_line[4] = 1115;
-self.help_line[3] = 1121;
-self.help_line[2] = 1118;
-self.help_line[1] = 1119;
-self.help_line[0] = 1120;
+self.help_line[4] = 1127;
+self.help_line[3] = 1133;
+self.help_line[2] = 1130;
+self.help_line[1] = 1131;
+self.help_line[0] = 1132;
 }
 self.error();
 } else {
@@ -19402,22 +23870,22 @@ self.back_input();
 if self.align_state < 0 {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(657);
+self.print_nl(263);
+self.print(666);
 self.align_state = self.align_state + 1;
 self.cur_tok = LEFT_BRACE_TOKEN + 123;
 } else {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1110);
+self.print_nl(263);
+self.print(1122);
 self.align_state = self.align_state - 1;
 self.cur_tok = RIGHT_BRACE_TOKEN + 125;
 }
 self.help_ptr = 3;
-self.help_line[2] = 1111;
-self.help_line[1] = 1112;
-self.help_line[0] = 1113;
+self.help_line[2] = 1123;
+self.help_line[1] = 1124;
+self.help_line[0] = 1125;
 self.ins_error();
 }
 }
@@ -19425,24 +23893,24 @@ self.ins_error();
 pub fn no_align_error(&mut self) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1114);
-self.print_esc(527);
+self.print_nl(263);
+self.print(1126);
+self.print_esc(530);
 self.help_ptr = 2;
-self.help_line[1] = 1122;
-self.help_line[0] = 1123;
+self.help_line[1] = 1134;
+self.help_line[0] = 1135;
 self.error();
 }
 
 pub fn omit_error(&mut self) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1114);
-self.print_esc(530);
+self.print_nl(263);
+self.print(1126);
+self.print_esc(533);
 self.help_ptr = 2;
-self.help_line[1] = 1124;
-self.help_line[0] = 1123;
+self.help_line[1] = 1136;
+self.help_line[0] = 1135;
 self.error();
 }
 
@@ -19455,7 +23923,7 @@ while ((self.input_stack[self.base_ptr as usize].index_field != V_TEMPLATE) && (
 self.base_ptr = self.base_ptr - 1;
 }
 if ((self.input_stack[self.base_ptr as usize].index_field != V_TEMPLATE) || (self.input_stack[self.base_ptr as usize].loc_field != 0)) || (self.input_stack[self.base_ptr as usize].state_field != TOKEN_LIST) {
-self.fatal_error(595);
+self.fatal_error(604);
 }
 if self.cur_group == ALIGN_GROUP {
 self.end_graf();
@@ -19470,11 +23938,11 @@ self.off_save();
 pub fn cs_error(&mut self) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(777);
-self.print_esc(505);
+self.print_nl(263);
+self.print(788);
+self.print_esc(508);
 self.help_ptr = 1;
-self.help_line[0] = 1126;
+self.help_line[0] = 1138;
 self.error();
 }
 
@@ -19485,8 +23953,194 @@ self.cur_list.aux_field.set_int(0);
 self.new_save_level(c);
 }
 
+pub fn just_copy(&mut self, mut p: i32, mut h: i32, mut t: i32) {
+let mut r: i32 = Default::default();
+let mut words: i32 = Default::default();
+while p != 0 {
+words = 1;
+'not_found_on1: {
+'found_on1: {
+if p >= self.hi_mem_min {
+r = self.get_avail();
+} else {
+match self.mem[p as usize].b0() {
+0 | 1 => { // hlist_node, vlist_node
+r = self.get_node(BOX_NODE_SIZE);
+let t2 = (r + 6) as usize;
+let t3 = self.mem[(p + 6) as usize];
+self.mem[t2] = t3;
+let t4 = (r + 5) as usize;
+let t5 = self.mem[(p + 5) as usize];
+self.mem[t4] = t5;
+words = 5;
+self.mem[(r + LIST_OFFSET) as usize].set_rh(0);
+}
+2 => { // rule_node
+r = self.get_node(RULE_NODE_SIZE);
+words = RULE_NODE_SIZE;
+}
+6 => { // ligature_node
+r = self.get_avail();
+let t7 = r as usize;
+let t8 = self.mem[(p + 1) as usize];
+self.mem[t7] = t8;
+break 'found_on1;
+}
+11 | 9 => { // kern_node, math_node
+r = self.get_node(SMALL_NODE_SIZE);
+words = SMALL_NODE_SIZE;
+}
+10 => { // glue_node
+r = self.get_node(SMALL_NODE_SIZE);
+let t9 = self.mem[(p + 1) as usize].lh() as usize;
+let t10 = self.mem[self.mem[(p + 1) as usize].lh() as usize].rh() + 1;
+self.mem[t9].set_rh(t10);
+let t11 = (r + 1) as usize;
+let t12 = self.mem[(p + 1) as usize].lh();
+self.mem[t11].set_lh(t12);
+self.mem[(r + 1) as usize].set_rh(0);
+}
+8 => { // whatsit_node
+match self.mem[p as usize].b1() {
+0 => { // open_node
+r = self.get_node(OPEN_NODE_SIZE);
+words = OPEN_NODE_SIZE;
+}
+1 | 3 => { // write_node, special_node
+r = self.get_node(WRITE_NODE_SIZE);
+let t14 = self.mem[(p + 1) as usize].rh() as usize;
+let t15 = self.mem[self.mem[(p + 1) as usize].rh() as usize].lh() + 1;
+self.mem[t14].set_lh(t15);
+words = WRITE_NODE_SIZE;
+}
+2 | 4 => { // close_node, language_node
+r = self.get_node(SMALL_NODE_SIZE);
+words = SMALL_NODE_SIZE;
+}
+_ => {
+r = self.get_node(LTX_NODE_SIZE);
+words = LTX_NODE_SIZE;
+}
+}
+}
+_ => {
+break 'not_found_on1;
+}
+}
+}
+while words > 0 {
+words = words - 1;
+let t16 = (r + words) as usize;
+let t17 = self.mem[(p + words) as usize];
+self.mem[t16] = t17;
+}
+}
+self.mem[h as usize].set_rh(r);
+h = r;
+}
+p = self.mem[p as usize].rh();
+}
+self.mem[h as usize].set_rh(t);
+}
+
+pub fn just_reverse(&mut self, mut p: i32) {
+let mut l: i32 = Default::default();
+let mut t: i32 = Default::default();
+let mut q: i32 = Default::default();
+let mut m: i32 = Default::default();
+let mut n: i32 = Default::default();
+m = 0;
+n = 0;
+if self.mem[(self.size.mem_top - 3) as usize].rh() == 0 {
+self.just_copy(self.mem[p as usize].rh(), self.size.mem_top - 3, 0);
+q = self.mem[(self.size.mem_top - 3) as usize].rh();
+} else {
+q = self.mem[p as usize].rh();
+self.mem[p as usize].set_rh(0);
+self.flush_node_list(self.mem[(self.size.mem_top - 3) as usize].rh());
+}
+t = self.new_edge(self.cur_dir, 0);
+l = t;
+self.cur_dir = 1 - self.cur_dir;
+'done_on1: {
+'found_on1: {
+while q != 0 {
+if q >= self.hi_mem_min {
+loop {
+p = q;
+q = self.mem[p as usize].rh();
+self.mem[p as usize].set_rh(l);
+l = p;
+if !(q >= self.hi_mem_min) { break; } }
+} else {
+p = q;
+q = self.mem[p as usize].rh();
+if self.mem[p as usize].b0() == MATH_NODE {
+if (self.mem[p as usize].b1() & 1 != 0) {
+if self.mem[self.lr_ptr as usize].lh() != ((L_CODE * (self.mem[p as usize].b1() / L_CODE)) + END_M_CODE) {
+self.mem[p as usize].set_b0(KERN_NODE);
+self.lr_problems = self.lr_problems + 1;
+} else {
+self.temp_ptr = self.lr_ptr;
+self.lr_ptr = self.mem[self.temp_ptr as usize].rh();
+let t5 = self.temp_ptr as usize;
+let t6 = self.avail;
+self.mem[t5].set_rh(t6);
+self.avail = self.temp_ptr;
+self.dyn_used = self.dyn_used - 1;
+if n > 0 {
+n = n - 1;
+let t7 = p as usize;
+let t8 = self.mem[p as usize].b1() - 1;
+self.mem[t7].set_b1(t8);
+} else {
+if m > 0 {
+m = m - 1;
+} else {
+break 'found_on1;
+}
+self.mem[p as usize].set_b0(KERN_NODE);
+}
+}
+} else {
+self.temp_ptr = self.get_avail();
+let t10 = self.temp_ptr as usize;
+let t11 = (L_CODE * (self.mem[p as usize].b1() / L_CODE)) + END_M_CODE;
+self.mem[t10].set_lh(t11);
+let t12 = self.temp_ptr as usize;
+let t13 = self.lr_ptr;
+self.mem[t12].set_rh(t13);
+self.lr_ptr = self.temp_ptr;
+if (n > 0) || ((self.mem[p as usize].b1() / R_CODE) != self.cur_dir) {
+n = n + 1;
+let t14 = p as usize;
+let t15 = self.mem[p as usize].b1() + 1;
+self.mem[t14].set_b1(t15);
+} else {
+self.mem[p as usize].set_b0(KERN_NODE);
+m = m + 1;
+}
+}
+}
+self.mem[p as usize].set_rh(l);
+l = p;
+}
+}
+break 'done_on1;
+}
+let t18 = (t + WIDTH_OFFSET) as usize;
+let t19 = self.mem[(p + WIDTH_OFFSET) as usize].int();
+self.mem[t18].set_int(t19);
+self.mem[t as usize].set_rh(q);
+self.free_node(p, SMALL_NODE_SIZE);
+}
+self.mem[(self.size.mem_top - 3) as usize].set_rh(l);
+}
+
 pub fn init_math(&mut self) {
 let mut w: i32 = Default::default();
+let mut j: i32 = Default::default();
+let mut x: i32 = Default::default();
 let mut l: i32 = Default::default();
 let mut s: i32 = Default::default();
 let mut p: i32 = Default::default();
@@ -19497,62 +24151,176 @@ let mut v: i32 = Default::default();
 let mut d: i32 = Default::default();
 self.get_token();
 if (self.cur_cmd == MATH_SHIFT) && (self.cur_list.mode_field > 0) {
+j = 0;
+w = -1073741823;
 if self.cur_list.head_field == self.cur_list.tail_field {
 self.pop_nest();
-w = -1073741823;
+if self.cur_list.etex_aux_field == 0 {
+x = 0;
 } else {
-self.line_break(self.eqtb[(INT_BASE + DISPLAY_WIDOW_PENALTY_CODE - ACTIVE_BASE) as usize].int());
-v = self.mem[(self.just_box + 4 - self.size.mem_min) as usize].int() + (2 * self.font_info[(QUAD_CODE + self.param_base[(self.eqtb[(CUR_FONT_LOC - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int());
-w = -1073741823;
-p = self.mem[(self.just_box + LIST_OFFSET - self.size.mem_min) as usize].rh();
+if self.mem[self.cur_list.etex_aux_field as usize].lh() >= R_CODE {
+x = -1;
+} else {
+x = 1;
+}
+}
+} else {
+self.line_break(true);
+if self.etex_mode == 1 {
+if self.eqtb[(GLUE_BASE + RIGHT_SKIP_CODE - ACTIVE_BASE) as usize].rh() == self.size.mem_bot {
+j = self.new_kern(0);
+} else {
+j = self.new_param_glue(RIGHT_SKIP_CODE);
+}
+if self.eqtb[(GLUE_BASE + LEFT_SKIP_CODE - ACTIVE_BASE) as usize].rh() == self.size.mem_bot {
+p = self.new_kern(0);
+} else {
+p = self.new_param_glue(LEFT_SKIP_CODE);
+}
+self.mem[p as usize].set_rh(j);
+j = self.new_null_box();
+let t3 = (j + WIDTH_OFFSET) as usize;
+let t4 = self.mem[(self.just_box + WIDTH_OFFSET) as usize].int();
+self.mem[t3].set_int(t4);
+let t5 = (j + 4) as usize;
+let t6 = self.mem[(self.just_box + 4) as usize].int();
+self.mem[t5].set_int(t6);
+self.mem[(j + LIST_OFFSET) as usize].set_rh(p);
+let t8 = (j + LIST_OFFSET) as usize;
+let t9 = self.mem[(self.just_box + LIST_OFFSET) as usize].b1();
+self.mem[t8].set_b1(t9);
+let t10 = (j + LIST_OFFSET) as usize;
+let t11 = self.mem[(self.just_box + LIST_OFFSET) as usize].b0();
+self.mem[t10].set_b0(t11);
+let t12 = (j + GLUE_OFFSET) as usize;
+let t13 = self.mem[(self.just_box + GLUE_OFFSET) as usize].gr();
+self.mem[t12].set_gr(t13);
+}
+v = self.mem[(self.just_box + 4) as usize].int();
+if self.cur_list.etex_aux_field == 0 {
+x = 0;
+} else {
+if self.mem[self.cur_list.etex_aux_field as usize].lh() >= R_CODE {
+x = -1;
+} else {
+x = 1;
+}
+}
+if x >= 0 {
+p = self.mem[(self.just_box + LIST_OFFSET) as usize].rh();
+self.mem[(self.size.mem_top - 3) as usize].set_rh(0);
+} else {
+v = (-v) - self.mem[(self.just_box + WIDTH_OFFSET) as usize].int();
+p = self.new_math(0, BEGIN_L_CODE);
+self.mem[(self.size.mem_top - 3) as usize].set_rh(p);
+{ let t16 = self.mem[(self.just_box + LIST_OFFSET) as usize].rh(); let t17 = p; let t18 = self.new_math(0, END_L_CODE); self.just_copy(t16, t17, t18) };
+self.cur_dir = RIGHT_TO_LEFT;
+}
+v = v + (2 * self.font_info[(QUAD_CODE + self.param_base[(self.eqtb[(CUR_FONT_LOC - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int());
+if self.eqtb[(ETEX_STATE_BASE + TEXXET_CODE - ACTIVE_BASE) as usize].int() > 0 {
+self.temp_ptr = self.get_avail();
+let t19 = self.temp_ptr as usize;
+self.mem[t19].set_lh(BEFORE);
+let t20 = self.temp_ptr as usize;
+let t21 = self.lr_ptr;
+self.mem[t20].set_rh(t21);
+self.lr_ptr = self.temp_ptr;
+}
 'done_on1: {
 while p != 0 {
-'not_found_on2: {
-'found_on2: {
-'reswitch_again2: loop {
+'not_found_on22: {
+'found_on22: {
+'reswitch_again22: loop {
 if p >= self.hi_mem_min {
-f = self.mem[(p - self.size.mem_min) as usize].b0();
-d = self.font_info[(self.width_base[(f - FONT_BASE) as usize] + self.font_info[(self.char_base[(f - FONT_BASE) as usize] + self.mem[(p - self.size.mem_min) as usize].b1()) as usize].b0()) as usize].int();
-break 'found_on2;
+f = self.mem[p as usize].b0();
+d = self.font_info[(self.width_base[(f - FONT_BASE) as usize] + self.font_info[(self.char_base[(f - FONT_BASE) as usize] + self.mem[p as usize].b1()) as usize].b0()) as usize].int();
+break 'found_on22;
 }
-match self.mem[(p - self.size.mem_min) as usize].b0() {
+match self.mem[p as usize].b0() {
 0 | 1 | 2 => { // hlist_node, vlist_node, rule_node
-d = self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].int();
-break 'found_on2;
+d = self.mem[(p + WIDTH_OFFSET) as usize].int();
+break 'found_on22;
 }
 6 => { // ligature_node
-let t3 = (self.size.mem_top - 12 - self.size.mem_min) as usize;
-let t4 = self.mem[(p + 1 - self.size.mem_min) as usize];
-self.mem[t3] = t4;
-let t5 = (self.size.mem_top - 12 - self.size.mem_min) as usize;
-let t6 = self.mem[(p - self.size.mem_min) as usize].rh();
-self.mem[t5].set_rh(t6);
+let t23 = (self.size.mem_top - 12) as usize;
+let t24 = self.mem[(p + 1) as usize];
+self.mem[t23] = t24;
+let t25 = (self.size.mem_top - 12) as usize;
+let t26 = self.mem[p as usize].rh();
+self.mem[t25].set_rh(t26);
 p = self.size.mem_top - 12;
-continue 'reswitch_again2;
+continue 'reswitch_again22;
 }
-11 | 9 => { // kern_node, math_node
-d = self.mem[(p + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+11 => { // kern_node
+d = self.mem[(p + WIDTH_OFFSET) as usize].int();
+}
+9 => { // math_node
+d = self.mem[(p + WIDTH_OFFSET) as usize].int();
+if self.eqtb[(ETEX_STATE_BASE + TEXXET_CODE - ACTIVE_BASE) as usize].int() > 0 {
+if (self.mem[p as usize].b1() & 1 != 0) {
+if self.mem[self.lr_ptr as usize].lh() == ((L_CODE * (self.mem[p as usize].b1() / L_CODE)) + END_M_CODE) {
+self.temp_ptr = self.lr_ptr;
+self.lr_ptr = self.mem[self.temp_ptr as usize].rh();
+let t27 = self.temp_ptr as usize;
+let t28 = self.avail;
+self.mem[t27].set_rh(t28);
+self.avail = self.temp_ptr;
+self.dyn_used = self.dyn_used - 1;
+} else {
+if self.mem[p as usize].b1() > L_CODE {
+w = 1073741823;
+break 'done_on1;
+}
+}
+} else {
+self.temp_ptr = self.get_avail();
+let t29 = self.temp_ptr as usize;
+let t30 = (L_CODE * (self.mem[p as usize].b1() / L_CODE)) + END_M_CODE;
+self.mem[t29].set_lh(t30);
+let t31 = self.temp_ptr as usize;
+let t32 = self.lr_ptr;
+self.mem[t31].set_rh(t32);
+self.lr_ptr = self.temp_ptr;
+if (self.mem[p as usize].b1() / R_CODE) != self.cur_dir {
+self.just_reverse(p);
+p = self.size.mem_top - 3;
+}
+}
+} else {
+if self.mem[p as usize].b1() >= L_CODE {
+w = 1073741823;
+break 'done_on1;
+}
+}
+}
+14 => { // edge_node
+d = self.mem[(p + WIDTH_OFFSET) as usize].int();
+self.cur_dir = self.mem[p as usize].b1();
 }
 10 => { // glue_node
-q = self.mem[(p + 1 - self.size.mem_min) as usize].lh();
-d = self.mem[(q + WIDTH_OFFSET - self.size.mem_min) as usize].int();
-if self.mem[(self.just_box + LIST_OFFSET - self.size.mem_min) as usize].b0() == STRETCHING {
-if (self.mem[(self.just_box + LIST_OFFSET - self.size.mem_min) as usize].b1() == self.mem[(q - self.size.mem_min) as usize].b0()) && (self.mem[(q + 2 - self.size.mem_min) as usize].int() != 0) {
+q = self.mem[(p + 1) as usize].lh();
+d = self.mem[(q + WIDTH_OFFSET) as usize].int();
+if self.mem[(self.just_box + LIST_OFFSET) as usize].b0() == STRETCHING {
+if (self.mem[(self.just_box + LIST_OFFSET) as usize].b1() == self.mem[q as usize].b0()) && (self.mem[(q + 2) as usize].int() != 0) {
 v = 1073741823;
 }
 } else {
-if self.mem[(self.just_box + LIST_OFFSET - self.size.mem_min) as usize].b0() == SHRINKING {
-if (self.mem[(self.just_box + LIST_OFFSET - self.size.mem_min) as usize].b1() == self.mem[(q - self.size.mem_min) as usize].b1()) && (self.mem[(q + 3 - self.size.mem_min) as usize].int() != 0) {
+if self.mem[(self.just_box + LIST_OFFSET) as usize].b0() == SHRINKING {
+if (self.mem[(self.just_box + LIST_OFFSET) as usize].b1() == self.mem[q as usize].b1()) && (self.mem[(q + 3) as usize].int() != 0) {
 v = 1073741823;
 }
 }
 }
-if self.mem[(p - self.size.mem_min) as usize].b1() >= A_LEADERS {
-break 'found_on2;
+if self.mem[p as usize].b1() >= A_LEADERS {
+break 'found_on22;
 }
 }
 8 => { // whatsit_node
+if (self.mem[p as usize].b1() >= LTX_BASE) && (self.mem[p as usize].b1() < (LTX_BASE + 2)) {
+d = self.mem[(p + WIDTH_OFFSET) as usize].int();
+} else {
 d = 0;
+}
 }
 _ => {
 d = 0;
@@ -19562,7 +24330,7 @@ break; }
 if v < 1073741823 {
 v = v + d;
 }
-break 'not_found_on2;
+break 'not_found_on22;
 }
 if v < 1073741823 {
 v = v + d;
@@ -19572,9 +24340,26 @@ w = 1073741823;
 break 'done_on1;
 }
 }
-p = self.mem[(p - self.size.mem_min) as usize].rh();
+p = self.mem[p as usize].rh();
 }
 }
+if self.eqtb[(ETEX_STATE_BASE + TEXXET_CODE - ACTIVE_BASE) as usize].int() > 0 {
+while self.lr_ptr != 0 {
+self.temp_ptr = self.lr_ptr;
+self.lr_ptr = self.mem[self.temp_ptr as usize].rh();
+let t33 = self.temp_ptr as usize;
+let t34 = self.avail;
+self.mem[t33].set_rh(t34);
+self.avail = self.temp_ptr;
+self.dyn_used = self.dyn_used - 1;
+}
+if self.lr_problems != 0 {
+w = 1073741823;
+self.lr_problems = 0;
+}
+}
+self.cur_dir = LEFT_TO_RIGHT;
+self.flush_node_list(self.mem[(self.size.mem_top - 3) as usize].rh());
 }
 if self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].rh() == 0 {
 if (self.eqtb[(DIMEN_BASE + HANG_INDENT_CODE - ACTIVE_BASE) as usize].int() != 0) && (((self.eqtb[(INT_BASE + HANG_AFTER_CODE - ACTIVE_BASE) as usize].int() >= 0) && ((self.cur_list.pg_field + 2) > self.eqtb[(INT_BASE + HANG_AFTER_CODE - ACTIVE_BASE) as usize].int())) || ((self.cur_list.pg_field + 1) < (-self.eqtb[(INT_BASE + HANG_AFTER_CODE - ACTIVE_BASE) as usize].int()))) {
@@ -19589,19 +24374,23 @@ l = self.eqtb[(DIMEN_BASE + HSIZE_CODE - ACTIVE_BASE) as usize].int();
 s = 0;
 }
 } else {
-n = self.mem[(self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].rh() - self.size.mem_min) as usize].lh();
+n = self.mem[self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].rh() as usize].lh();
 if (self.cur_list.pg_field + 2) >= n {
 p = self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].rh() + (2 * n);
 } else {
 p = self.eqtb[(PAR_SHAPE_LOC - ACTIVE_BASE) as usize].rh() + (2 * (self.cur_list.pg_field + 2));
 }
-s = self.mem[(p - 1 - self.size.mem_min) as usize].int();
-l = self.mem[(p - self.size.mem_min) as usize].int();
+s = self.mem[(p - 1) as usize].int();
+l = self.mem[p as usize].int();
 }
 self.push_math(MATH_SHIFT_GROUP);
 self.cur_list.mode_field = MMODE;
 self.eq_word_define(INT_BASE + CUR_FAM_CODE, -1);
 self.eq_word_define(DIMEN_BASE + PRE_DISPLAY_SIZE_CODE, w);
+self.cur_list.etex_aux_field = j;
+if self.etex_mode == 1 {
+self.eq_word_define(INT_BASE + PRE_DISPLAY_DIRECTION_CODE, x);
+}
 self.eq_word_define(DIMEN_BASE + DISPLAY_WIDTH_CODE, l);
 self.eq_word_define(DIMEN_BASE + DISPLAY_INDENT_CODE, s);
 if self.eqtb[(EVERY_DISPLAY_LOC - ACTIVE_BASE) as usize].rh() != 0 {
@@ -19681,16 +24470,16 @@ break 'exit_on1;
 }
 break; }
 break; }
-self.mem[(p - self.size.mem_min) as usize].set_rh(MATH_CHAR);
-let t4 = (p - self.size.mem_min) as usize;
+self.mem[p as usize].set_rh(MATH_CHAR);
+let t4 = p as usize;
 let t5 = (c % 256) + MIN_QUARTERWORD;
 self.mem[t4].set_b1(t5);
 if (c >= 28672) && ((self.eqtb[(INT_BASE + CUR_FAM_CODE - ACTIVE_BASE) as usize].int() >= 0) && (self.eqtb[(INT_BASE + CUR_FAM_CODE - ACTIVE_BASE) as usize].int() < 16)) {
-let t6 = (p - self.size.mem_min) as usize;
+let t6 = p as usize;
 let t7 = self.eqtb[(INT_BASE + CUR_FAM_CODE - ACTIVE_BASE) as usize].int();
 self.mem[t6].set_b0(t7);
 } else {
-let t8 = (p - self.size.mem_min) as usize;
+let t8 = p as usize;
 let t9 = (c / 256) % 16;
 self.mem[t8].set_b0(t9);
 }
@@ -19707,26 +24496,26 @@ self.x_token();
 self.back_input();
 } else {
 p = self.new_noad();
-self.mem[(p + 1 - self.size.mem_min) as usize].set_rh(MATH_CHAR);
-let t2 = (p + 1 - self.size.mem_min) as usize;
+self.mem[(p + 1) as usize].set_rh(MATH_CHAR);
+let t2 = (p + 1) as usize;
 let t3 = (c % 256) + MIN_QUARTERWORD;
 self.mem[t2].set_b1(t3);
-let t4 = (p + 1 - self.size.mem_min) as usize;
+let t4 = (p + 1) as usize;
 let t5 = (c / 256) % 16;
 self.mem[t4].set_b0(t5);
 if c >= 28672 {
 if (self.eqtb[(INT_BASE + CUR_FAM_CODE - ACTIVE_BASE) as usize].int() >= 0) && (self.eqtb[(INT_BASE + CUR_FAM_CODE - ACTIVE_BASE) as usize].int() < 16) {
-let t6 = (p + 1 - self.size.mem_min) as usize;
+let t6 = (p + 1) as usize;
 let t7 = self.eqtb[(INT_BASE + CUR_FAM_CODE - ACTIVE_BASE) as usize].int();
 self.mem[t6].set_b0(t7);
 }
-self.mem[(p - self.size.mem_min) as usize].set_b0(ORD_NOAD);
+self.mem[p as usize].set_b0(ORD_NOAD);
 } else {
-let t9 = (p - self.size.mem_min) as usize;
+let t9 = p as usize;
 let t10 = ORD_NOAD + (c / 4096);
 self.mem[t9].set_b0(t10);
 }
-let t11 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t11 = self.cur_list.tail_field as usize;
 self.mem[t11].set_rh(p);
 self.cur_list.tail_field = p;
 }
@@ -19735,8 +24524,8 @@ self.cur_list.tail_field = p;
 pub fn math_limit_switch(&mut self) {
 'exit_on1: {
 if self.cur_list.head_field != self.cur_list.tail_field {
-if self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].b0() == OP_NOAD {
-let t2 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+if self.mem[self.cur_list.tail_field as usize].b0() == OP_NOAD {
+let t2 = self.cur_list.tail_field as usize;
 let t3 = self.cur_chr;
 self.mem[t2].set_b1(t3);
 break 'exit_on1;
@@ -19744,10 +24533,10 @@ break 'exit_on1;
 }
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1130);
+self.print_nl(263);
+self.print(1142);
 self.help_ptr = 1;
-self.help_line[0] = 1131;
+self.help_line[0] = 1143;
 self.error();
 }
 }
@@ -19774,48 +24563,48 @@ self.cur_val = -1;
 if self.cur_val < 0 {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1132);
+self.print_nl(263);
+self.print(1144);
 self.help_ptr = 6;
-self.help_line[5] = 1133;
-self.help_line[4] = 1134;
-self.help_line[3] = 1135;
-self.help_line[2] = 1136;
-self.help_line[1] = 1137;
-self.help_line[0] = 1138;
+self.help_line[5] = 1145;
+self.help_line[4] = 1146;
+self.help_line[3] = 1147;
+self.help_line[2] = 1148;
+self.help_line[1] = 1149;
+self.help_line[0] = 1150;
 self.back_error();
 self.cur_val = 0;
 }
-let t7 = (p - self.size.mem_min) as usize;
+let t7 = p as usize;
 let t8 = (self.cur_val / 1048576) % 16;
 self.mem[t7].set_b0(t8);
-let t9 = (p - self.size.mem_min) as usize;
+let t9 = p as usize;
 let t10 = ((self.cur_val / 4096) % 256) + MIN_QUARTERWORD;
 self.mem[t9].set_b1(t10);
-let t11 = (p - self.size.mem_min) as usize;
+let t11 = p as usize;
 let t12 = (self.cur_val / 256) % 16;
 self.mem[t11].set_b2(t12);
-let t13 = (p - self.size.mem_min) as usize;
+let t13 = p as usize;
 let t14 = (self.cur_val % 256) + MIN_QUARTERWORD;
 self.mem[t13].set_b3(t14);
 }
 
 pub fn math_radical(&mut self) {
 let t1 = self.get_node(RADICAL_NOAD_SIZE);
-let t2 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t2 = self.cur_list.tail_field as usize;
 self.mem[t2].set_rh(t1);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
-let t3 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
+let t3 = self.cur_list.tail_field as usize;
 self.mem[t3].set_b0(RADICAL_NOAD);
-let t4 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t4 = self.cur_list.tail_field as usize;
 self.mem[t4].set_b1(NORMAL);
-let t5 = (self.cur_list.tail_field + 1 - self.size.mem_min) as usize;
+let t5 = (self.cur_list.tail_field + 1) as usize;
 let t6 = self.empty_field;
 self.mem[t5] = t6;
-let t7 = (self.cur_list.tail_field + 3 - self.size.mem_min) as usize;
+let t7 = (self.cur_list.tail_field + 3) as usize;
 let t8 = self.empty_field;
 self.mem[t7] = t8;
-let t9 = (self.cur_list.tail_field + 2 - self.size.mem_min) as usize;
+let t9 = (self.cur_list.tail_field + 2) as usize;
 let t10 = self.empty_field;
 self.mem[t9] = t10;
 self.scan_delimiter(self.cur_list.tail_field + 4, true);
@@ -19826,44 +24615,44 @@ pub fn math_ac(&mut self) {
 if self.cur_cmd == ACCENT {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1139);
-self.print_esc(523);
-self.print(1140);
+self.print_nl(263);
+self.print(1151);
+self.print_esc(526);
+self.print(1152);
 self.help_ptr = 2;
-self.help_line[1] = 1141;
-self.help_line[0] = 1142;
+self.help_line[1] = 1153;
+self.help_line[0] = 1154;
 self.error();
 }
 let t3 = self.get_node(ACCENT_NOAD_SIZE);
-let t4 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t4 = self.cur_list.tail_field as usize;
 self.mem[t4].set_rh(t3);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
-let t5 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
+let t5 = self.cur_list.tail_field as usize;
 self.mem[t5].set_b0(ACCENT_NOAD);
-let t6 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t6 = self.cur_list.tail_field as usize;
 self.mem[t6].set_b1(NORMAL);
-let t7 = (self.cur_list.tail_field + 1 - self.size.mem_min) as usize;
+let t7 = (self.cur_list.tail_field + 1) as usize;
 let t8 = self.empty_field;
 self.mem[t7] = t8;
-let t9 = (self.cur_list.tail_field + 3 - self.size.mem_min) as usize;
+let t9 = (self.cur_list.tail_field + 3) as usize;
 let t10 = self.empty_field;
 self.mem[t9] = t10;
-let t11 = (self.cur_list.tail_field + 2 - self.size.mem_min) as usize;
+let t11 = (self.cur_list.tail_field + 2) as usize;
 let t12 = self.empty_field;
 self.mem[t11] = t12;
-let t13 = (self.cur_list.tail_field + 4 - self.size.mem_min) as usize;
+let t13 = (self.cur_list.tail_field + 4) as usize;
 self.mem[t13].set_rh(MATH_CHAR);
 self.scan_fifteen_bit_int();
-let t14 = (self.cur_list.tail_field + 4 - self.size.mem_min) as usize;
+let t14 = (self.cur_list.tail_field + 4) as usize;
 let t15 = (self.cur_val % 256) + MIN_QUARTERWORD;
 self.mem[t14].set_b1(t15);
 if (self.cur_val >= 28672) && ((self.eqtb[(INT_BASE + CUR_FAM_CODE - ACTIVE_BASE) as usize].int() >= 0) && (self.eqtb[(INT_BASE + CUR_FAM_CODE - ACTIVE_BASE) as usize].int() < 16)) {
-let t16 = (self.cur_list.tail_field + 4 - self.size.mem_min) as usize;
+let t16 = (self.cur_list.tail_field + 4) as usize;
 let t17 = self.eqtb[(INT_BASE + CUR_FAM_CODE - ACTIVE_BASE) as usize].int();
 self.mem[t16].set_b0(t17);
 } else {
-let t18 = (self.cur_list.tail_field + 4 - self.size.mem_min) as usize;
+let t18 = (self.cur_list.tail_field + 4) as usize;
 let t19 = (self.cur_val / 256) % 16;
 self.mem[t18].set_b0(t19);
 }
@@ -19872,9 +24661,9 @@ self.scan_math(self.cur_list.tail_field + 1);
 
 pub fn append_choices(&mut self) {
 let t1 = self.new_choice();
-let t2 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t2 = self.cur_list.tail_field as usize;
 self.mem[t2].set_rh(t1);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
 self.save_ptr = self.save_ptr + 1;
 let t3 = (self.save_ptr + (-1)) as usize;
 self.save_stack[t3].set_int(0);
@@ -19886,31 +24675,31 @@ pub fn fin_mlist(&mut self, mut p: i32) -> i32 {
 let mut result: i32 = Default::default();
 let mut q: i32 = Default::default();
 if self.cur_list.aux_field.int() != 0 {
-let t1 = (self.cur_list.aux_field.int() + 3 - self.size.mem_min) as usize;
+let t1 = (self.cur_list.aux_field.int() + 3) as usize;
 self.mem[t1].set_rh(SUB_MLIST);
-let t2 = (self.cur_list.aux_field.int() + 3 - self.size.mem_min) as usize;
-let t3 = self.mem[(self.cur_list.head_field - self.size.mem_min) as usize].rh();
+let t2 = (self.cur_list.aux_field.int() + 3) as usize;
+let t3 = self.mem[self.cur_list.head_field as usize].rh();
 self.mem[t2].set_lh(t3);
 if p == 0 {
 q = self.cur_list.aux_field.int();
 } else {
-q = self.mem[(self.cur_list.aux_field.int() + 2 - self.size.mem_min) as usize].lh();
-if self.mem[(q - self.size.mem_min) as usize].b0() != LEFT_NOAD {
-self.confusion(877);
+q = self.mem[(self.cur_list.aux_field.int() + 2) as usize].lh();
+if (self.mem[q as usize].b0() != LEFT_NOAD) || (self.cur_list.etex_aux_field == 0) {
+self.confusion(888);
 }
-let t4 = (self.cur_list.aux_field.int() + 2 - self.size.mem_min) as usize;
-let t5 = self.mem[(q - self.size.mem_min) as usize].rh();
+let t4 = (self.cur_list.aux_field.int() + 2) as usize;
+let t5 = self.mem[self.cur_list.etex_aux_field as usize].rh();
 self.mem[t4].set_lh(t5);
-let t6 = (q - self.size.mem_min) as usize;
+let t6 = self.cur_list.etex_aux_field as usize;
 let t7 = self.cur_list.aux_field.int();
 self.mem[t6].set_rh(t7);
-let t8 = (self.cur_list.aux_field.int() - self.size.mem_min) as usize;
+let t8 = self.cur_list.aux_field.int() as usize;
 self.mem[t8].set_rh(p);
 }
 } else {
-let t9 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t9 = self.cur_list.tail_field as usize;
 self.mem[t9].set_rh(p);
-q = self.mem[(self.cur_list.head_field - self.size.mem_min) as usize].rh();
+q = self.mem[self.cur_list.head_field as usize].rh();
 }
 self.pop_nest();
 result = q;
@@ -19923,19 +24712,19 @@ p = self.fin_mlist(0);
 'exit_on1: {
 match self.save_stack[(self.save_ptr + (-1)) as usize].int() {
 0 => { // 0
-let t2 = (self.cur_list.tail_field + 1 - self.size.mem_min) as usize;
+let t2 = (self.cur_list.tail_field + 1) as usize;
 self.mem[t2].set_lh(p);
 }
 1 => { // 1
-let t3 = (self.cur_list.tail_field + 1 - self.size.mem_min) as usize;
+let t3 = (self.cur_list.tail_field + 1) as usize;
 self.mem[t3].set_rh(p);
 }
 2 => { // 2
-let t4 = (self.cur_list.tail_field + 2 - self.size.mem_min) as usize;
+let t4 = (self.cur_list.tail_field + 2) as usize;
 self.mem[t4].set_lh(p);
 }
 3 => { // 3
-let t5 = (self.cur_list.tail_field + 2 - self.size.mem_min) as usize;
+let t5 = (self.cur_list.tail_field + 2) as usize;
 self.mem[t5].set_rh(p);
 self.save_ptr = self.save_ptr - 1;
 break 'exit_on1;
@@ -19957,32 +24746,32 @@ let mut p: i32 = Default::default();
 t = EMPTY;
 p = 0;
 if self.cur_list.tail_field != self.cur_list.head_field {
-if (self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].b0() >= ORD_NOAD) && (self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].b0() < LEFT_NOAD) {
+if (self.mem[self.cur_list.tail_field as usize].b0() >= ORD_NOAD) && (self.mem[self.cur_list.tail_field as usize].b0() < LEFT_NOAD) {
 p = ((self.cur_list.tail_field + 2) + self.cur_cmd) - SUP_MARK;
-t = self.mem[(p - self.size.mem_min) as usize].rh();
+t = self.mem[p as usize].rh();
 }
 }
 if (p == 0) || (t != EMPTY) {
 let t1 = self.new_noad();
-let t2 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t2 = self.cur_list.tail_field as usize;
 self.mem[t2].set_rh(t1);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
 p = ((self.cur_list.tail_field + 2) + self.cur_cmd) - SUP_MARK;
 if t != EMPTY {
 if self.cur_cmd == SUP_MARK {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1143);
+self.print_nl(263);
+self.print(1155);
 self.help_ptr = 1;
-self.help_line[0] = 1144;
+self.help_line[0] = 1156;
 } else {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1145);
+self.print_nl(263);
+self.print(1157);
 self.help_ptr = 1;
-self.help_line[0] = 1146;
+self.help_line[0] = 1158;
 }
 self.error();
 }
@@ -20003,35 +24792,35 @@ self.scan_dimen(false, false, false);
 }
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1153);
+self.print_nl(263);
+self.print(1165);
 self.help_ptr = 3;
-self.help_line[2] = 1154;
-self.help_line[1] = 1155;
-self.help_line[0] = 1156;
+self.help_line[2] = 1166;
+self.help_line[1] = 1167;
+self.help_line[0] = 1168;
 self.error();
 } else {
 let t4 = self.get_node(FRACTION_NOAD_SIZE);
 self.cur_list.aux_field.set_int(t4);
-let t5 = (self.cur_list.aux_field.int() - self.size.mem_min) as usize;
+let t5 = self.cur_list.aux_field.int() as usize;
 self.mem[t5].set_b0(FRACTION_NOAD);
-let t6 = (self.cur_list.aux_field.int() - self.size.mem_min) as usize;
+let t6 = self.cur_list.aux_field.int() as usize;
 self.mem[t6].set_b1(NORMAL);
-let t7 = (self.cur_list.aux_field.int() + 2 - self.size.mem_min) as usize;
+let t7 = (self.cur_list.aux_field.int() + 2) as usize;
 self.mem[t7].set_rh(SUB_MLIST);
-let t8 = (self.cur_list.aux_field.int() + 2 - self.size.mem_min) as usize;
-let t9 = self.mem[(self.cur_list.head_field - self.size.mem_min) as usize].rh();
+let t8 = (self.cur_list.aux_field.int() + 2) as usize;
+let t9 = self.mem[self.cur_list.head_field as usize].rh();
 self.mem[t8].set_lh(t9);
-let t10 = (self.cur_list.aux_field.int() + 3 - self.size.mem_min) as usize;
+let t10 = (self.cur_list.aux_field.int() + 3) as usize;
 let t11 = self.empty_field;
 self.mem[t10] = t11;
-let t12 = (self.cur_list.aux_field.int() + 4 - self.size.mem_min) as usize;
+let t12 = (self.cur_list.aux_field.int() + 4) as usize;
 let t13 = self.null_delimiter;
 self.mem[t12] = t13;
-let t14 = (self.cur_list.aux_field.int() + 5 - self.size.mem_min) as usize;
+let t14 = (self.cur_list.aux_field.int() + 5) as usize;
 let t15 = self.null_delimiter;
 self.mem[t14] = t15;
-let t16 = (self.cur_list.head_field - self.size.mem_min) as usize;
+let t16 = self.cur_list.head_field as usize;
 self.mem[t16].set_rh(0);
 self.cur_list.tail_field = self.cur_list.head_field;
 if c >= DELIMITED_CODE {
@@ -20041,16 +24830,16 @@ self.scan_delimiter(self.cur_list.aux_field.int() + 5, false);
 match c % DELIMITED_CODE {
 0 => { // above_code
 self.scan_dimen(false, false, false);
-let t17 = (self.cur_list.aux_field.int() + WIDTH_OFFSET - self.size.mem_min) as usize;
+let t17 = (self.cur_list.aux_field.int() + WIDTH_OFFSET) as usize;
 let t18 = self.cur_val;
 self.mem[t17].set_int(t18);
 }
 1 => { // over_code
-let t19 = (self.cur_list.aux_field.int() + WIDTH_OFFSET - self.size.mem_min) as usize;
+let t19 = (self.cur_list.aux_field.int() + WIDTH_OFFSET) as usize;
 self.mem[t19].set_int(1073741824);
 }
 2 => { // atop_code
-let t20 = (self.cur_list.aux_field.int() + WIDTH_OFFSET - self.size.mem_min) as usize;
+let t20 = (self.cur_list.aux_field.int() + WIDTH_OFFSET) as usize;
 self.mem[t20].set_int(0);
 }
 _ => {
@@ -20062,45 +24851,192 @@ _ => {
 pub fn math_left_right(&mut self) {
 let mut t: i32 = Default::default();
 let mut p: i32 = Default::default();
+let mut q: i32 = Default::default();
 t = self.cur_chr;
-if (t == RIGHT_NOAD) && (self.cur_group != MATH_LEFT_GROUP) {
+if (t != LEFT_NOAD) && (self.cur_group != MATH_LEFT_GROUP) {
 if self.cur_group == MATH_SHIFT_GROUP {
 self.scan_delimiter(self.size.mem_top - 12, false);
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(777);
-self.print_esc(877);
+self.print_nl(263);
+self.print(788);
+if t == 1 {
+self.print_esc(889);
 self.help_ptr = 1;
-self.help_line[0] = 1157;
+self.help_line[0] = 1169;
+} else {
+self.print_esc(888);
+self.help_ptr = 1;
+self.help_line[0] = 1170;
+}
 self.error();
 } else {
 self.off_save();
 }
 } else {
 p = self.new_noad();
-self.mem[(p - self.size.mem_min) as usize].set_b0(t);
+self.mem[p as usize].set_b0(t);
 self.scan_delimiter(p + 1, false);
+if t == 1 {
+self.mem[p as usize].set_b0(RIGHT_NOAD);
+self.mem[p as usize].set_b1(1);
+}
 if t == LEFT_NOAD {
-self.push_math(MATH_LEFT_GROUP);
-let t3 = (self.cur_list.head_field - self.size.mem_min) as usize;
-self.mem[t3].set_rh(p);
-self.cur_list.tail_field = p;
+q = p;
 } else {
-p = self.fin_mlist(p);
+q = self.fin_mlist(p);
 self.unsave();
-let t4 = self.new_noad();
-let t5 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-self.mem[t5].set_rh(t4);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
-let t6 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-self.mem[t6].set_b0(INNER_NOAD);
-let t7 = (self.cur_list.tail_field + 1 - self.size.mem_min) as usize;
-self.mem[t7].set_rh(SUB_MLIST);
-let t8 = (self.cur_list.tail_field + 1 - self.size.mem_min) as usize;
-self.mem[t8].set_lh(p);
+}
+if t != RIGHT_NOAD {
+self.push_math(MATH_LEFT_GROUP);
+let t6 = self.cur_list.head_field as usize;
+self.mem[t6].set_rh(q);
+self.cur_list.tail_field = p;
+self.cur_list.etex_aux_field = p;
+} else {
+let t7 = self.new_noad();
+let t8 = self.cur_list.tail_field as usize;
+self.mem[t8].set_rh(t7);
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
+let t9 = self.cur_list.tail_field as usize;
+self.mem[t9].set_b0(INNER_NOAD);
+let t10 = (self.cur_list.tail_field + 1) as usize;
+self.mem[t10].set_rh(SUB_MLIST);
+let t11 = (self.cur_list.tail_field + 1) as usize;
+self.mem[t11].set_lh(q);
 }
 }
+}
+
+pub fn app_display(&mut self, mut j: i32, mut b: i32, mut d: i32) {
+let mut z: i32 = Default::default();
+let mut s: i32 = Default::default();
+let mut e: i32 = Default::default();
+let mut x: i32 = Default::default();
+let mut p: i32 = Default::default();
+let mut q: i32 = Default::default();
+let mut r: i32 = Default::default();
+let mut t: i32 = Default::default();
+let mut u: i32 = Default::default();
+s = self.eqtb[(DIMEN_BASE + DISPLAY_INDENT_CODE - ACTIVE_BASE) as usize].int();
+x = self.eqtb[(INT_BASE + PRE_DISPLAY_DIRECTION_CODE - ACTIVE_BASE) as usize].int();
+if x == 0 {
+self.mem[(b + 4) as usize].set_int(s + d);
+} else {
+z = self.eqtb[(DIMEN_BASE + DISPLAY_WIDTH_CODE - ACTIVE_BASE) as usize].int();
+p = b;
+if x > 0 {
+e = (z - d) - self.mem[(p + WIDTH_OFFSET) as usize].int();
+} else {
+e = d;
+d = (z - e) - self.mem[(p + WIDTH_OFFSET) as usize].int();
+}
+if j != 0 {
+b = self.copy_node_list(j);
+let t2 = (b + HEIGHT_OFFSET) as usize;
+let t3 = self.mem[(p + HEIGHT_OFFSET) as usize].int();
+self.mem[t2].set_int(t3);
+let t4 = (b + DEPTH_OFFSET) as usize;
+let t5 = self.mem[(p + DEPTH_OFFSET) as usize].int();
+self.mem[t4].set_int(t5);
+s = s - self.mem[(b + 4) as usize].int();
+d = d + s;
+e = ((e + self.mem[(b + WIDTH_OFFSET) as usize].int()) - z) - s;
+}
+if (self.mem[p as usize].b1() - MIN_QUARTERWORD) == DLIST {
+q = p;
+} else {
+r = self.mem[(p + LIST_OFFSET) as usize].rh();
+self.free_node(p, BOX_NODE_SIZE);
+if r == 0 {
+self.confusion(1372);
+}
+if x > 0 {
+p = r;
+loop {
+q = r;
+r = self.mem[r as usize].rh();
+if r == 0 { break; } }
+} else {
+p = 0;
+q = r;
+loop {
+t = self.mem[r as usize].rh();
+self.mem[r as usize].set_rh(p);
+p = r;
+r = t;
+if r == 0 { break; } }
+}
+}
+if j == 0 {
+r = self.new_kern(0);
+t = self.new_kern(0);
+} else {
+r = self.mem[(b + LIST_OFFSET) as usize].rh();
+t = self.mem[r as usize].rh();
+}
+u = self.new_math(0, END_M_CODE);
+if self.mem[t as usize].b0() == GLUE_NODE {
+j = self.new_skip_param(RIGHT_SKIP_CODE);
+self.mem[q as usize].set_rh(j);
+self.mem[j as usize].set_rh(u);
+j = self.mem[(t + 1) as usize].lh();
+let t9 = self.temp_ptr as usize;
+let t10 = self.mem[j as usize].b0();
+self.mem[t9].set_b0(t10);
+let t11 = self.temp_ptr as usize;
+let t12 = self.mem[j as usize].b1();
+self.mem[t11].set_b1(t12);
+let t13 = (self.temp_ptr + WIDTH_OFFSET) as usize;
+let t14 = e - self.mem[(j + WIDTH_OFFSET) as usize].int();
+self.mem[t13].set_int(t14);
+let t15 = (self.temp_ptr + 2) as usize;
+let t16 = -self.mem[(j + 2) as usize].int();
+self.mem[t15].set_int(t16);
+let t17 = (self.temp_ptr + 3) as usize;
+let t18 = -self.mem[(j + 3) as usize].int();
+self.mem[t17].set_int(t18);
+self.mem[u as usize].set_rh(t);
+} else {
+self.mem[(t + WIDTH_OFFSET) as usize].set_int(e);
+self.mem[t as usize].set_rh(u);
+self.mem[q as usize].set_rh(t);
+}
+u = self.new_math(0, BEGIN_M_CODE);
+if self.mem[r as usize].b0() == GLUE_NODE {
+j = self.new_skip_param(LEFT_SKIP_CODE);
+self.mem[u as usize].set_rh(j);
+self.mem[j as usize].set_rh(p);
+j = self.mem[(r + 1) as usize].lh();
+let t25 = self.temp_ptr as usize;
+let t26 = self.mem[j as usize].b0();
+self.mem[t25].set_b0(t26);
+let t27 = self.temp_ptr as usize;
+let t28 = self.mem[j as usize].b1();
+self.mem[t27].set_b1(t28);
+let t29 = (self.temp_ptr + WIDTH_OFFSET) as usize;
+let t30 = d - self.mem[(j + WIDTH_OFFSET) as usize].int();
+self.mem[t29].set_int(t30);
+let t31 = (self.temp_ptr + 2) as usize;
+let t32 = -self.mem[(j + 2) as usize].int();
+self.mem[t31].set_int(t32);
+let t33 = (self.temp_ptr + 3) as usize;
+let t34 = -self.mem[(j + 3) as usize].int();
+self.mem[t33].set_int(t34);
+self.mem[r as usize].set_rh(u);
+} else {
+self.mem[(r + WIDTH_OFFSET) as usize].set_int(d);
+self.mem[r as usize].set_rh(p);
+self.mem[u as usize].set_rh(r);
+if j == 0 {
+b = self.hpack(u, 0, ADDITIONAL);
+self.mem[(b + 4) as usize].set_int(s);
+} else {
+self.mem[(b + LIST_OFFSET) as usize].set_rh(u);
+}
+}
+}
+self.append_to_vlist(b);
 }
 
 pub fn after_math(&mut self) {
@@ -20120,16 +25056,20 @@ let mut g1: i32 = Default::default();
 let mut g2: i32 = Default::default();
 let mut r: i32 = Default::default();
 let mut t: i32 = Default::default();
+let mut j: i32 = Default::default();
 danger = false;
+if self.cur_list.mode_field == MMODE {
+j = self.cur_list.etex_aux_field;
+}
 if ((self.font_params[(self.eqtb[((MATH_FONT_BASE + 2) + TEXT_SIZE - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize] < TOTAL_MATHSY_PARAMS) || (self.font_params[(self.eqtb[((MATH_FONT_BASE + 2) + SCRIPT_SIZE - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize] < TOTAL_MATHSY_PARAMS)) || (self.font_params[(self.eqtb[((MATH_FONT_BASE + 2) + SCRIPT_SCRIPT_SIZE - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize] < TOTAL_MATHSY_PARAMS) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1158);
+self.print_nl(263);
+self.print(1171);
 self.help_ptr = 3;
-self.help_line[2] = 1159;
-self.help_line[1] = 1160;
-self.help_line[0] = 1161;
+self.help_line[2] = 1172;
+self.help_line[1] = 1173;
+self.help_line[0] = 1174;
 self.error();
 self.flush_math();
 danger = true;
@@ -20137,12 +25077,12 @@ danger = true;
 if ((self.font_params[(self.eqtb[((MATH_FONT_BASE + 3) + TEXT_SIZE - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize] < TOTAL_MATHEX_PARAMS) || (self.font_params[(self.eqtb[((MATH_FONT_BASE + 3) + SCRIPT_SIZE - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize] < TOTAL_MATHEX_PARAMS)) || (self.font_params[(self.eqtb[((MATH_FONT_BASE + 3) + SCRIPT_SCRIPT_SIZE - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize] < TOTAL_MATHEX_PARAMS) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1162);
+self.print_nl(263);
+self.print(1175);
 self.help_ptr = 3;
-self.help_line[2] = 1163;
-self.help_line[1] = 1164;
-self.help_line[0] = 1165;
+self.help_line[2] = 1176;
+self.help_line[1] = 1177;
+self.help_line[0] = 1178;
 self.error();
 self.flush_math();
 danger = true;
@@ -20156,33 +25096,37 @@ self.get_x_token();
 if self.cur_cmd != MATH_SHIFT {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1166);
+self.print_nl(263);
+self.print(1179);
 self.help_ptr = 2;
-self.help_line[1] = 1167;
-self.help_line[0] = 1168;
+self.help_line[1] = 1180;
+self.help_line[0] = 1181;
 self.back_error();
 }
 self.cur_mlist = p;
 self.cur_style = TEXT_STYLE;
 self.mlist_penalties = false;
 self.mlist_to_hlist();
-a = self.hpack(self.mem[(self.size.mem_top - 3 - self.size.mem_min) as usize].rh(), 0, ADDITIONAL);
+a = self.hpack(self.mem[(self.size.mem_top - 3) as usize].rh(), 0, ADDITIONAL);
+self.mem[a as usize].set_b1(DLIST + MIN_QUARTERWORD);
 self.unsave();
 self.save_ptr = self.save_ptr - 1;
 if self.save_stack[(self.save_ptr + 0) as usize].int() == 1 {
 l = true;
 }
 danger = false;
+if self.cur_list.mode_field == MMODE {
+j = self.cur_list.etex_aux_field;
+}
 if ((self.font_params[(self.eqtb[((MATH_FONT_BASE + 2) + TEXT_SIZE - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize] < TOTAL_MATHSY_PARAMS) || (self.font_params[(self.eqtb[((MATH_FONT_BASE + 2) + SCRIPT_SIZE - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize] < TOTAL_MATHSY_PARAMS)) || (self.font_params[(self.eqtb[((MATH_FONT_BASE + 2) + SCRIPT_SCRIPT_SIZE - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize] < TOTAL_MATHSY_PARAMS) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1158);
+self.print_nl(263);
+self.print(1171);
 self.help_ptr = 3;
-self.help_line[2] = 1159;
-self.help_line[1] = 1160;
-self.help_line[0] = 1161;
+self.help_line[2] = 1172;
+self.help_line[1] = 1173;
+self.help_line[0] = 1174;
 self.error();
 self.flush_math();
 danger = true;
@@ -20190,12 +25134,12 @@ danger = true;
 if ((self.font_params[(self.eqtb[((MATH_FONT_BASE + 3) + TEXT_SIZE - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize] < TOTAL_MATHEX_PARAMS) || (self.font_params[(self.eqtb[((MATH_FONT_BASE + 3) + SCRIPT_SIZE - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize] < TOTAL_MATHEX_PARAMS)) || (self.font_params[(self.eqtb[((MATH_FONT_BASE + 3) + SCRIPT_SCRIPT_SIZE - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize] < TOTAL_MATHEX_PARAMS) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1162);
+self.print_nl(263);
+self.print(1175);
 self.help_ptr = 3;
-self.help_line[2] = 1163;
-self.help_line[1] = 1164;
-self.help_line[0] = 1165;
+self.help_line[2] = 1176;
+self.help_line[1] = 1177;
+self.help_line[0] = 1178;
 self.error();
 self.flush_math();
 danger = true;
@@ -20207,24 +25151,24 @@ p = self.fin_mlist(0);
 a = 0;
 }
 if m < 0 {
-let t15 = self.new_math(self.eqtb[(DIMEN_BASE + MATH_SURROUND_CODE - ACTIVE_BASE) as usize].int(), BEFORE);
-let t16 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-self.mem[t16].set_rh(t15);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
+let t16 = self.new_math(self.eqtb[(DIMEN_BASE + MATH_SURROUND_CODE - ACTIVE_BASE) as usize].int(), BEFORE);
+let t17 = self.cur_list.tail_field as usize;
+self.mem[t17].set_rh(t16);
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
 self.cur_mlist = p;
 self.cur_style = TEXT_STYLE;
 self.mlist_penalties = self.cur_list.mode_field > 0;
 self.mlist_to_hlist();
-let t17 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-let t18 = self.mem[(self.size.mem_top - 3 - self.size.mem_min) as usize].rh();
-self.mem[t17].set_rh(t18);
-while self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh() != 0 {
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
+let t18 = self.cur_list.tail_field as usize;
+let t19 = self.mem[(self.size.mem_top - 3) as usize].rh();
+self.mem[t18].set_rh(t19);
+while self.mem[self.cur_list.tail_field as usize].rh() != 0 {
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
 }
-let t19 = self.new_math(self.eqtb[(DIMEN_BASE + MATH_SURROUND_CODE - ACTIVE_BASE) as usize].int(), AFTER);
-let t20 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-self.mem[t20].set_rh(t19);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
+let t20 = self.new_math(self.eqtb[(DIMEN_BASE + MATH_SURROUND_CODE - ACTIVE_BASE) as usize].int(), AFTER);
+let t21 = self.cur_list.tail_field as usize;
+self.mem[t21].set_rh(t20);
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
 self.cur_list.aux_field.set_lh(1000);
 self.unsave();
 } else {
@@ -20233,11 +25177,11 @@ self.get_x_token();
 if self.cur_cmd != MATH_SHIFT {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1166);
+self.print_nl(263);
+self.print(1179);
 self.help_ptr = 2;
-self.help_line[1] = 1167;
-self.help_line[0] = 1168;
+self.help_line[1] = 1180;
+self.help_line[0] = 1181;
 self.back_error();
 }
 }
@@ -20245,20 +25189,23 @@ self.cur_mlist = p;
 self.cur_style = DISPLAY_STYLE;
 self.mlist_penalties = false;
 self.mlist_to_hlist();
-p = self.mem[(self.size.mem_top - 3 - self.size.mem_min) as usize].rh();
+p = self.mem[(self.size.mem_top - 3) as usize].rh();
 self.adjust_tail = self.size.mem_top - 5;
 b = self.hpack(p, 0, ADDITIONAL);
-p = self.mem[(b + LIST_OFFSET - self.size.mem_min) as usize].rh();
+p = self.mem[(b + LIST_OFFSET) as usize].rh();
 t = self.adjust_tail;
 self.adjust_tail = 0;
-w = self.mem[(b + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+w = self.mem[(b + WIDTH_OFFSET) as usize].int();
 z = self.eqtb[(DIMEN_BASE + DISPLAY_WIDTH_CODE - ACTIVE_BASE) as usize].int();
 s = self.eqtb[(DIMEN_BASE + DISPLAY_INDENT_CODE - ACTIVE_BASE) as usize].int();
+if self.eqtb[(INT_BASE + PRE_DISPLAY_DIRECTION_CODE - ACTIVE_BASE) as usize].int() < 0 {
+s = (-s) - z;
+}
 if (a == 0) || danger {
 e = 0;
 q = 0;
 } else {
-e = self.mem[(a + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+e = self.mem[(a + WIDTH_OFFSET) as usize].int();
 q = e + self.font_info[(6 + self.param_base[(self.eqtb[((MATH_FONT_BASE + 2) + TEXT_SIZE - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize]) as usize].int();
 }
 if (w + q) > z {
@@ -20272,23 +25219,24 @@ self.free_node(b, BOX_NODE_SIZE);
 b = self.hpack(p, z, EXACTLY);
 }
 }
-w = self.mem[(b + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+w = self.mem[(b + WIDTH_OFFSET) as usize].int();
 }
+self.mem[b as usize].set_b1(DLIST + MIN_QUARTERWORD);
 d = self.half(z - w);
 if (e > 0) && (d < (2 * e)) {
 d = self.half((z - w) - e);
 if p != 0 {
 if !(p >= self.hi_mem_min) {
-if self.mem[(p - self.size.mem_min) as usize].b0() == GLUE_NODE {
+if self.mem[p as usize].b0() == GLUE_NODE {
 d = 0;
 }
 }
 }
 }
-let t23 = self.new_penalty(self.eqtb[(INT_BASE + PRE_DISPLAY_PENALTY_CODE - ACTIVE_BASE) as usize].int());
-let t24 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-self.mem[t24].set_rh(t23);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
+let t25 = self.new_penalty(self.eqtb[(INT_BASE + PRE_DISPLAY_PENALTY_CODE - ACTIVE_BASE) as usize].int());
+let t26 = self.cur_list.tail_field as usize;
+self.mem[t26].set_rh(t25);
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
 if ((d + s) <= self.eqtb[(DIMEN_BASE + PRE_DISPLAY_SIZE_CODE - ACTIVE_BASE) as usize].int()) || l {
 g1 = ABOVE_DISPLAY_SKIP_CODE;
 g2 = BELOW_DISPLAY_SKIP_CODE;
@@ -20297,60 +25245,56 @@ g1 = ABOVE_DISPLAY_SHORT_SKIP_CODE;
 g2 = BELOW_DISPLAY_SHORT_SKIP_CODE;
 }
 if l && (e == 0) {
-self.mem[(a + 4 - self.size.mem_min) as usize].set_int(s);
-self.append_to_vlist(a);
-let t26 = self.new_penalty(INF_PENALTY);
-let t27 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-self.mem[t27].set_rh(t26);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
+self.app_display(j, a, 0);
+let t27 = self.new_penalty(INF_PENALTY);
+let t28 = self.cur_list.tail_field as usize;
+self.mem[t28].set_rh(t27);
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
 } else {
-let t28 = self.new_param_glue(g1);
-let t29 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-self.mem[t29].set_rh(t28);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
+let t29 = self.new_param_glue(g1);
+let t30 = self.cur_list.tail_field as usize;
+self.mem[t30].set_rh(t29);
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
 }
 if e != 0 {
 r = self.new_kern(((z - w) - e) - d);
 if l {
-self.mem[(a - self.size.mem_min) as usize].set_rh(r);
-self.mem[(r - self.size.mem_min) as usize].set_rh(b);
+self.mem[a as usize].set_rh(r);
+self.mem[r as usize].set_rh(b);
 b = a;
 d = 0;
 } else {
-self.mem[(b - self.size.mem_min) as usize].set_rh(r);
-self.mem[(r - self.size.mem_min) as usize].set_rh(a);
+self.mem[b as usize].set_rh(r);
+self.mem[r as usize].set_rh(a);
 }
 b = self.hpack(b, 0, ADDITIONAL);
 }
-self.mem[(b + 4 - self.size.mem_min) as usize].set_int(s + d);
-self.append_to_vlist(b);
+self.app_display(j, b, d);
 if ((a != 0) && (e == 0)) && (!l) {
 let t35 = self.new_penalty(INF_PENALTY);
-let t36 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t36 = self.cur_list.tail_field as usize;
 self.mem[t36].set_rh(t35);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
-let t37 = (a + 4 - self.size.mem_min) as usize;
-let t38 = (s + z) - self.mem[(a + WIDTH_OFFSET - self.size.mem_min) as usize].int();
-self.mem[t37].set_int(t38);
-self.append_to_vlist(a);
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
+self.app_display(j, a, z - self.mem[(a + WIDTH_OFFSET) as usize].int());
 g2 = 0;
 }
 if t != (self.size.mem_top - 5) {
-let t39 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-let t40 = self.mem[(self.size.mem_top - 5 - self.size.mem_min) as usize].rh();
-self.mem[t39].set_rh(t40);
+let t37 = self.cur_list.tail_field as usize;
+let t38 = self.mem[(self.size.mem_top - 5) as usize].rh();
+self.mem[t37].set_rh(t38);
 self.cur_list.tail_field = t;
 }
-let t41 = self.new_penalty(self.eqtb[(INT_BASE + POST_DISPLAY_PENALTY_CODE - ACTIVE_BASE) as usize].int());
-let t42 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-self.mem[t42].set_rh(t41);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
+let t39 = self.new_penalty(self.eqtb[(INT_BASE + POST_DISPLAY_PENALTY_CODE - ACTIVE_BASE) as usize].int());
+let t40 = self.cur_list.tail_field as usize;
+self.mem[t40].set_rh(t39);
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
 if g2 > 0 {
-let t43 = self.new_param_glue(g2);
-let t44 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-self.mem[t44].set_rh(t43);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
+let t41 = self.new_param_glue(g2);
+let t42 = self.cur_list.tail_field as usize;
+self.mem[t42].set_rh(t41);
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
 }
+self.flush_node_list(j);
 self.resume_after_display();
 }
 }
@@ -20363,14 +25307,14 @@ if self.cur_tok != SPACE_TOKEN { break; } }
 if (self.cur_cs == 0) || (self.cur_cs > FROZEN_CONTROL_SEQUENCE) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1184);
+self.print_nl(263);
+self.print(1200);
 self.help_ptr = 5;
-self.help_line[4] = 1185;
-self.help_line[3] = 1186;
-self.help_line[2] = 1187;
-self.help_line[1] = 1188;
-self.help_line[0] = 1189;
+self.help_line[4] = 1201;
+self.help_line[3] = 1202;
+self.help_line[2] = 1203;
+self.help_line[1] = 1204;
+self.help_line[0] = 1205;
 if self.cur_cs == 0 {
 self.back_input();
 }
@@ -20382,9 +25326,9 @@ break; }
 }
 
 pub fn trap_zero_glue(&mut self) {
-if ((self.mem[(self.cur_val + WIDTH_OFFSET - self.size.mem_min) as usize].int() == 0) && (self.mem[(self.cur_val + 2 - self.size.mem_min) as usize].int() == 0)) && (self.mem[(self.cur_val + 3 - self.size.mem_min) as usize].int() == 0) {
-let t1 = (self.size.mem_bot - self.size.mem_min) as usize;
-let t2 = self.mem[(self.size.mem_bot - self.size.mem_min) as usize].rh() + 1;
+if ((self.mem[(self.cur_val + WIDTH_OFFSET) as usize].int() == 0) && (self.mem[(self.cur_val + 2) as usize].int() == 0)) && (self.mem[(self.cur_val + 3) as usize].int() == 0) {
+let t1 = self.size.mem_bot as usize;
+let t2 = self.mem[self.size.mem_bot as usize].rh() + 1;
 self.mem[t1].set_rh(t2);
 self.delete_glue_ref(self.cur_val);
 self.cur_val = self.size.mem_bot;
@@ -20397,7 +25341,10 @@ let mut q: i32 = Default::default();
 let mut r: i32 = Default::default();
 let mut s: i32 = Default::default();
 let mut p: i32 = Default::default();
+let mut e: bool = Default::default();
+let mut w: i32 = Default::default();
 q = self.cur_cmd;
+e = false;
 'exit_on1: {
 'found_on1: {
 if q != REGISTER {
@@ -20410,19 +25357,29 @@ break 'found_on1;
 if self.cur_cmd != REGISTER {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(685);
+self.print_nl(263);
+self.print(694);
 self.print_cmd_chr(self.cur_cmd, self.cur_chr);
-self.print(686);
+self.print(695);
 self.print_cmd_chr(q, 0);
 self.help_ptr = 1;
-self.help_line[0] = 1210;
+self.help_line[0] = 1226;
 self.error();
 break 'exit_on1;
 }
 }
-p = self.cur_chr;
-self.scan_eight_bit_int();
+if (self.cur_chr < self.size.mem_bot) || (self.cur_chr > ((((((self.size.mem_bot + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) - 1)) {
+l = self.cur_chr;
+p = self.mem[l as usize].b0() / 16;
+e = true;
+} else {
+p = self.cur_chr - self.size.mem_bot;
+self.scan_register_num();
+if self.cur_val > 255 {
+self.find_sa_element(p, self.cur_val, true);
+l = self.cur_ptr;
+e = true;
+} else {
 match p {
 0 => { // int_val
 l = self.cur_val + COUNT_BASE;
@@ -20440,10 +25397,25 @@ _ => {
 }
 }
 }
+}
+}
+if p < GLUE_VAL {
+if e {
+w = self.mem[(l + 2) as usize].int();
+} else {
+w = self.eqtb[(l - ACTIVE_BASE) as usize].int();
+}
+} else {
+if e {
+s = self.mem[(l + 1) as usize].rh();
+} else {
+s = self.eqtb[(l - ACTIVE_BASE) as usize].rh();
+}
+}
 if q == REGISTER {
 self.scan_optional_equals();
 } else {
-if self.scan_keyword(1206) {
+if self.scan_keyword(1222) {
 }
 }
 self.arith_error = false;
@@ -20455,48 +25427,48 @@ self.scan_int();
 self.scan_dimen(false, false, false);
 }
 if q == ADVANCE {
-self.cur_val = self.cur_val + self.eqtb[(l - ACTIVE_BASE) as usize].int();
+self.cur_val = self.cur_val + w;
 }
 } else {
 self.scan_glue(p);
 if q == ADVANCE {
 q = self.new_spec(self.cur_val);
-r = self.eqtb[(l - ACTIVE_BASE) as usize].rh();
+r = s;
 self.delete_glue_ref(self.cur_val);
-let t3 = (q + WIDTH_OFFSET - self.size.mem_min) as usize;
-let t4 = self.mem[(q + WIDTH_OFFSET - self.size.mem_min) as usize].int() + self.mem[(r + WIDTH_OFFSET - self.size.mem_min) as usize].int();
+let t3 = (q + WIDTH_OFFSET) as usize;
+let t4 = self.mem[(q + WIDTH_OFFSET) as usize].int() + self.mem[(r + WIDTH_OFFSET) as usize].int();
 self.mem[t3].set_int(t4);
-if self.mem[(q + 2 - self.size.mem_min) as usize].int() == 0 {
-self.mem[(q - self.size.mem_min) as usize].set_b0(NORMAL);
+if self.mem[(q + 2) as usize].int() == 0 {
+self.mem[q as usize].set_b0(NORMAL);
 }
-if self.mem[(q - self.size.mem_min) as usize].b0() == self.mem[(r - self.size.mem_min) as usize].b0() {
-let t6 = (q + 2 - self.size.mem_min) as usize;
-let t7 = self.mem[(q + 2 - self.size.mem_min) as usize].int() + self.mem[(r + 2 - self.size.mem_min) as usize].int();
+if self.mem[q as usize].b0() == self.mem[r as usize].b0() {
+let t6 = (q + 2) as usize;
+let t7 = self.mem[(q + 2) as usize].int() + self.mem[(r + 2) as usize].int();
 self.mem[t6].set_int(t7);
 } else {
-if (self.mem[(q - self.size.mem_min) as usize].b0() < self.mem[(r - self.size.mem_min) as usize].b0()) && (self.mem[(r + 2 - self.size.mem_min) as usize].int() != 0) {
-let t8 = (q + 2 - self.size.mem_min) as usize;
-let t9 = self.mem[(r + 2 - self.size.mem_min) as usize].int();
+if (self.mem[q as usize].b0() < self.mem[r as usize].b0()) && (self.mem[(r + 2) as usize].int() != 0) {
+let t8 = (q + 2) as usize;
+let t9 = self.mem[(r + 2) as usize].int();
 self.mem[t8].set_int(t9);
-let t10 = (q - self.size.mem_min) as usize;
-let t11 = self.mem[(r - self.size.mem_min) as usize].b0();
+let t10 = q as usize;
+let t11 = self.mem[r as usize].b0();
 self.mem[t10].set_b0(t11);
 }
 }
-if self.mem[(q + 3 - self.size.mem_min) as usize].int() == 0 {
-self.mem[(q - self.size.mem_min) as usize].set_b1(NORMAL);
+if self.mem[(q + 3) as usize].int() == 0 {
+self.mem[q as usize].set_b1(NORMAL);
 }
-if self.mem[(q - self.size.mem_min) as usize].b1() == self.mem[(r - self.size.mem_min) as usize].b1() {
-let t13 = (q + 3 - self.size.mem_min) as usize;
-let t14 = self.mem[(q + 3 - self.size.mem_min) as usize].int() + self.mem[(r + 3 - self.size.mem_min) as usize].int();
+if self.mem[q as usize].b1() == self.mem[r as usize].b1() {
+let t13 = (q + 3) as usize;
+let t14 = self.mem[(q + 3) as usize].int() + self.mem[(r + 3) as usize].int();
 self.mem[t13].set_int(t14);
 } else {
-if (self.mem[(q - self.size.mem_min) as usize].b1() < self.mem[(r - self.size.mem_min) as usize].b1()) && (self.mem[(r + 3 - self.size.mem_min) as usize].int() != 0) {
-let t15 = (q + 3 - self.size.mem_min) as usize;
-let t16 = self.mem[(r + 3 - self.size.mem_min) as usize].int();
+if (self.mem[q as usize].b1() < self.mem[r as usize].b1()) && (self.mem[(r + 3) as usize].int() != 0) {
+let t15 = (q + 3) as usize;
+let t16 = self.mem[(r + 3) as usize].int();
 self.mem[t15].set_int(t16);
-let t17 = (q - self.size.mem_min) as usize;
-let t18 = self.mem[(r - self.size.mem_min) as usize].b1();
+let t17 = q as usize;
+let t18 = self.mem[r as usize].b1();
 self.mem[t17].set_b1(t18);
 }
 }
@@ -20508,35 +25480,34 @@ self.scan_int();
 if p < GLUE_VAL {
 if q == MULTIPLY {
 if p == INT_VAL {
-self.cur_val = self.mult_and_add(self.eqtb[(l - ACTIVE_BASE) as usize].int(), self.cur_val, 0, 2147483647);
+self.cur_val = self.mult_and_add(w, self.cur_val, 0, 2147483647);
 } else {
-self.cur_val = self.mult_and_add(self.eqtb[(l - ACTIVE_BASE) as usize].int(), self.cur_val, 0, 1073741823);
+self.cur_val = self.mult_and_add(w, self.cur_val, 0, 1073741823);
 }
 } else {
-self.cur_val = self.x_over_n(self.eqtb[(l - ACTIVE_BASE) as usize].int(), self.cur_val);
+self.cur_val = self.x_over_n(w, self.cur_val);
 }
 } else {
-s = self.eqtb[(l - ACTIVE_BASE) as usize].rh();
 r = self.new_spec(s);
 if q == MULTIPLY {
-let t19 = self.mult_and_add(self.mem[(s + WIDTH_OFFSET - self.size.mem_min) as usize].int(), self.cur_val, 0, 1073741823);
-let t20 = (r + WIDTH_OFFSET - self.size.mem_min) as usize;
+let t19 = self.mult_and_add(self.mem[(s + WIDTH_OFFSET) as usize].int(), self.cur_val, 0, 1073741823);
+let t20 = (r + WIDTH_OFFSET) as usize;
 self.mem[t20].set_int(t19);
-let t21 = self.mult_and_add(self.mem[(s + 2 - self.size.mem_min) as usize].int(), self.cur_val, 0, 1073741823);
-let t22 = (r + 2 - self.size.mem_min) as usize;
+let t21 = self.mult_and_add(self.mem[(s + 2) as usize].int(), self.cur_val, 0, 1073741823);
+let t22 = (r + 2) as usize;
 self.mem[t22].set_int(t21);
-let t23 = self.mult_and_add(self.mem[(s + 3 - self.size.mem_min) as usize].int(), self.cur_val, 0, 1073741823);
-let t24 = (r + 3 - self.size.mem_min) as usize;
+let t23 = self.mult_and_add(self.mem[(s + 3) as usize].int(), self.cur_val, 0, 1073741823);
+let t24 = (r + 3) as usize;
 self.mem[t24].set_int(t23);
 } else {
-let t25 = self.x_over_n(self.mem[(s + WIDTH_OFFSET - self.size.mem_min) as usize].int(), self.cur_val);
-let t26 = (r + WIDTH_OFFSET - self.size.mem_min) as usize;
+let t25 = self.x_over_n(self.mem[(s + WIDTH_OFFSET) as usize].int(), self.cur_val);
+let t26 = (r + WIDTH_OFFSET) as usize;
 self.mem[t26].set_int(t25);
-let t27 = self.x_over_n(self.mem[(s + 2 - self.size.mem_min) as usize].int(), self.cur_val);
-let t28 = (r + 2 - self.size.mem_min) as usize;
+let t27 = self.x_over_n(self.mem[(s + 2) as usize].int(), self.cur_val);
+let t28 = (r + 2) as usize;
 self.mem[t28].set_int(t27);
-let t29 = self.x_over_n(self.mem[(s + 3 - self.size.mem_min) as usize].int(), self.cur_val);
-let t30 = (r + 3 - self.size.mem_min) as usize;
+let t29 = self.x_over_n(self.mem[(s + 3) as usize].int(), self.cur_val);
+let t30 = (r + 3) as usize;
 self.mem[t30].set_int(t29);
 }
 self.cur_val = r;
@@ -20545,11 +25516,11 @@ self.cur_val = r;
 if self.arith_error {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1207);
+self.print_nl(263);
+self.print(1223);
 self.help_ptr = 2;
-self.help_line[1] = 1208;
-self.help_line[0] = 1209;
+self.help_line[1] = 1224;
+self.help_line[0] = 1225;
 if p >= GLUE_VAL {
 self.delete_glue_ref(self.cur_val);
 }
@@ -20557,17 +25528,33 @@ self.error();
 break 'exit_on1;
 }
 if p < GLUE_VAL {
+if e {
+if a >= 4 {
+self.gsa_w_def(l, self.cur_val);
+} else {
+self.sa_w_def(l, self.cur_val);
+}
+} else {
 if a >= 4 {
 self.geq_word_define(l, self.cur_val);
 } else {
 self.eq_word_define(l, self.cur_val);
 }
+}
 } else {
 self.trap_zero_glue();
+if e {
+if a >= 4 {
+self.gsa_def(l, self.cur_val);
+} else {
+self.sa_def(l, self.cur_val);
+}
+} else {
 if a >= 4 {
 self.geq_define(l, GLUE_REF, self.cur_val);
 } else {
 self.eq_define(l, GLUE_REF, self.cur_val);
+}
 }
 }
 }
@@ -20588,10 +25575,10 @@ self.scan_int();
 if (self.cur_val <= 0) || (self.cur_val > 32767) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1213);
+self.print_nl(263);
+self.print(1229);
 self.help_ptr = 1;
-self.help_line[0] = 1214;
+self.help_line[0] = 1230;
 self.int_error(self.cur_val);
 } else {
 self.cur_list.aux_field.set_lh(self.cur_val);
@@ -20614,11 +25601,11 @@ self.scan_int();
 if self.cur_val < 0 {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(955);
-self.print_esc(532);
+self.print_nl(263);
+self.print(967);
+self.print_esc(536);
 self.help_ptr = 1;
-self.help_line[0] = 1215;
+self.help_line[0] = 1231;
 self.int_error(self.cur_val);
 } else {
 let t4 = p as usize;
@@ -20646,7 +25633,23 @@ self.scan_int();
 if c == 0 {
 self.dead_cycles = self.cur_val;
 } else {
+if c == 2 {
+if (self.cur_val < BATCH_MODE) || (self.cur_val > ERROR_STOP_MODE) {
+if self.interaction == ERROR_STOP_MODE {
+}
+self.print_nl(263);
+self.print(1357);
+self.help_ptr = 2;
+self.help_line[1] = 1358;
+self.help_line[0] = 1359;
+self.int_error(self.cur_val);
+} else {
+self.cur_chr = self.cur_val;
+self.new_interaction();
+}
+} else {
 self.insert_penalties = self.cur_val;
+}
 }
 }
 
@@ -20654,12 +25657,21 @@ pub fn alter_box_dimen(&mut self) {
 let mut c: i32 = Default::default();
 let mut b: i32 = Default::default();
 c = self.cur_chr;
-self.scan_eight_bit_int();
-b = self.cur_val;
+self.scan_register_num();
+if self.cur_val < 256 {
+b = self.eqtb[(BOX_BASE + self.cur_val - ACTIVE_BASE) as usize].rh();
+} else {
+self.find_sa_element(4, self.cur_val, false);
+if self.cur_ptr == 0 {
+b = 0;
+} else {
+b = self.mem[(self.cur_ptr + 1) as usize].rh();
+}
+}
 self.scan_optional_equals();
 self.scan_dimen(false, false, false);
-if self.eqtb[(BOX_BASE + b - ACTIVE_BASE) as usize].rh() != 0 {
-let t1 = (self.eqtb[(BOX_BASE + b - ACTIVE_BASE) as usize].rh() + c - self.size.mem_min) as usize;
+if b != 0 {
+let t1 = (b + c) as usize;
 let t2 = self.cur_val;
 self.mem[t1].set_int(t2);
 }
@@ -20682,18 +25694,18 @@ t = self.hash[(u - HASH_BASE) as usize].rh();
 } else {
 if u >= SINGLE_BASE {
 if u == NULL_CS {
-t = 1219;
+t = 1235;
 } else {
 t = u - SINGLE_BASE;
 }
 } else {
 old_setting = self.selector;
 self.selector = NEW_STRING;
-self.print(1219);
+self.print(1235);
 self.print(u - ACTIVE_BASE);
 self.selector = old_setting;
 if (self.pool_ptr + 1) > self.size.pool_size {
-self.overflow(257, self.size.pool_size - self.init_pool_ptr);
+self.overflow(258, self.size.pool_size - self.init_pool_ptr);
 }
 t = self.make_string();
 }
@@ -20706,33 +25718,33 @@ self.eq_define(u, SET_FONT, FONT_BASE);
 self.scan_optional_equals();
 self.scan_file_name();
 self.name_in_progress = true;
-if self.scan_keyword(1220) {
+if self.scan_keyword(1236) {
 self.scan_dimen(false, false, false);
 s = self.cur_val;
 if (s <= 0) || (s >= 134217728) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1222);
+self.print_nl(263);
+self.print(1238);
 self.print_scaled(s);
-self.print(1223);
+self.print(1239);
 self.help_ptr = 2;
-self.help_line[1] = 1224;
-self.help_line[0] = 1225;
+self.help_line[1] = 1240;
+self.help_line[0] = 1241;
 self.error();
 s = 10 * 65536;
 }
 } else {
-if self.scan_keyword(1221) {
+if self.scan_keyword(1237) {
 self.scan_int();
 s = -self.cur_val;
 if (self.cur_val <= 0) || (self.cur_val > 32768) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(552);
+self.print_nl(263);
+self.print(560);
 self.help_ptr = 1;
-self.help_line[0] = 553;
+self.help_line[0] = 561;
 self.int_error(self.cur_val);
 s = -1000;
 }
@@ -20763,26 +25775,16 @@ break 'common_ending_on1;
 }
 f = self.read_font_info(u, self.cur_name, self.cur_area, s);
 }
-let t6 = (u - ACTIVE_BASE) as usize;
-self.eqtb[t6].set_rh(f);
-let t7 = (FONT_ID_BASE + f - ACTIVE_BASE) as usize;
-let t8 = self.eqtb[(u - ACTIVE_BASE) as usize];
-self.eqtb[t7] = t8;
-let t9 = (FONT_ID_BASE + f - HASH_BASE) as usize;
-self.hash[t9].set_rh(t);
-}
-
-pub fn new_interaction(&mut self) {
-self.print_ln();
-self.interaction = self.cur_chr;
-if self.interaction == BATCH_MODE {
-self.selector = NO_PRINT;
+if a >= 4 {
+self.geq_define(u, SET_FONT, f);
 } else {
-self.selector = TERM_ONLY;
+self.eq_define(u, SET_FONT, f);
 }
-if self.log_opened {
-self.selector = self.selector + 2;
-}
+let t6 = (FONT_ID_BASE + f - ACTIVE_BASE) as usize;
+let t7 = self.eqtb[(u - ACTIVE_BASE) as usize];
+self.eqtb[t6] = t7;
+let t8 = (FONT_ID_BASE + f - HASH_BASE) as usize;
+self.hash[t8].set_rh(t);
 }
 
 pub fn prefixed_command(&mut self) {
@@ -20806,29 +25808,48 @@ if (self.cur_cmd != SPACER) && (self.cur_cmd != RELAX) { break; } }
 if self.cur_cmd <= MAX_NON_PREFIXED_COMMAND {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1179);
+self.print_nl(263);
+self.print(1192);
 self.print_cmd_chr(self.cur_cmd, self.cur_chr);
 self.print_char(39);
 self.help_ptr = 1;
-self.help_line[0] = 1180;
+self.help_line[0] = 1193;
+if self.etex_mode == 1 {
+self.help_line[0] = 1194;
+}
 self.back_error();
 break 'exit_on1;
 }
+if self.eqtb[(INT_BASE + TRACING_COMMANDS_CODE - ACTIVE_BASE) as usize].int() > 2 {
+if self.etex_mode == 1 {
+self.show_cur_cmd_chr();
 }
-if (self.cur_cmd != DEF) && ((a % 4) != 0) {
+}
+}
+if a >= 8 {
+j = PROTECTED_TOKEN;
+a = a - 8;
+} else {
+j = 0;
+}
+if (self.cur_cmd != DEF) && (((a % 4) != 0) || (j != 0)) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(685);
-self.print_esc(1171);
-self.print(1181);
-self.print_esc(1172);
-self.print(1182);
+self.print_nl(263);
+self.print(694);
+self.print_esc(1184);
+self.print(1195);
+self.print_esc(1185);
+self.help_ptr = 1;
+self.help_line[0] = 1196;
+if self.etex_mode == 1 {
+self.help_line[0] = 1197;
+self.print(1195);
+self.print_esc(1198);
+}
+self.print(1199);
 self.print_cmd_chr(self.cur_cmd, self.cur_chr);
 self.print_char(39);
-self.help_ptr = 1;
-self.help_line[0] = 1183;
 self.error();
 }
 if self.eqtb[(INT_BASE + GLOBAL_DEFS_CODE - ACTIVE_BASE) as usize].int() != 0 {
@@ -20859,6 +25880,15 @@ e = self.cur_chr >= 2;
 self.get_r_token();
 p = self.cur_cs;
 q = self.scan_toks(true, e);
+if j != 0 {
+q = self.get_avail();
+self.mem[q as usize].set_lh(j);
+let t7 = q as usize;
+let t8 = self.mem[self.def_ref as usize].rh();
+self.mem[t7].set_rh(t8);
+let t9 = self.def_ref as usize;
+self.mem[t9].set_rh(q);
+}
 if a >= 4 {
 self.geq_define(p, CALL + (a % 4), self.def_ref);
 } else {
@@ -20888,9 +25918,17 @@ self.cur_tok = q;
 self.back_input();
 }
 if self.cur_cmd >= CALL {
-let t4 = (self.cur_chr - self.size.mem_min) as usize;
-let t5 = self.mem[(self.cur_chr - self.size.mem_min) as usize].lh() + 1;
-self.mem[t4].set_lh(t5);
+let t10 = self.cur_chr as usize;
+let t11 = self.mem[self.cur_chr as usize].lh() + 1;
+self.mem[t10].set_lh(t11);
+} else {
+if (self.cur_cmd == REGISTER) || (self.cur_cmd == TOKS_REGISTER) {
+if (self.cur_chr < self.size.mem_bot) || (self.cur_chr > ((((((self.size.mem_bot + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) + GLUE_SPEC_SIZE) - 1)) {
+let t12 = (self.cur_chr + 1) as usize;
+let t13 = self.mem[(self.cur_chr + 1) as usize].lh() + 1;
+self.mem[t12].set_lh(t13);
+}
+}
 }
 if a >= 4 {
 self.geq_define(p, self.cur_cmd, self.cur_chr);
@@ -20926,7 +25964,27 @@ self.eq_define(p, MATH_GIVEN, self.cur_val);
 }
 }
 _ => {
-self.scan_eight_bit_int();
+self.scan_register_num();
+if self.cur_val > 255 {
+j = n - COUNT_DEF_CODE;
+if j > MU_VAL {
+j = TOK_VAL;
+}
+self.find_sa_element(j, self.cur_val, true);
+let t14 = (self.cur_ptr + 1) as usize;
+let t15 = self.mem[(self.cur_ptr + 1) as usize].lh() + 1;
+self.mem[t14].set_lh(t15);
+if j == TOK_VAL {
+j = TOKS_REGISTER;
+} else {
+j = REGISTER;
+}
+if a >= 4 {
+self.geq_define(p, j, self.cur_ptr);
+} else {
+self.eq_define(p, j, self.cur_ptr);
+}
+} else {
 match n {
 2 => { // count_def_code
 if a >= 4 {
@@ -20969,22 +26027,24 @@ _ => {
 }
 }
 }
+}
 96 => { // read_to_cs
+j = self.cur_chr;
 self.scan_int();
 n = self.cur_val;
-if !self.scan_keyword(842) {
+if !self.scan_keyword(853) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1073);
+self.print_nl(263);
+self.print(1085);
 self.help_ptr = 2;
-self.help_line[1] = 1200;
-self.help_line[0] = 1201;
+self.help_line[1] = 1216;
+self.help_line[0] = 1217;
 self.error();
 }
 self.get_r_token();
 p = self.cur_cs;
-self.read_toks(n, p);
+self.read_toks(n, p, j);
 if a >= 4 {
 self.geq_define(p, CALL, self.cur_val);
 } else {
@@ -20993,38 +26053,77 @@ self.eq_define(p, CALL, self.cur_val);
 }
 71 | 72 => { // toks_register, assign_toks
 q = self.cur_cs;
+e = false;
 if self.cur_cmd == TOKS_REGISTER {
-self.scan_eight_bit_int();
-p = TOKS_BASE + self.cur_val;
+if self.cur_chr == self.size.mem_bot {
+self.scan_register_num();
+if self.cur_val > 255 {
+self.find_sa_element(TOK_VAL, self.cur_val, true);
+self.cur_chr = self.cur_ptr;
+e = true;
 } else {
-p = self.cur_chr;
+self.cur_chr = TOKS_BASE + self.cur_val;
 }
+} else {
+e = true;
+}
+}
+p = self.cur_chr;
 self.scan_optional_equals();
 loop {
 self.get_x_token();
 if (self.cur_cmd != SPACER) && (self.cur_cmd != RELAX) { break; } }
 if self.cur_cmd != LEFT_BRACE {
+if (self.cur_cmd == TOKS_REGISTER) || (self.cur_cmd == ASSIGN_TOKS) {
 if self.cur_cmd == TOKS_REGISTER {
-self.scan_eight_bit_int();
-self.cur_cmd = ASSIGN_TOKS;
-self.cur_chr = TOKS_BASE + self.cur_val;
+if self.cur_chr == self.size.mem_bot {
+self.scan_register_num();
+if self.cur_val < 256 {
+q = self.eqtb[(TOKS_BASE + self.cur_val - ACTIVE_BASE) as usize].rh();
+} else {
+self.find_sa_element(TOK_VAL, self.cur_val, false);
+if self.cur_ptr == 0 {
+q = 0;
+} else {
+q = self.mem[(self.cur_ptr + 1) as usize].rh();
 }
-if self.cur_cmd == ASSIGN_TOKS {
+}
+} else {
+q = self.mem[(self.cur_chr + 1) as usize].rh();
+}
+} else {
 q = self.eqtb[(self.cur_chr - ACTIVE_BASE) as usize].rh();
+}
 if q == 0 {
+if e {
+if a >= 4 {
+self.gsa_def(p, 0);
+} else {
+self.sa_def(p, 0);
+}
+} else {
 if a >= 4 {
 self.geq_define(p, UNDEFINED_CS, 0);
 } else {
 self.eq_define(p, UNDEFINED_CS, 0);
 }
+}
 } else {
-let t8 = (q - self.size.mem_min) as usize;
-let t9 = self.mem[(q - self.size.mem_min) as usize].lh() + 1;
-self.mem[t8].set_lh(t9);
+let t18 = q as usize;
+let t19 = self.mem[q as usize].lh() + 1;
+self.mem[t18].set_lh(t19);
+if e {
+if a >= 4 {
+self.gsa_def(p, q);
+} else {
+self.sa_def(p, q);
+}
+} else {
 if a >= 4 {
 self.geq_define(p, CALL, q);
 } else {
 self.eq_define(p, CALL, q);
+}
 }
 }
 break 'done_on1;
@@ -21033,36 +26132,52 @@ break 'done_on1;
 self.back_input();
 self.cur_cs = q;
 q = self.scan_toks(false, false);
-if self.mem[(self.def_ref - self.size.mem_min) as usize].rh() == 0 {
+if self.mem[self.def_ref as usize].rh() == 0 {
+if e {
+if a >= 4 {
+self.gsa_def(p, 0);
+} else {
+self.sa_def(p, 0);
+}
+} else {
 if a >= 4 {
 self.geq_define(p, UNDEFINED_CS, 0);
 } else {
 self.eq_define(p, UNDEFINED_CS, 0);
 }
-let t10 = (self.def_ref - self.size.mem_min) as usize;
-let t11 = self.avail;
-self.mem[t10].set_rh(t11);
+}
+let t20 = self.def_ref as usize;
+let t21 = self.avail;
+self.mem[t20].set_rh(t21);
 self.avail = self.def_ref;
 self.dyn_used = self.dyn_used - 1;
 } else {
-if p == OUTPUT_ROUTINE_LOC {
-let t12 = self.get_avail();
-let t13 = (q - self.size.mem_min) as usize;
-self.mem[t13].set_rh(t12);
-q = self.mem[(q - self.size.mem_min) as usize].rh();
-self.mem[(q - self.size.mem_min) as usize].set_lh(RIGHT_BRACE_TOKEN + 125);
+if (p == OUTPUT_ROUTINE_LOC) && (!e) {
+let t22 = self.get_avail();
+let t23 = q as usize;
+self.mem[t23].set_rh(t22);
+q = self.mem[q as usize].rh();
+self.mem[q as usize].set_lh(RIGHT_BRACE_TOKEN + 125);
 q = self.get_avail();
-self.mem[(q - self.size.mem_min) as usize].set_lh(LEFT_BRACE_TOKEN + 123);
-let t16 = (q - self.size.mem_min) as usize;
-let t17 = self.mem[(self.def_ref - self.size.mem_min) as usize].rh();
-self.mem[t16].set_rh(t17);
-let t18 = (self.def_ref - self.size.mem_min) as usize;
-self.mem[t18].set_rh(q);
+self.mem[q as usize].set_lh(LEFT_BRACE_TOKEN + 123);
+let t26 = q as usize;
+let t27 = self.mem[self.def_ref as usize].rh();
+self.mem[t26].set_rh(t27);
+let t28 = self.def_ref as usize;
+self.mem[t28].set_rh(q);
 }
+if e {
+if a >= 4 {
+self.gsa_def(p, self.def_ref);
+} else {
+self.sa_def(p, self.def_ref);
+}
+} else {
 if a >= 4 {
 self.geq_define(p, CALL, self.def_ref);
 } else {
 self.eq_define(p, CALL, self.def_ref);
+}
 }
 }
 }
@@ -21128,17 +26243,17 @@ self.scan_int();
 if ((self.cur_val < 0) && (p < DEL_CODE_BASE)) || (self.cur_val > n) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1202);
+self.print_nl(263);
+self.print(1218);
 self.print_int(self.cur_val);
 if p < DEL_CODE_BASE {
-self.print(1203);
+self.print(1219);
 } else {
-self.print(1204);
+self.print(1220);
 }
 self.print_int(n);
 self.help_ptr = 1;
-self.help_line[0] = 1205;
+self.help_line[0] = 1221;
 self.error();
 self.cur_val = 0;
 }
@@ -21180,24 +26295,24 @@ self.eq_define(p, DATA, self.cur_val);
 self.do_register_command(a);
 }
 98 => { // set_box
-self.scan_eight_bit_int();
+self.scan_register_num();
 if a >= 4 {
-n = 256 + self.cur_val;
+n = 1073774592 + self.cur_val;
 } else {
-n = self.cur_val;
+n = 1073741824 + self.cur_val;
 }
 self.scan_optional_equals();
 if self.set_box_allowed {
-self.scan_box(1073741824 + n);
+self.scan_box(n);
 } else {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(680);
-self.print_esc(536);
+self.print_nl(263);
+self.print(689);
+self.print_esc(540);
 self.help_ptr = 2;
-self.help_line[1] = 1211;
-self.help_line[0] = 1212;
+self.help_line[1] = 1227;
+self.help_line[0] = 1228;
 self.error();
 }
 }
@@ -21217,29 +26332,47 @@ self.alter_integer();
 self.alter_box_dimen();
 }
 84 => { // set_shape
+q = self.cur_chr;
 self.scan_optional_equals();
 self.scan_int();
 n = self.cur_val;
 if n <= 0 {
 p = 0;
 } else {
+if q > PAR_SHAPE_LOC {
+n = (self.cur_val / 2) + 1;
 p = self.get_node((2 * n) + 1);
-self.mem[(p - self.size.mem_min) as usize].set_lh(n);
-for t23 in 1..=n { j = t23;
+self.mem[p as usize].set_lh(n);
+n = self.cur_val;
+self.mem[(p + 1) as usize].set_int(n);
+for t34 in p + 2..=(p + n) + 1 { j = t34;
+self.scan_int();
+let t35 = j as usize;
+let t36 = self.cur_val;
+self.mem[t35].set_int(t36);
+}
+if !(n & 1 != 0) {
+self.mem[((p + n) + 2) as usize].set_int(0);
+}
+} else {
+p = self.get_node((2 * n) + 1);
+self.mem[p as usize].set_lh(n);
+for t39 in 1..=n { j = t39;
 self.scan_dimen(false, false, false);
-let t24 = ((p + (2 * j)) - 1 - self.size.mem_min) as usize;
-let t25 = self.cur_val;
-self.mem[t24].set_int(t25);
+let t40 = ((p + (2 * j)) - 1) as usize;
+let t41 = self.cur_val;
+self.mem[t40].set_int(t41);
 self.scan_dimen(false, false, false);
-let t26 = (p + (2 * j) - self.size.mem_min) as usize;
-let t27 = self.cur_val;
-self.mem[t26].set_int(t27);
+let t42 = (p + (2 * j)) as usize;
+let t43 = self.cur_val;
+self.mem[t42].set_int(t43);
+}
 }
 }
 if a >= 4 {
-self.geq_define(PAR_SHAPE_LOC, SHAPE_REF, p);
+self.geq_define(q, SHAPE_REF, p);
 } else {
-self.eq_define(PAR_SHAPE_LOC, SHAPE_REF, p);
+self.eq_define(q, SHAPE_REF, p);
 }
 }
 99 => { // hyph_data
@@ -21248,8 +26381,8 @@ self.new_patterns();
 break 'done_on1;
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1216);
+self.print_nl(263);
+self.print(1232);
 self.help_ptr = 0;
 self.error();
 loop {
@@ -21266,24 +26399,28 @@ self.find_font_dimen(true);
 k = self.cur_val;
 self.scan_optional_equals();
 self.scan_dimen(false, false, false);
-let t28 = k as usize;
-let t29 = self.cur_val;
-self.font_info[t28].set_int(t29);
+let t44 = k as usize;
+let t45 = self.cur_val;
+self.font_info[t44].set_int(t45);
 }
 78 => { // assign_font_int
+if self.cur_chr >= LTX_BASE {
+self.ltx_set_font_int(self.cur_chr);
+} else {
 n = self.cur_chr;
 self.scan_font_ident();
 f = self.cur_val;
 self.scan_optional_equals();
 self.scan_int();
 if n == 0 {
-let t30 = (f - FONT_BASE) as usize;
-let t31 = self.cur_val;
-self.hyphen_char[t30] = t31;
+let t46 = (f - FONT_BASE) as usize;
+let t47 = self.cur_val;
+self.hyphen_char[t46] = t47;
 } else {
-let t32 = (f - FONT_BASE) as usize;
-let t33 = self.cur_val;
-self.skew_char[t32] = t33;
+let t48 = (f - FONT_BASE) as usize;
+let t49 = self.cur_val;
+self.skew_char[t48] = t49;
+}
 }
 }
 88 => { // def_font
@@ -21293,7 +26430,7 @@ self.new_font(a);
 self.new_interaction();
 }
 _ => {
-self.confusion(1178);
+self.confusion(1191);
 }
 }
 }
@@ -21318,8 +26455,8 @@ self.read_open[n as usize] = CLOSED;
 if c != 0 {
 self.scan_optional_equals();
 self.scan_file_name();
-if self.cur_ext == 338 {
-self.cur_ext = 791;
+if self.cur_ext == 339 {
+self.cur_ext = 802;
 }
 self.pack_file_name(self.cur_name, self.cur_area, self.cur_ext);
 if self.a_open_in(Stream::ReadFile(n)) {
@@ -21334,7 +26471,7 @@ let mut c: i32 = Default::default();
 let mut s: i32 = Default::default();
 c = self.cur_chr;
 let t1 = self.scan_toks(false, true);
-let t2 = (self.size.mem_top - 12 - self.size.mem_min) as usize;
+let t2 = (self.size.mem_top - 12) as usize;
 self.mem[t2].set_rh(t1);
 old_setting = self.selector;
 self.selector = NEW_STRING;
@@ -21342,7 +26479,7 @@ self.token_show(self.def_ref);
 self.selector = old_setting;
 self.flush_list(self.def_ref);
 if (self.pool_ptr + 1) > self.size.pool_size {
-self.overflow(257, self.size.pool_size - self.init_pool_ptr);
+self.overflow(258, self.size.pool_size - self.init_pool_ptr);
 }
 s = self.make_string();
 if c == 0 {
@@ -21358,24 +26495,24 @@ self.flush_terminal();
 } else {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(338);
+self.print_nl(263);
+self.print(339);
 self.slow_print(s);
 if self.eqtb[(ERR_HELP_LOC - ACTIVE_BASE) as usize].rh() != 0 {
 self.use_err_help = true;
 } else {
 if self.long_help_seen {
 self.help_ptr = 1;
-self.help_line[0] = 1232;
+self.help_line[0] = 1248;
 } else {
 if self.interaction < ERROR_STOP_MODE {
 self.long_help_seen = true;
 }
 self.help_ptr = 4;
-self.help_line[3] = 1233;
-self.help_line[2] = 1234;
-self.help_line[1] = 1235;
-self.help_line[0] = 1236;
+self.help_line[3] = 1249;
+self.help_line[2] = 1250;
+self.help_line[1] = 1251;
+self.help_line[0] = 1252;
 }
 }
 self.error();
@@ -21392,21 +26529,21 @@ let mut t: i32 = Default::default();
 let mut c: i32 = Default::default();
 b = self.cur_chr;
 p = self.scan_toks(false, false);
-p = self.mem[(self.def_ref - self.size.mem_min) as usize].rh();
+p = self.mem[self.def_ref as usize].rh();
 while p != 0 {
-t = self.mem[(p - self.size.mem_min) as usize].lh();
+t = self.mem[p as usize].lh();
 if t < (4095 + SINGLE_BASE) {
 c = t % 256;
 if self.eqtb[(b + c - ACTIVE_BASE) as usize].rh() != 0 {
-let t1 = (p - self.size.mem_min) as usize;
+let t1 = p as usize;
 let t2 = (t - c) + self.eqtb[(b + c - ACTIVE_BASE) as usize].rh();
 self.mem[t1].set_lh(t2);
 }
 }
-p = self.mem[(p - self.size.mem_min) as usize].rh();
+p = self.mem[p as usize].rh();
 }
-self.begin_token_list(self.mem[(self.def_ref - self.size.mem_min) as usize].rh(), BACKED_UP);
-let t3 = (self.def_ref - self.size.mem_min) as usize;
+self.begin_token_list(self.mem[self.def_ref as usize].rh(), BACKED_UP);
+let t3 = self.def_ref as usize;
 let t4 = self.avail;
 self.mem[t3].set_rh(t4);
 self.avail = self.def_ref;
@@ -21415,6 +26552,10 @@ self.dyn_used = self.dyn_used - 1;
 
 pub fn show_whatever(&mut self) {
 let mut p: i32 = Default::default();
+let mut t: i32 = Default::default();
+let mut m: i32 = Default::default();
+let mut l: i32 = Default::default();
+let mut n: i32 = Default::default();
 'common_ending_on1: {
 match self.cur_chr {
 3 => { // show_lists_code
@@ -21422,22 +26563,32 @@ self.begin_diagnostic();
 self.show_activities();
 }
 1 => { // show_box_code
-self.scan_eight_bit_int();
+self.scan_register_num();
+if self.cur_val < 256 {
+p = self.eqtb[(BOX_BASE + self.cur_val - ACTIVE_BASE) as usize].rh();
+} else {
+self.find_sa_element(4, self.cur_val, false);
+if self.cur_ptr == 0 {
+p = 0;
+} else {
+p = self.mem[(self.cur_ptr + 1) as usize].rh();
+}
+}
 self.begin_diagnostic();
-self.print_nl(1254);
+self.print_nl(1268);
 self.print_int(self.cur_val);
 self.print_char(61);
-if self.eqtb[(BOX_BASE + self.cur_val - ACTIVE_BASE) as usize].rh() == 0 {
-self.print(410);
+if p == 0 {
+self.print(415);
 } else {
-self.show_box(self.eqtb[(BOX_BASE + self.cur_val - ACTIVE_BASE) as usize].rh());
+self.show_box(p);
 }
 }
 0 => { // show_code
 self.get_token();
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(1248);
+self.print_nl(1264);
 if self.cur_cs != 0 {
 self.sprint_cs(self.cur_cs);
 self.print_char(61);
@@ -21445,25 +26596,67 @@ self.print_char(61);
 self.print_meaning();
 break 'common_ending_on1;
 }
+4 => { // show_groups
+self.begin_diagnostic();
+self.show_save_groups();
+}
+6 => { // show_ifs
+self.begin_diagnostic();
+self.print_nl(339);
+self.print_ln();
+if self.cond_ptr == 0 {
+self.print_nl(368);
+self.print(1354);
+} else {
+p = self.cond_ptr;
+n = 0;
+loop {
+n = n + 1;
+p = self.mem[p as usize].rh();
+if p == 0 { break; } }
+p = self.cond_ptr;
+t = self.cur_if;
+l = self.if_line;
+m = self.if_limit;
+loop {
+self.print_nl(1355);
+self.print_int(n);
+self.print(575);
+self.print_cmd_chr(IF_TEST, t);
+if m == FI_CODE {
+self.print_esc(787);
+}
+if l != 0 {
+self.print(1353);
+self.print_int(l);
+}
+n = n - 1;
+t = self.mem[p as usize].b1();
+l = self.mem[(p + 1) as usize].int();
+m = self.mem[p as usize].b0();
+p = self.mem[p as usize].rh();
+if p == 0 { break; } }
+}
+}
 _ => {
 p = self.the_toks();
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(1248);
+self.print_nl(1264);
 self.token_show(self.size.mem_top - 3);
-self.flush_list(self.mem[(self.size.mem_top - 3 - self.size.mem_min) as usize].rh());
+self.flush_list(self.mem[(self.size.mem_top - 3) as usize].rh());
 break 'common_ending_on1;
 }
 }
 self.end_diagnostic(true);
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1255);
+self.print_nl(263);
+self.print(1269);
 if self.selector == TERM_AND_LOG {
 if self.eqtb[(INT_BASE + TRACING_ONLINE_CODE - ACTIVE_BASE) as usize].int() <= 0 {
 self.selector = TERM_ONLY;
-self.print(1256);
+self.print(1270);
 self.selector = TERM_AND_LOG;
 }
 }
@@ -21474,16 +26667,16 @@ self.error_count = self.error_count - 1;
 } else {
 if self.eqtb[(INT_BASE + TRACING_ONLINE_CODE - ACTIVE_BASE) as usize].int() > 0 {
 self.help_ptr = 3;
-self.help_line[2] = 1243;
-self.help_line[1] = 1244;
-self.help_line[0] = 1245;
+self.help_line[2] = 1259;
+self.help_line[1] = 1260;
+self.help_line[0] = 1261;
 } else {
 self.help_ptr = 5;
-self.help_line[4] = 1243;
-self.help_line[3] = 1244;
-self.help_line[2] = 1245;
-self.help_line[1] = 1246;
-self.help_line[0] = 1247;
+self.help_line[4] = 1259;
+self.help_line[3] = 1260;
+self.help_line[2] = 1261;
+self.help_line[1] = 1262;
+self.help_line[0] = 1263;
 }
 }
 self.error();
@@ -21500,10 +26693,10 @@ let mut w: Word = Default::default();
 if self.save_ptr != 0 {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1258);
+self.print_nl(263);
+self.print(1272);
 self.help_ptr = 1;
-self.help_line[0] = 1259;
+self.help_line[0] = 1273;
 if self.interaction == ERROR_STOP_MODE {
 self.interaction = SCROLL_MODE;
 }
@@ -21514,7 +26707,7 @@ self.history = FATAL_ERROR_STOP;
 self.jump_out();
 }
 self.selector = NEW_STRING;
-self.print(1272);
+self.print(1286);
 self.print(self.job_name);
 self.print_char(32);
 self.print_int(self.eqtb[(INT_BASE + YEAR_CODE - ACTIVE_BASE) as usize].int());
@@ -21529,21 +26722,29 @@ self.selector = LOG_ONLY;
 self.selector = TERM_AND_LOG;
 }
 if (self.pool_ptr + 1) > self.size.pool_size {
-self.overflow(257, self.size.pool_size - self.init_pool_ptr);
+self.overflow(258, self.size.pool_size - self.init_pool_ptr);
 }
 self.format_ident = self.make_string();
 self.pack_job_name(FORMAT_EXTENSION);
 while !self.w_open_out(Stream::FmtFile) {
-self.prompt_file_name(1273, FORMAT_EXTENSION);
+self.prompt_file_name(1287, FORMAT_EXTENSION);
 }
-self.print_nl(1274);
+self.print_nl(1288);
 { let t2 = self.w_make_name_string(Stream::FmtFile); self.slow_print(t2) };
 self.str_ptr = self.str_ptr - 1;
 self.pool_ptr = self.str_start[self.str_ptr as usize];
-self.print_nl(338);
+self.print_nl(339);
 self.slow_print(self.format_ident);
 self.host.fmt_file.word().set_int(0);
 self.host.fmt_file.put();
+self.host.fmt_file.word().set_int(self.etex_mode);
+self.host.fmt_file.put();
+for t3 in 0..=ETEX_STATES - 1 { j = t3;
+self.eqtb[(ETEX_STATE_BASE + j - ACTIVE_BASE) as usize].set_int(0);
+}
+while self.pseudo_files != 0 {
+self.pseudo_close();
+}
 self.host.fmt_file.word().set_int(self.size.mem_bot);
 self.host.fmt_file.put();
 self.host.fmt_file.word().set_int(self.size.mem_top);
@@ -21558,7 +26759,7 @@ self.host.fmt_file.word().set_int(self.pool_ptr);
 self.host.fmt_file.put();
 self.host.fmt_file.word().set_int(self.str_ptr);
 self.host.fmt_file.put();
-for t3 in 0..=self.str_ptr { k = t3;
+for t5 in 0..=self.str_ptr { k = t5;
 self.host.fmt_file.word().set_int(self.str_start[k as usize]);
 self.host.fmt_file.put();
 }
@@ -21581,7 +26782,7 @@ w.set_b3(self.str_pool[(k + 3) as usize] + MIN_QUARTERWORD);
 self.host.fmt_file.put();
 self.print_ln();
 self.print_int(self.str_ptr);
-self.print(1260);
+self.print(1274);
 self.print_int(self.pool_ptr);
 self.sort_avail();
 self.var_used = 0;
@@ -21589,23 +26790,29 @@ self.host.fmt_file.word().set_int(self.lo_mem_max);
 self.host.fmt_file.put();
 self.host.fmt_file.word().set_int(self.rover);
 self.host.fmt_file.put();
+if self.etex_mode == 1 {
+for t6 in INT_VAL..=TOK_VAL { k = t6;
+self.host.fmt_file.word().set_int(self.sa_root[(k - INT_VAL) as usize]);
+self.host.fmt_file.put();
+}
+}
 p = self.size.mem_bot;
 q = self.rover;
 x = 0;
 loop {
-for t4 in p..=q + 1 { k = t4;
-self.host.fmt_file.set(self.mem[(k - self.size.mem_min) as usize]);
+for t7 in p..=q + 1 { k = t7;
+self.host.fmt_file.set(self.mem[k as usize]);
 self.host.fmt_file.put();
 }
 x = ((x + q) + 2) - p;
 self.var_used = (self.var_used + q) - p;
-p = q + self.mem[(q - self.size.mem_min) as usize].lh();
-q = self.mem[(q + 1 - self.size.mem_min) as usize].rh();
+p = q + self.mem[q as usize].lh();
+q = self.mem[(q + 1) as usize].rh();
 if q == self.rover { break; } }
 self.var_used = (self.var_used + self.lo_mem_max) - p;
 self.dyn_used = (self.mem_end + 1) - self.hi_mem_min;
-for t5 in p..=self.lo_mem_max { k = t5;
-self.host.fmt_file.set(self.mem[(k - self.size.mem_min) as usize]);
+for t8 in p..=self.lo_mem_max { k = t8;
+self.host.fmt_file.set(self.mem[k as usize]);
 self.host.fmt_file.put();
 }
 x = ((x + self.lo_mem_max) + 1) - p;
@@ -21613,15 +26820,15 @@ self.host.fmt_file.word().set_int(self.hi_mem_min);
 self.host.fmt_file.put();
 self.host.fmt_file.word().set_int(self.avail);
 self.host.fmt_file.put();
-for t6 in self.hi_mem_min..=self.mem_end { k = t6;
-self.host.fmt_file.set(self.mem[(k - self.size.mem_min) as usize]);
+for t9 in self.hi_mem_min..=self.mem_end { k = t9;
+self.host.fmt_file.set(self.mem[k as usize]);
 self.host.fmt_file.put();
 }
 x = ((x + self.mem_end) + 1) - self.hi_mem_min;
 p = self.avail;
 while p != 0 {
 self.dyn_used = self.dyn_used - 1;
-p = self.mem[(p - self.size.mem_min) as usize].rh();
+p = self.mem[p as usize].rh();
 }
 self.host.fmt_file.word().set_int(self.var_used);
 self.host.fmt_file.put();
@@ -21629,29 +26836,29 @@ self.host.fmt_file.word().set_int(self.dyn_used);
 self.host.fmt_file.put();
 self.print_ln();
 self.print_int(x);
-self.print(1261);
+self.print(1275);
 self.print_int(self.var_used);
 self.print_char(38);
 self.print_int(self.dyn_used);
 k = ACTIVE_BASE;
 loop {
 j = k;
-'done1_on7: {
-'found1_on7: {
+'done1_on10: {
+'found1_on10: {
 while j < (INT_BASE - 1) {
 if ((self.eqtb[(j - ACTIVE_BASE) as usize].rh() == self.eqtb[(j + 1 - ACTIVE_BASE) as usize].rh()) && (self.eqtb[(j - ACTIVE_BASE) as usize].b0() == self.eqtb[(j + 1 - ACTIVE_BASE) as usize].b0())) && (self.eqtb[(j - ACTIVE_BASE) as usize].b1() == self.eqtb[(j + 1 - ACTIVE_BASE) as usize].b1()) {
-break 'found1_on7;
+break 'found1_on10;
 }
 j = j + 1;
 }
 l = INT_BASE;
-break 'done1_on7;
+break 'done1_on10;
 }
 j = j + 1;
 l = j;
 while j < (INT_BASE - 1) {
 if ((self.eqtb[(j - ACTIVE_BASE) as usize].rh() != self.eqtb[(j + 1 - ACTIVE_BASE) as usize].rh()) || (self.eqtb[(j - ACTIVE_BASE) as usize].b0() != self.eqtb[(j + 1 - ACTIVE_BASE) as usize].b0())) || (self.eqtb[(j - ACTIVE_BASE) as usize].b1() != self.eqtb[(j + 1 - ACTIVE_BASE) as usize].b1()) {
-break 'done1_on7;
+break 'done1_on10;
 }
 j = j + 1;
 }
@@ -21669,22 +26876,22 @@ self.host.fmt_file.put();
 if k == INT_BASE { break; } }
 loop {
 j = k;
-'done2_on8: {
-'found2_on8: {
+'done2_on11: {
+'found2_on11: {
 while j < EQTB_SIZE {
 if self.eqtb[(j - ACTIVE_BASE) as usize].int() == self.eqtb[(j + 1 - ACTIVE_BASE) as usize].int() {
-break 'found2_on8;
+break 'found2_on11;
 }
 j = j + 1;
 }
 l = EQTB_SIZE + 1;
-break 'done2_on8;
+break 'done2_on11;
 }
 j = j + 1;
 l = j;
 while j < EQTB_SIZE {
 if self.eqtb[(j - ACTIVE_BASE) as usize].int() != self.eqtb[(j + 1 - ACTIVE_BASE) as usize].int() {
-break 'done2_on8;
+break 'done2_on11;
 }
 j = j + 1;
 }
@@ -21707,7 +26914,7 @@ self.host.fmt_file.put();
 self.host.fmt_file.word().set_int(self.hash_used);
 self.host.fmt_file.put();
 self.cs_count = (FROZEN_CONTROL_SEQUENCE - 1) - self.hash_used;
-for t9 in HASH_BASE..=self.hash_used { p = t9;
+for t12 in HASH_BASE..=self.hash_used { p = t12;
 if self.hash[(p - HASH_BASE) as usize].rh() != 0 {
 self.host.fmt_file.word().set_int(p);
 self.host.fmt_file.put();
@@ -21716,7 +26923,7 @@ self.host.fmt_file.put();
 self.cs_count = self.cs_count + 1;
 }
 }
-for t10 in self.hash_used + 1..=UNDEFINED_CONTROL_SEQUENCE - 1 { p = t10;
+for t13 in self.hash_used + 1..=UNDEFINED_CONTROL_SEQUENCE - 1 { p = t13;
 *self.host.fmt_file.word() = self.hash[(p - HASH_BASE) as usize];
 self.host.fmt_file.put();
 }
@@ -21724,16 +26931,16 @@ self.host.fmt_file.word().set_int(self.cs_count);
 self.host.fmt_file.put();
 self.print_ln();
 self.print_int(self.cs_count);
-self.print(1262);
+self.print(1276);
 self.host.fmt_file.word().set_int(self.fmem_ptr);
 self.host.fmt_file.put();
-for t11 in 0..=self.fmem_ptr - 1 { k = t11;
+for t14 in 0..=self.fmem_ptr - 1 { k = t14;
 self.host.fmt_file.set(self.font_info[k as usize]);
 self.host.fmt_file.put();
 }
 self.host.fmt_file.word().set_int(self.font_ptr);
 self.host.fmt_file.put();
-for t12 in FONT_BASE..=self.font_ptr { k = t12;
+for t15 in FONT_BASE..=self.font_ptr { k = t15;
 *self.host.fmt_file.word() = self.font_check[(k - FONT_BASE) as usize];
 self.host.fmt_file.put();
 self.host.fmt_file.word().set_int(self.font_size[(k - FONT_BASE) as usize]);
@@ -21780,27 +26987,27 @@ self.host.fmt_file.word().set_int(self.font_bchar[(k - FONT_BASE) as usize]);
 self.host.fmt_file.put();
 self.host.fmt_file.word().set_int(self.font_false_bchar[(k - FONT_BASE) as usize]);
 self.host.fmt_file.put();
-self.print_nl(1265);
+self.print_nl(1279);
 self.print_esc(self.hash[(FONT_ID_BASE + k - HASH_BASE) as usize].rh());
 self.print_char(61);
-self.print_file_name(self.font_name[(k - FONT_BASE) as usize], self.font_area[(k - FONT_BASE) as usize], 338);
+self.print_file_name(self.font_name[(k - FONT_BASE) as usize], self.font_area[(k - FONT_BASE) as usize], 339);
 if self.font_size[(k - FONT_BASE) as usize] != self.font_dsize[(k - FONT_BASE) as usize] {
-self.print(741);
+self.print(751);
 self.print_scaled(self.font_size[(k - FONT_BASE) as usize]);
-self.print(397);
+self.print(402);
 }
 }
 self.print_ln();
 self.print_int(self.fmem_ptr - 7);
-self.print(1263);
+self.print(1277);
 self.print_int(self.font_ptr - FONT_BASE);
-self.print(1264);
+self.print(1278);
 if self.font_ptr != (FONT_BASE + 1) {
 self.print_char(115);
 }
 self.host.fmt_file.word().set_int(self.hyph_count);
 self.host.fmt_file.put();
-for t13 in 0..=HYPH_SIZE { k = t13;
+for t16 in 0..=HYPH_SIZE { k = t16;
 if self.hyph_word[k as usize] != 0 {
 self.host.fmt_file.word().set_int(k);
 self.host.fmt_file.put();
@@ -21812,7 +27019,7 @@ self.host.fmt_file.put();
 }
 self.print_ln();
 self.print_int(self.hyph_count);
-self.print(1266);
+self.print(1280);
 if self.hyph_count != 1 {
 self.print_char(115);
 }
@@ -21821,13 +27028,15 @@ self.init_trie();
 }
 self.host.fmt_file.word().set_int(self.trie_max);
 self.host.fmt_file.put();
-for t14 in 0..=self.trie_max { k = t14;
+self.host.fmt_file.word().set_int(self.hyph_start);
+self.host.fmt_file.put();
+for t17 in 0..=self.trie_max { k = t17;
 *self.host.fmt_file.word() = self.trie[k as usize];
 self.host.fmt_file.put();
 }
 self.host.fmt_file.word().set_int(self.trie_op_ptr);
 self.host.fmt_file.put();
-for t15 in 1..=self.trie_op_ptr { k = t15;
+for t18 in 1..=self.trie_op_ptr { k = t18;
 self.host.fmt_file.word().set_int(self.hyf_distance[(k - 1) as usize]);
 self.host.fmt_file.put();
 self.host.fmt_file.word().set_int(self.hyf_num[(k - 1) as usize]);
@@ -21835,21 +27044,21 @@ self.host.fmt_file.put();
 self.host.fmt_file.word().set_int(self.hyf_next[(k - 1) as usize]);
 self.host.fmt_file.put();
 }
-self.print_nl(1267);
+self.print_nl(1281);
 self.print_int(self.trie_max);
-self.print(1268);
+self.print(1282);
 self.print_int(self.trie_op_ptr);
-self.print(1269);
+self.print(1283);
 if self.trie_op_ptr != 1 {
 self.print_char(115);
 }
-self.print(1270);
+self.print(1284);
 self.print_int(self.size.trie_op_size);
-for t16 in (0..=255).rev() { k = t16;
+for t19 in (0..=255).rev() { k = t19;
 if self.trie_used[k as usize] > MIN_QUARTERWORD {
-self.print_nl(800);
+self.print_nl(811);
 self.print_int(self.trie_used[k as usize] - MIN_QUARTERWORD);
-self.print(1271);
+self.print(1285);
 self.print_int(k);
 self.host.fmt_file.word().set_int(k);
 self.host.fmt_file.put();
@@ -21870,9 +27079,9 @@ self.w_close(Stream::FmtFile);
 pub fn new_whatsit(&mut self, mut s: i32, mut w: i32) {
 let mut p: i32 = Default::default();
 p = self.get_node(w);
-self.mem[(p - self.size.mem_min) as usize].set_b0(WHATSIT_NODE);
-self.mem[(p - self.size.mem_min) as usize].set_b1(s);
-let t3 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+self.mem[p as usize].set_b0(WHATSIT_NODE);
+self.mem[p as usize].set_b1(s);
+let t3 = self.cur_list.tail_field as usize;
 self.mem[t3].set_rh(p);
 self.cur_list.tail_field = p;
 }
@@ -21891,7 +27100,7 @@ self.cur_val = 16;
 }
 }
 }
-let t1 = (self.cur_list.tail_field + 1 - self.size.mem_min) as usize;
+let t1 = (self.cur_list.tail_field + 1) as usize;
 let t2 = self.cur_val;
 self.mem[t1].set_lh(t2);
 }
@@ -21908,13 +27117,13 @@ match self.cur_chr {
 self.new_write_whatsit(OPEN_NODE_SIZE);
 self.scan_optional_equals();
 self.scan_file_name();
-let t1 = (self.cur_list.tail_field + 1 - self.size.mem_min) as usize;
+let t1 = (self.cur_list.tail_field + 1) as usize;
 let t2 = self.cur_name;
 self.mem[t1].set_rh(t2);
-let t3 = (self.cur_list.tail_field + 2 - self.size.mem_min) as usize;
+let t3 = (self.cur_list.tail_field + 2) as usize;
 let t4 = self.cur_area;
 self.mem[t3].set_lh(t4);
-let t5 = (self.cur_list.tail_field + 2 - self.size.mem_min) as usize;
+let t5 = (self.cur_list.tail_field + 2) as usize;
 let t6 = self.cur_ext;
 self.mem[t5].set_rh(t6);
 }
@@ -21923,35 +27132,39 @@ k = self.cur_cs;
 self.new_write_whatsit(WRITE_NODE_SIZE);
 self.cur_cs = k;
 p = self.scan_toks(false, false);
-let t7 = (self.cur_list.tail_field + 1 - self.size.mem_min) as usize;
+let t7 = (self.cur_list.tail_field + 1) as usize;
 let t8 = self.def_ref;
 self.mem[t7].set_rh(t8);
 }
 2 => { // close_node
 self.new_write_whatsit(WRITE_NODE_SIZE);
-let t9 = (self.cur_list.tail_field + 1 - self.size.mem_min) as usize;
+let t9 = (self.cur_list.tail_field + 1) as usize;
 self.mem[t9].set_rh(0);
 }
 3 => { // special_node
 self.new_whatsit(SPECIAL_NODE, WRITE_NODE_SIZE);
-let t10 = (self.cur_list.tail_field + 1 - self.size.mem_min) as usize;
+let t10 = (self.cur_list.tail_field + 1) as usize;
 self.mem[t10].set_lh(0);
 p = self.scan_toks(false, true);
-let t11 = (self.cur_list.tail_field + 1 - self.size.mem_min) as usize;
+let t11 = (self.cur_list.tail_field + 1) as usize;
 let t12 = self.def_ref;
 self.mem[t11].set_rh(t12);
 }
 4 => { // immediate_code
 self.get_x_token();
+if (self.cur_cmd == EXTENSION) && (self.cur_chr >= LTX_BASE) {
+self.ltx_immediate();
+} else {
 if (self.cur_cmd == EXTENSION) && (self.cur_chr <= CLOSE_NODE) {
 p = self.cur_list.tail_field;
 self.do_extension();
 self.out_what(self.cur_list.tail_field);
 self.flush_node_list(self.cur_list.tail_field);
 self.cur_list.tail_field = p;
-self.mem[(p - self.size.mem_min) as usize].set_rh(0);
+self.mem[p as usize].set_rh(0);
 } else {
 self.back_input();
+}
 }
 }
 5 => { // set_language_code
@@ -21969,19 +27182,19 @@ self.cur_list.aux_field.set_rh(0);
 self.cur_list.aux_field.set_rh(self.cur_val);
 }
 }
-let t14 = (self.cur_list.tail_field + 1 - self.size.mem_min) as usize;
+let t14 = (self.cur_list.tail_field + 1) as usize;
 let t15 = self.cur_list.aux_field.rh();
 self.mem[t14].set_rh(t15);
 let t16 = self.norm_min(self.eqtb[(INT_BASE + LEFT_HYPHEN_MIN_CODE - ACTIVE_BASE) as usize].int());
-let t17 = (self.cur_list.tail_field + 1 - self.size.mem_min) as usize;
+let t17 = (self.cur_list.tail_field + 1) as usize;
 self.mem[t17].set_b0(t16);
 let t18 = self.norm_min(self.eqtb[(INT_BASE + RIGHT_HYPHEN_MIN_CODE - ACTIVE_BASE) as usize].int());
-let t19 = (self.cur_list.tail_field + 1 - self.size.mem_min) as usize;
+let t19 = (self.cur_list.tail_field + 1) as usize;
 self.mem[t19].set_b1(t18);
 }
 }
 _ => {
-self.confusion(1291);
+self.ltx_extension(self.cur_chr);
 }
 }
 }
@@ -21999,14 +27212,14 @@ l = self.eqtb[(INT_BASE + LANGUAGE_CODE - ACTIVE_BASE) as usize].int();
 }
 if l != self.cur_list.aux_field.rh() {
 self.new_whatsit(LANGUAGE_NODE, SMALL_NODE_SIZE);
-let t1 = (self.cur_list.tail_field + 1 - self.size.mem_min) as usize;
+let t1 = (self.cur_list.tail_field + 1) as usize;
 self.mem[t1].set_rh(l);
 self.cur_list.aux_field.set_rh(l);
 let t2 = self.norm_min(self.eqtb[(INT_BASE + LEFT_HYPHEN_MIN_CODE - ACTIVE_BASE) as usize].int());
-let t3 = (self.cur_list.tail_field + 1 - self.size.mem_min) as usize;
+let t3 = (self.cur_list.tail_field + 1) as usize;
 self.mem[t3].set_b0(t2);
 let t4 = self.norm_min(self.eqtb[(INT_BASE + RIGHT_HYPHEN_MIN_CODE - ACTIVE_BASE) as usize].int());
-let t5 = (self.cur_list.tail_field + 1 - self.size.mem_min) as usize;
+let t5 = (self.cur_list.tail_field + 1) as usize;
 self.mem[t5].set_b1(t4);
 }
 }
@@ -22023,11 +27236,11 @@ self.unsave();
 0 => { // bottom_level
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1044);
+self.print_nl(263);
+self.print(1055);
 self.help_ptr = 2;
-self.help_line[1] = 1045;
-self.help_line[0] = 1046;
+self.help_line[1] = 1056;
+self.help_line[0] = 1057;
 self.error();
 }
 14 | 15 | 16 => { // semi_simple_group, math_shift_group, math_left_group
@@ -22051,48 +27264,48 @@ self.package(VTOP_CODE);
 11 => { // insert_group
 self.end_graf();
 q = self.eqtb[(GLUE_BASE + SPLIT_TOP_SKIP_CODE - ACTIVE_BASE) as usize].rh();
-let t3 = (q - self.size.mem_min) as usize;
-let t4 = self.mem[(q - self.size.mem_min) as usize].rh() + 1;
+let t3 = q as usize;
+let t4 = self.mem[q as usize].rh() + 1;
 self.mem[t3].set_rh(t4);
 d = self.eqtb[(DIMEN_BASE + SPLIT_MAX_DEPTH_CODE - ACTIVE_BASE) as usize].int();
 f = self.eqtb[(INT_BASE + FLOATING_PENALTY_CODE - ACTIVE_BASE) as usize].int();
 self.unsave();
 self.save_ptr = self.save_ptr - 1;
-p = self.vpackage(self.mem[(self.cur_list.head_field - self.size.mem_min) as usize].rh(), 0, ADDITIONAL, 1073741823);
+p = self.vpackage(self.mem[self.cur_list.head_field as usize].rh(), 0, ADDITIONAL, 1073741823);
 self.pop_nest();
 if self.save_stack[(self.save_ptr + 0) as usize].int() < 255 {
 let t5 = self.get_node(INS_NODE_SIZE);
-let t6 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t6 = self.cur_list.tail_field as usize;
 self.mem[t6].set_rh(t5);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
-let t7 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
+let t7 = self.cur_list.tail_field as usize;
 self.mem[t7].set_b0(INS_NODE);
-let t8 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t8 = self.cur_list.tail_field as usize;
 let t9 = self.save_stack[(self.save_ptr + 0) as usize].int() + MIN_QUARTERWORD;
 self.mem[t8].set_b1(t9);
-let t10 = (self.cur_list.tail_field + HEIGHT_OFFSET - self.size.mem_min) as usize;
-let t11 = self.mem[(p + HEIGHT_OFFSET - self.size.mem_min) as usize].int() + self.mem[(p + DEPTH_OFFSET - self.size.mem_min) as usize].int();
+let t10 = (self.cur_list.tail_field + HEIGHT_OFFSET) as usize;
+let t11 = self.mem[(p + HEIGHT_OFFSET) as usize].int() + self.mem[(p + DEPTH_OFFSET) as usize].int();
 self.mem[t10].set_int(t11);
-let t12 = (self.cur_list.tail_field + 4 - self.size.mem_min) as usize;
-let t13 = self.mem[(p + LIST_OFFSET - self.size.mem_min) as usize].rh();
+let t12 = (self.cur_list.tail_field + 4) as usize;
+let t13 = self.mem[(p + LIST_OFFSET) as usize].rh();
 self.mem[t12].set_lh(t13);
-let t14 = (self.cur_list.tail_field + 4 - self.size.mem_min) as usize;
+let t14 = (self.cur_list.tail_field + 4) as usize;
 self.mem[t14].set_rh(q);
-let t15 = (self.cur_list.tail_field + DEPTH_OFFSET - self.size.mem_min) as usize;
+let t15 = (self.cur_list.tail_field + DEPTH_OFFSET) as usize;
 self.mem[t15].set_int(d);
-let t16 = (self.cur_list.tail_field + 1 - self.size.mem_min) as usize;
+let t16 = (self.cur_list.tail_field + 1) as usize;
 self.mem[t16].set_int(f);
 } else {
 let t17 = self.get_node(SMALL_NODE_SIZE);
-let t18 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t18 = self.cur_list.tail_field as usize;
 self.mem[t18].set_rh(t17);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
-let t19 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
+let t19 = self.cur_list.tail_field as usize;
 self.mem[t19].set_b0(ADJUST_NODE);
-let t20 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t20 = self.cur_list.tail_field as usize;
 self.mem[t20].set_b1(0);
-let t21 = (self.cur_list.tail_field + 1 - self.size.mem_min) as usize;
-let t22 = self.mem[(p + LIST_OFFSET - self.size.mem_min) as usize].rh();
+let t21 = (self.cur_list.tail_field + 1) as usize;
+let t22 = self.mem[(p + LIST_OFFSET) as usize].rh();
 self.mem[t21].set_int(t22);
 self.delete_glue_ref(q);
 }
@@ -22105,11 +27318,11 @@ self.build_page();
 if (self.cur_input.loc_field != 0) || ((self.cur_input.index_field != OUTPUT_TEXT) && (self.cur_input.index_field != BACKED_UP)) {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1010);
+self.print_nl(263);
+self.print(1022);
 self.help_ptr = 2;
-self.help_line[1] = 1011;
-self.help_line[0] = 1012;
+self.help_line[1] = 1023;
+self.help_line[0] = 1024;
 self.error();
 loop {
 self.get_token();
@@ -22123,37 +27336,39 @@ self.insert_penalties = 0;
 if self.eqtb[(BOX_BASE + 255 - ACTIVE_BASE) as usize].rh() != 0 {
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(1013);
-self.print_esc(409);
+self.print_nl(263);
+self.print(1025);
+self.print_esc(414);
 self.print_int(255);
 self.help_ptr = 3;
-self.help_line[2] = 1014;
-self.help_line[1] = 1015;
-self.help_line[0] = 1016;
+self.help_line[2] = 1026;
+self.help_line[1] = 1027;
+self.help_line[0] = 1028;
 self.box_error(255);
 }
 if self.cur_list.tail_field != self.cur_list.head_field {
-let t28 = (self.page_tail - self.size.mem_min) as usize;
-let t29 = self.mem[(self.cur_list.head_field - self.size.mem_min) as usize].rh();
+let t28 = self.page_tail as usize;
+let t29 = self.mem[self.cur_list.head_field as usize].rh();
 self.mem[t28].set_rh(t29);
 self.page_tail = self.cur_list.tail_field;
 }
-if self.mem[(self.size.mem_top - 2 - self.size.mem_min) as usize].rh() != 0 {
-if self.mem[(self.size.mem_top - 1 - self.size.mem_min) as usize].rh() == 0 {
+if self.mem[(self.size.mem_top - 2) as usize].rh() != 0 {
+if self.mem[(self.size.mem_top - 1) as usize].rh() == 0 {
 let t30 = 0;
 let t31 = self.page_tail;
 self.nest[t30].tail_field = t31;
 }
-let t32 = (self.page_tail - self.size.mem_min) as usize;
-let t33 = self.mem[(self.size.mem_top - 1 - self.size.mem_min) as usize].rh();
+let t32 = self.page_tail as usize;
+let t33 = self.mem[(self.size.mem_top - 1) as usize].rh();
 self.mem[t32].set_rh(t33);
-let t34 = (self.size.mem_top - 1 - self.size.mem_min) as usize;
-let t35 = self.mem[(self.size.mem_top - 2 - self.size.mem_min) as usize].rh();
+let t34 = (self.size.mem_top - 1) as usize;
+let t35 = self.mem[(self.size.mem_top - 2) as usize].rh();
 self.mem[t34].set_rh(t35);
-self.mem[(self.size.mem_top - 2 - self.size.mem_min) as usize].set_rh(0);
+self.mem[(self.size.mem_top - 2) as usize].set_rh(0);
 self.page_tail = self.size.mem_top - 2;
 }
+self.flush_node_list(self.disc_ptr[(LAST_BOX_CODE - COPY_CODE) as usize]);
+self.disc_ptr[(LAST_BOX_CODE - COPY_CODE) as usize] = 0;
 self.pop_nest();
 self.build_page();
 }
@@ -22165,12 +27380,12 @@ self.back_input();
 self.cur_tok = 4095 + FROZEN_CR;
 if self.interaction == ERROR_STOP_MODE {
 }
-self.print_nl(262);
-self.print(625);
-self.print_esc(899);
-self.print(626);
+self.print_nl(263);
+self.print(634);
+self.print_esc(911);
+self.print(635);
 self.help_ptr = 1;
-self.help_line[0] = 1125;
+self.help_line[0] = 1137;
 self.ins_error();
 }
 7 => { // no_align_group
@@ -22182,18 +27397,18 @@ self.align_peek();
 self.end_graf();
 self.unsave();
 self.save_ptr = self.save_ptr - 2;
-p = self.vpackage(self.mem[(self.cur_list.head_field - self.size.mem_min) as usize].rh(), self.save_stack[(self.save_ptr + 1) as usize].int(), self.save_stack[(self.save_ptr + 0) as usize].int(), 1073741823);
+p = self.vpackage(self.mem[self.cur_list.head_field as usize].rh(), self.save_stack[(self.save_ptr + 1) as usize].int(), self.save_stack[(self.save_ptr + 0) as usize].int(), 1073741823);
 self.pop_nest();
-let t38 = self.new_noad();
-let t39 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-self.mem[t39].set_rh(t38);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
-let t40 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-self.mem[t40].set_b0(VCENTER_NOAD);
-let t41 = (self.cur_list.tail_field + 1 - self.size.mem_min) as usize;
-self.mem[t41].set_rh(SUB_BOX);
-let t42 = (self.cur_list.tail_field + 1 - self.size.mem_min) as usize;
-self.mem[t42].set_lh(p);
+let t39 = self.new_noad();
+let t40 = self.cur_list.tail_field as usize;
+self.mem[t40].set_rh(t39);
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
+let t41 = self.cur_list.tail_field as usize;
+self.mem[t41].set_b0(VCENTER_NOAD);
+let t42 = (self.cur_list.tail_field + 1) as usize;
+self.mem[t42].set_rh(SUB_BOX);
+let t43 = (self.cur_list.tail_field + 1) as usize;
+self.mem[t43].set_lh(p);
 }
 13 => { // math_choice_group
 self.build_choices();
@@ -22201,31 +27416,31 @@ self.build_choices();
 9 => { // math_group
 self.unsave();
 self.save_ptr = self.save_ptr - 1;
-let t43 = (self.save_stack[(self.save_ptr + 0) as usize].int() - self.size.mem_min) as usize;
-self.mem[t43].set_rh(SUB_MLIST);
+let t44 = self.save_stack[(self.save_ptr + 0) as usize].int() as usize;
+self.mem[t44].set_rh(SUB_MLIST);
 p = self.fin_mlist(0);
-let t44 = (self.save_stack[(self.save_ptr + 0) as usize].int() - self.size.mem_min) as usize;
-self.mem[t44].set_lh(p);
+let t45 = self.save_stack[(self.save_ptr + 0) as usize].int() as usize;
+self.mem[t45].set_lh(p);
 if p != 0 {
-if self.mem[(p - self.size.mem_min) as usize].rh() == 0 {
-if self.mem[(p - self.size.mem_min) as usize].b0() == ORD_NOAD {
-if self.mem[(p + 3 - self.size.mem_min) as usize].rh() == EMPTY {
-if self.mem[(p + 2 - self.size.mem_min) as usize].rh() == EMPTY {
-let t45 = (self.save_stack[(self.save_ptr + 0) as usize].int() - self.size.mem_min) as usize;
-let t46 = self.mem[(p + 1 - self.size.mem_min) as usize];
-self.mem[t45] = t46;
+if self.mem[p as usize].rh() == 0 {
+if self.mem[p as usize].b0() == ORD_NOAD {
+if self.mem[(p + 3) as usize].rh() == EMPTY {
+if self.mem[(p + 2) as usize].rh() == EMPTY {
+let t46 = self.save_stack[(self.save_ptr + 0) as usize].int() as usize;
+let t47 = self.mem[(p + 1) as usize];
+self.mem[t46] = t47;
 self.free_node(p, NOAD_SIZE);
 }
 }
 } else {
-if self.mem[(p - self.size.mem_min) as usize].b0() == ACCENT_NOAD {
+if self.mem[p as usize].b0() == ACCENT_NOAD {
 if self.save_stack[(self.save_ptr + 0) as usize].int() == (self.cur_list.tail_field + 1) {
-if self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].b0() == ORD_NOAD {
+if self.mem[self.cur_list.tail_field as usize].b0() == ORD_NOAD {
 q = self.cur_list.head_field;
-while self.mem[(q - self.size.mem_min) as usize].rh() != self.cur_list.tail_field {
-q = self.mem[(q - self.size.mem_min) as usize].rh();
+while self.mem[q as usize].rh() != self.cur_list.tail_field {
+q = self.mem[q as usize].rh();
 }
-self.mem[(q - self.size.mem_min) as usize].set_rh(p);
+self.mem[q as usize].set_rh(p);
 self.free_node(self.cur_list.tail_field, NOAD_SIZE);
 self.cur_list.tail_field = p;
 }
@@ -22236,7 +27451,7 @@ self.cur_list.tail_field = p;
 }
 }
 _ => {
-self.confusion(1047);
+self.confusion(1058);
 }
 }
 }
@@ -22312,9 +27527,9 @@ self.insert_dollar_sign();
 }
 37 | 137 | 238 => { // vmode+hrule, hmode+vrule, mmode+vrule
 let t2 = self.scan_rule_spec();
-let t3 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t3 = self.cur_list.tail_field as usize;
 self.mem[t3].set_rh(t2);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
 if self.cur_list.mode_field.abs() == VMODE {
 self.cur_list.aux_field.set_int(-65536000);
 } else {
@@ -22355,7 +27570,7 @@ self.scan_box(-self.cur_val);
 }
 }
 32 | 133 | 234 => { // vmode+leader_ship, hmode+leader_ship, mmode+leader_ship
-self.scan_box(((1073741824 + 513) - A_LEADERS) + self.cur_chr);
+self.scan_box((1073807361 - A_LEADERS) + self.cur_chr);
 }
 21 | 122 | 223 => { // vmode+make_box, hmode+make_box, mmode+make_box
 self.begin_box(0);
@@ -22368,7 +27583,9 @@ self.back_input();
 self.new_graf(true);
 }
 145 | 246 => { // hmode+start_par, mmode+start_par
+if self.cur_chr != 2 {
 self.indent_in_hmode();
+}
 }
 14 => { // vmode+par_end
 self.normal_paragraph();
@@ -22408,9 +27625,9 @@ self.append_italic_correction();
 }
 247 => { // mmode+ital_corr
 let t4 = self.new_kern(0);
-let t5 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t5 = self.cur_list.tail_field as usize;
 self.mem[t5].set_rh(t4);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
 }
 149 | 250 => { // hmode+discretionary, mmode+discretionary
 self.append_discretionary();
@@ -22427,8 +27644,20 @@ self.no_align_error();
 64 | 165 | 266 => { // vmode+omit, hmode+omit, mmode+omit
 self.omit_error();
 }
-33 | 135 => { // vmode+halign, hmode+valign
+33 => { // vmode+halign
 self.init_align();
+}
+135 => { // hmode+valign
+if self.cur_chr > 0 {
+if self.etex_enabled(self.eqtb[(ETEX_STATE_BASE + TEXXET_CODE - ACTIVE_BASE) as usize].int() > 0, self.cur_cmd, self.cur_chr) {
+let t6 = self.new_math(0, self.cur_chr);
+let t7 = self.cur_list.tail_field as usize;
+self.mem[t7].set_rh(t6);
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
+}
+} else {
+self.init_align();
+}
 }
 235 => { // mmode+halign
 if self.privileged() {
@@ -22458,10 +27687,10 @@ self.off_save();
 }
 }
 204 => { // mmode+left_brace
-let t6 = self.new_noad();
-let t7 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-self.mem[t7].set_rh(t6);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
+let t8 = self.new_noad();
+let t9 = self.cur_list.tail_field as usize;
+self.mem[t9].set_rh(t8);
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
 self.back_input();
 self.scan_math(self.cur_list.tail_field + 1);
 }
@@ -22485,13 +27714,13 @@ self.scan_twenty_seven_bit_int();
 self.set_math_char(self.cur_val / 4096);
 }
 253 => { // mmode+math_comp
-let t8 = self.new_noad();
-let t9 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-self.mem[t9].set_rh(t8);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
-let t10 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-let t11 = self.cur_chr;
-self.mem[t10].set_b0(t11);
+let t10 = self.new_noad();
+let t11 = self.cur_list.tail_field as usize;
+self.mem[t11].set_rh(t10);
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
+let t12 = self.cur_list.tail_field as usize;
+let t13 = self.cur_chr;
+self.mem[t12].set_b0(t13);
 self.scan_math(self.cur_list.tail_field + 1);
 }
 254 => { // mmode+limit_switch
@@ -22514,18 +27743,18 @@ self.begin_token_list(self.eqtb[(EVERY_VBOX_LOC - ACTIVE_BASE) as usize].rh(), E
 }
 }
 256 => { // mmode+math_style
-let t12 = self.new_style(self.cur_chr);
-let t13 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-self.mem[t13].set_rh(t12);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
+let t14 = self.new_style(self.cur_chr);
+let t15 = self.cur_list.tail_field as usize;
+self.mem[t15].set_rh(t14);
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
 }
 258 => { // mmode+non_script
-let t14 = self.new_glue(self.size.mem_bot);
-let t15 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-self.mem[t15].set_rh(t14);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
-let t16 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-self.mem[t16].set_b1(COND_MATH_GLUE);
+let t16 = self.new_glue(self.size.mem_bot);
+let t17 = self.cur_list.tail_field as usize;
+self.mem[t17].set_rh(t16);
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
+let t18 = self.cur_list.tail_field as usize;
+self.mem[t18].set_b1(COND_MATH_GLUE);
 }
 257 => { // mmode+math_choice
 self.append_choices();
@@ -22606,18 +27835,18 @@ self.lig_stack = self.avail;
 if self.lig_stack == 0 {
 self.lig_stack = self.get_avail();
 } else {
-self.avail = self.mem[(self.lig_stack - self.size.mem_min) as usize].rh();
-let t17 = (self.lig_stack - self.size.mem_min) as usize;
-self.mem[t17].set_rh(0);
+self.avail = self.mem[self.lig_stack as usize].rh();
+let t19 = self.lig_stack as usize;
+self.mem[t19].set_rh(0);
 self.dyn_used = self.dyn_used + 1;
 }
-let t18 = (self.lig_stack - self.size.mem_min) as usize;
-let t19 = self.main_f;
-self.mem[t18].set_b0(t19);
+let t20 = self.lig_stack as usize;
+let t21 = self.main_f;
+self.mem[t20].set_b0(t21);
 self.cur_l = self.cur_chr + MIN_QUARTERWORD;
-let t20 = (self.lig_stack - self.size.mem_min) as usize;
-let t21 = self.cur_l;
-self.mem[t20].set_b1(t21);
+let t22 = self.lig_stack as usize;
+let t23 = self.cur_l;
+self.mem[t22].set_b1(t23);
 self.cur_q = self.cur_list.tail_field;
 if self.cancel_boundary {
 self.cancel_boundary = false;
@@ -22634,39 +27863,39 @@ self.cur_l = 256 + MIN_QUARTERWORD;
 state1 = 4; }
 4 => {
 if self.cur_l < (256 + MIN_QUARTERWORD) {
-if self.mem[(self.cur_q - self.size.mem_min) as usize].rh() > 0 {
-if self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].b1() == (self.hyphen_char[(self.main_f - FONT_BASE) as usize] + MIN_QUARTERWORD) {
+if self.mem[self.cur_q as usize].rh() > 0 {
+if self.mem[self.cur_list.tail_field as usize].b1() == (self.hyphen_char[(self.main_f - FONT_BASE) as usize] + MIN_QUARTERWORD) {
 self.ins_disc = true;
 }
 }
 if self.ligature_present {
-self.main_p = self.new_ligature(self.main_f, self.cur_l, self.mem[(self.cur_q - self.size.mem_min) as usize].rh());
+self.main_p = self.new_ligature(self.main_f, self.cur_l, self.mem[self.cur_q as usize].rh());
 if self.lft_hit {
-let t22 = (self.main_p - self.size.mem_min) as usize;
-self.mem[t22].set_b1(2);
+let t24 = self.main_p as usize;
+self.mem[t24].set_b1(2);
 self.lft_hit = false;
 }
 if self.rt_hit {
 if self.lig_stack == 0 {
-let t23 = (self.main_p - self.size.mem_min) as usize;
-let t24 = self.mem[(self.main_p - self.size.mem_min) as usize].b1() + 1;
-self.mem[t23].set_b1(t24);
+let t25 = self.main_p as usize;
+let t26 = self.mem[self.main_p as usize].b1() + 1;
+self.mem[t25].set_b1(t26);
 self.rt_hit = false;
 }
 }
-let t25 = (self.cur_q - self.size.mem_min) as usize;
-let t26 = self.main_p;
-self.mem[t25].set_rh(t26);
+let t27 = self.cur_q as usize;
+let t28 = self.main_p;
+self.mem[t27].set_rh(t28);
 self.cur_list.tail_field = self.main_p;
 self.ligature_present = false;
 }
 if self.ins_disc {
 self.ins_disc = false;
 if self.cur_list.mode_field > 0 {
-let t27 = self.new_disc();
-let t28 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-self.mem[t28].set_rh(t27);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
+let t29 = self.new_disc();
+let t30 = self.cur_list.tail_field as usize;
+self.mem[t30].set_rh(t29);
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
 }
 }
 }
@@ -22676,7 +27905,7 @@ if self.lig_stack == 0 {
 { state1 = 2; continue 'go1; };
 }
 self.cur_q = self.cur_list.tail_field;
-self.cur_l = self.mem[(self.lig_stack - self.size.mem_min) as usize].b1();
+self.cur_l = self.mem[self.lig_stack as usize].b1();
 state1 = 6; }
 6 => {
 if !(self.lig_stack >= self.hi_mem_min) {
@@ -22686,9 +27915,9 @@ state1 = 7; }
 7 => {
 if (self.cur_chr < self.font_bc[(self.main_f - FONT_BASE) as usize]) || (self.cur_chr > self.font_ec[(self.main_f - FONT_BASE) as usize]) {
 self.char_warning(self.main_f, self.cur_chr);
-let t29 = (self.lig_stack - self.size.mem_min) as usize;
-let t30 = self.avail;
-self.mem[t29].set_rh(t30);
+let t31 = self.lig_stack as usize;
+let t32 = self.avail;
+self.mem[t31].set_rh(t32);
 self.avail = self.lig_stack;
 self.dyn_used = self.dyn_used - 1;
 { state1 = 1; continue 'go1; };
@@ -22696,16 +27925,16 @@ self.dyn_used = self.dyn_used - 1;
 self.main_i = self.font_info[(self.char_base[(self.main_f - FONT_BASE) as usize] + self.cur_l) as usize];
 if !(self.main_i.b0() > MIN_QUARTERWORD) {
 self.char_warning(self.main_f, self.cur_chr);
-let t31 = (self.lig_stack - self.size.mem_min) as usize;
-let t32 = self.avail;
-self.mem[t31].set_rh(t32);
+let t33 = self.lig_stack as usize;
+let t34 = self.avail;
+self.mem[t33].set_rh(t34);
 self.avail = self.lig_stack;
 self.dyn_used = self.dyn_used - 1;
 { state1 = 1; continue 'go1; };
 }
-let t33 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-let t34 = self.lig_stack;
-self.mem[t33].set_rh(t34);
+let t35 = self.cur_list.tail_field as usize;
+let t36 = self.lig_stack;
+self.mem[t35].set_rh(t36);
 self.cur_list.tail_field = self.lig_stack;
 state1 = 8; }
 8 => {
@@ -22762,18 +27991,18 @@ self.lig_stack = self.avail;
 if self.lig_stack == 0 {
 self.lig_stack = self.get_avail();
 } else {
-self.avail = self.mem[(self.lig_stack - self.size.mem_min) as usize].rh();
-let t35 = (self.lig_stack - self.size.mem_min) as usize;
-self.mem[t35].set_rh(0);
+self.avail = self.mem[self.lig_stack as usize].rh();
+let t37 = self.lig_stack as usize;
+self.mem[t37].set_rh(0);
 self.dyn_used = self.dyn_used + 1;
 }
-let t36 = (self.lig_stack - self.size.mem_min) as usize;
-let t37 = self.main_f;
-self.mem[t36].set_b0(t37);
+let t38 = self.lig_stack as usize;
+let t39 = self.main_f;
+self.mem[t38].set_b0(t39);
 self.cur_r = self.cur_chr + MIN_QUARTERWORD;
-let t38 = (self.lig_stack - self.size.mem_min) as usize;
-let t39 = self.cur_r;
-self.mem[t38].set_b1(t39);
+let t40 = self.lig_stack as usize;
+let t41 = self.cur_r;
+self.mem[t40].set_b1(t41);
 if self.cur_r == self.false_bchar {
 self.cur_r = 256 + MIN_QUARTERWORD;
 }
@@ -22800,46 +28029,46 @@ if self.main_j.b1() == self.cur_r {
 if self.main_j.b0() <= (128 + MIN_QUARTERWORD) {
 if self.main_j.b2() >= (128 + MIN_QUARTERWORD) {
 if self.cur_l < (256 + MIN_QUARTERWORD) {
-if self.mem[(self.cur_q - self.size.mem_min) as usize].rh() > 0 {
-if self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].b1() == (self.hyphen_char[(self.main_f - FONT_BASE) as usize] + MIN_QUARTERWORD) {
+if self.mem[self.cur_q as usize].rh() > 0 {
+if self.mem[self.cur_list.tail_field as usize].b1() == (self.hyphen_char[(self.main_f - FONT_BASE) as usize] + MIN_QUARTERWORD) {
 self.ins_disc = true;
 }
 }
 if self.ligature_present {
-self.main_p = self.new_ligature(self.main_f, self.cur_l, self.mem[(self.cur_q - self.size.mem_min) as usize].rh());
+self.main_p = self.new_ligature(self.main_f, self.cur_l, self.mem[self.cur_q as usize].rh());
 if self.lft_hit {
-let t40 = (self.main_p - self.size.mem_min) as usize;
-self.mem[t40].set_b1(2);
+let t42 = self.main_p as usize;
+self.mem[t42].set_b1(2);
 self.lft_hit = false;
 }
 if self.rt_hit {
 if self.lig_stack == 0 {
-let t41 = (self.main_p - self.size.mem_min) as usize;
-let t42 = self.mem[(self.main_p - self.size.mem_min) as usize].b1() + 1;
-self.mem[t41].set_b1(t42);
+let t43 = self.main_p as usize;
+let t44 = self.mem[self.main_p as usize].b1() + 1;
+self.mem[t43].set_b1(t44);
 self.rt_hit = false;
 }
 }
-let t43 = (self.cur_q - self.size.mem_min) as usize;
-let t44 = self.main_p;
-self.mem[t43].set_rh(t44);
+let t45 = self.cur_q as usize;
+let t46 = self.main_p;
+self.mem[t45].set_rh(t46);
 self.cur_list.tail_field = self.main_p;
 self.ligature_present = false;
 }
 if self.ins_disc {
 self.ins_disc = false;
 if self.cur_list.mode_field > 0 {
-let t45 = self.new_disc();
-let t46 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-self.mem[t46].set_rh(t45);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
-}
-}
-}
-let t47 = self.new_kern(self.font_info[((self.kern_base[(self.main_f - FONT_BASE) as usize] + (256 * self.main_j.b2())) + self.main_j.b3()) as usize].int());
-let t48 = (self.cur_list.tail_field - self.size.mem_min) as usize;
+let t47 = self.new_disc();
+let t48 = self.cur_list.tail_field as usize;
 self.mem[t48].set_rh(t47);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
+}
+}
+}
+let t49 = self.new_kern(self.font_info[((self.kern_base[(self.main_f - FONT_BASE) as usize] + (256 * self.main_j.b2())) + self.main_j.b3()) as usize].int());
+let t50 = self.cur_list.tail_field as usize;
+self.mem[t50].set_rh(t49);
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
 { state1 = 5; continue 'go1; };
 }
 if self.cur_l == (256 + MIN_QUARTERWORD) {
@@ -22867,13 +28096,13 @@ self.bchar = 256 + MIN_QUARTERWORD;
 if self.lig_stack >= self.hi_mem_min {
 self.main_p = self.lig_stack;
 self.lig_stack = self.new_lig_item(self.cur_r);
-let t49 = (self.lig_stack + 1 - self.size.mem_min) as usize;
-let t50 = self.main_p;
-self.mem[t49].set_rh(t50);
+let t51 = (self.lig_stack + 1) as usize;
+let t52 = self.main_p;
+self.mem[t51].set_rh(t52);
 } else {
-let t51 = (self.lig_stack - self.size.mem_min) as usize;
-let t52 = self.cur_r;
-self.mem[t51].set_b1(t52);
+let t53 = self.lig_stack as usize;
+let t54 = self.cur_r;
+self.mem[t53].set_b1(t54);
 }
 }
 }
@@ -22881,45 +28110,45 @@ self.mem[t51].set_b1(t52);
 self.cur_r = self.main_j.b3();
 self.main_p = self.lig_stack;
 self.lig_stack = self.new_lig_item(self.cur_r);
-let t53 = (self.lig_stack - self.size.mem_min) as usize;
-let t54 = self.main_p;
-self.mem[t53].set_rh(t54);
+let t55 = self.lig_stack as usize;
+let t56 = self.main_p;
+self.mem[t55].set_rh(t56);
 }
 7 | 11 => { // 7+min_quarterword, 11+min_quarterword
 if self.cur_l < (256 + MIN_QUARTERWORD) {
-if self.mem[(self.cur_q - self.size.mem_min) as usize].rh() > 0 {
-if self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].b1() == (self.hyphen_char[(self.main_f - FONT_BASE) as usize] + MIN_QUARTERWORD) {
+if self.mem[self.cur_q as usize].rh() > 0 {
+if self.mem[self.cur_list.tail_field as usize].b1() == (self.hyphen_char[(self.main_f - FONT_BASE) as usize] + MIN_QUARTERWORD) {
 self.ins_disc = true;
 }
 }
 if self.ligature_present {
-self.main_p = self.new_ligature(self.main_f, self.cur_l, self.mem[(self.cur_q - self.size.mem_min) as usize].rh());
+self.main_p = self.new_ligature(self.main_f, self.cur_l, self.mem[self.cur_q as usize].rh());
 if self.lft_hit {
-let t55 = (self.main_p - self.size.mem_min) as usize;
-self.mem[t55].set_b1(2);
+let t57 = self.main_p as usize;
+self.mem[t57].set_b1(2);
 self.lft_hit = false;
 }
 if false {
 if self.lig_stack == 0 {
-let t56 = (self.main_p - self.size.mem_min) as usize;
-let t57 = self.mem[(self.main_p - self.size.mem_min) as usize].b1() + 1;
-self.mem[t56].set_b1(t57);
+let t58 = self.main_p as usize;
+let t59 = self.mem[self.main_p as usize].b1() + 1;
+self.mem[t58].set_b1(t59);
 self.rt_hit = false;
 }
 }
-let t58 = (self.cur_q - self.size.mem_min) as usize;
-let t59 = self.main_p;
-self.mem[t58].set_rh(t59);
+let t60 = self.cur_q as usize;
+let t61 = self.main_p;
+self.mem[t60].set_rh(t61);
 self.cur_list.tail_field = self.main_p;
 self.ligature_present = false;
 }
 if self.ins_disc {
 self.ins_disc = false;
 if self.cur_list.mode_field > 0 {
-let t60 = self.new_disc();
-let t61 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-self.mem[t61].set_rh(t60);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
+let t62 = self.new_disc();
+let t63 = self.cur_list.tail_field as usize;
+self.mem[t63].set_rh(t62);
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
 }
 }
 }
@@ -22961,15 +28190,15 @@ self.main_k = ((self.main_k + self.main_j.b0()) - MIN_QUARTERWORD) + 1;
 { state1 = 11; continue 'go1; };
 state1 = 13; }
 13 => {
-self.main_p = self.mem[(self.lig_stack + 1 - self.size.mem_min) as usize].rh();
+self.main_p = self.mem[(self.lig_stack + 1) as usize].rh();
 if self.main_p > 0 {
-let t62 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-let t63 = self.main_p;
-self.mem[t62].set_rh(t63);
-self.cur_list.tail_field = self.mem[(self.cur_list.tail_field - self.size.mem_min) as usize].rh();
+let t64 = self.cur_list.tail_field as usize;
+let t65 = self.main_p;
+self.mem[t64].set_rh(t65);
+self.cur_list.tail_field = self.mem[self.cur_list.tail_field as usize].rh();
 }
 self.temp_ptr = self.lig_stack;
-self.lig_stack = self.mem[(self.temp_ptr - self.size.mem_min) as usize].rh();
+self.lig_stack = self.mem[self.temp_ptr as usize].rh();
 self.free_node(self.temp_ptr, SMALL_NODE_SIZE);
 self.main_i = self.font_info[(self.char_base[(self.main_f - FONT_BASE) as usize] + self.cur_l) as usize];
 self.ligature_present = true;
@@ -22980,7 +28209,7 @@ if self.main_p > 0 {
 self.cur_r = self.bchar;
 }
 } else {
-self.cur_r = self.mem[(self.lig_stack - self.size.mem_min) as usize].b1();
+self.cur_r = self.mem[self.lig_stack as usize].b1();
 }
 { state1 = 10; continue 'go1; };
 state1 = 14; }
@@ -22990,26 +28219,26 @@ self.main_p = self.font_glue[(self.eqtb[(CUR_FONT_LOC - ACTIVE_BASE) as usize].r
 if self.main_p == 0 {
 self.main_p = self.new_spec(self.size.mem_bot);
 self.main_k = self.param_base[(self.eqtb[(CUR_FONT_LOC - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize] + SPACE_CODE;
-let t64 = (self.main_p + WIDTH_OFFSET - self.size.mem_min) as usize;
-let t65 = self.font_info[self.main_k as usize].int();
-self.mem[t64].set_int(t65);
-let t66 = (self.main_p + 2 - self.size.mem_min) as usize;
-let t67 = self.font_info[(self.main_k + 1) as usize].int();
+let t66 = (self.main_p + WIDTH_OFFSET) as usize;
+let t67 = self.font_info[self.main_k as usize].int();
 self.mem[t66].set_int(t67);
-let t68 = (self.main_p + 3 - self.size.mem_min) as usize;
-let t69 = self.font_info[(self.main_k + 2) as usize].int();
+let t68 = (self.main_p + 2) as usize;
+let t69 = self.font_info[(self.main_k + 1) as usize].int();
 self.mem[t68].set_int(t69);
-let t70 = (self.eqtb[(CUR_FONT_LOC - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize;
-let t71 = self.main_p;
-self.font_glue[t70] = t71;
+let t70 = (self.main_p + 3) as usize;
+let t71 = self.font_info[(self.main_k + 2) as usize].int();
+self.mem[t70].set_int(t71);
+let t72 = (self.eqtb[(CUR_FONT_LOC - ACTIVE_BASE) as usize].rh() - FONT_BASE) as usize;
+let t73 = self.main_p;
+self.font_glue[t72] = t73;
 }
 self.temp_ptr = self.new_glue(self.main_p);
 } else {
 self.temp_ptr = self.new_param_glue(SPACE_SKIP_CODE);
 }
-let t72 = (self.cur_list.tail_field - self.size.mem_min) as usize;
-let t73 = self.temp_ptr;
-self.mem[t72].set_rh(t73);
+let t74 = self.cur_list.tail_field as usize;
+let t75 = self.temp_ptr;
+self.mem[t74].set_rh(t75);
 self.cur_list.tail_field = self.temp_ptr;
 { state1 = 1; continue 'go1; };
 state1 = 15; }
@@ -23071,6 +28300,20 @@ x = self.host.fmt_file.now().int();
 'bad_fmt_on1: {
 if x != 0 {
 break 'bad_fmt_on1;
+}
+self.host.fmt_file.get();
+x = self.host.fmt_file.now().int();
+if (x < 0) || (x > 1) {
+break 'bad_fmt_on1;
+} else {
+self.etex_mode = x;
+}
+if self.etex_mode == 1 {
+self.max_reg_num = 32767;
+self.max_reg_help_line = 1404;
+} else {
+self.max_reg_num = 255;
+self.max_reg_help_line = 697;
 }
 self.host.fmt_file.get();
 x = self.host.fmt_file.now().int();
@@ -23165,41 +28408,52 @@ break 'bad_fmt_on1;
 } else {
 self.rover = x;
 }
+if self.etex_mode == 1 {
+for t12 in INT_VAL..=TOK_VAL { k = t12;
+self.host.fmt_file.get();
+x = self.host.fmt_file.now().int();
+if (x < 0) || (x > self.lo_mem_max) {
+break 'bad_fmt_on1;
+} else {
+self.sa_root[(k - INT_VAL) as usize] = x;
+}
+}
+}
 p = self.size.mem_bot;
 q = self.rover;
 loop {
-for t12 in p..=q + 1 { k = t12;
+for t14 in p..=q + 1 { k = t14;
 self.host.fmt_file.get();
-let t13 = (k - self.size.mem_min) as usize;
-let t14 = self.host.fmt_file.now();
-self.mem[t13] = t14;
+let t15 = k as usize;
+let t16 = self.host.fmt_file.now();
+self.mem[t15] = t16;
 }
-p = q + self.mem[(q - self.size.mem_min) as usize].lh();
-if (p > self.lo_mem_max) || ((q >= self.mem[(q + 1 - self.size.mem_min) as usize].rh()) && (self.mem[(q + 1 - self.size.mem_min) as usize].rh() != self.rover)) {
+p = q + self.mem[q as usize].lh();
+if (p > self.lo_mem_max) || ((q >= self.mem[(q + 1) as usize].rh()) && (self.mem[(q + 1) as usize].rh() != self.rover)) {
 break 'bad_fmt_on1;
 }
-q = self.mem[(q + 1 - self.size.mem_min) as usize].rh();
+q = self.mem[(q + 1) as usize].rh();
 if q == self.rover { break; } }
-for t15 in p..=self.lo_mem_max { k = t15;
+for t17 in p..=self.lo_mem_max { k = t17;
 self.host.fmt_file.get();
-let t16 = (k - self.size.mem_min) as usize;
-let t17 = self.host.fmt_file.now();
-self.mem[t16] = t17;
+let t18 = k as usize;
+let t19 = self.host.fmt_file.now();
+self.mem[t18] = t19;
 }
 if self.size.mem_min < (self.size.mem_bot - 2) {
-p = self.mem[(self.rover + 1 - self.size.mem_min) as usize].lh();
+p = self.mem[(self.rover + 1) as usize].lh();
 q = self.size.mem_min + 1;
-self.mem[(self.size.mem_min - self.size.mem_min) as usize].set_rh(0);
-self.mem[(self.size.mem_min - self.size.mem_min) as usize].set_lh(0);
-self.mem[(p + 1 - self.size.mem_min) as usize].set_rh(q);
-let t21 = (self.rover + 1 - self.size.mem_min) as usize;
-self.mem[t21].set_lh(q);
-let t22 = (q + 1 - self.size.mem_min) as usize;
-let t23 = self.rover;
-self.mem[t22].set_rh(t23);
-self.mem[(q + 1 - self.size.mem_min) as usize].set_lh(p);
-self.mem[(q - self.size.mem_min) as usize].set_rh(268435455);
-self.mem[(q - self.size.mem_min) as usize].set_lh(self.size.mem_bot - q);
+self.mem[self.size.mem_min as usize].set_rh(0);
+self.mem[self.size.mem_min as usize].set_lh(0);
+self.mem[(p + 1) as usize].set_rh(q);
+let t23 = (self.rover + 1) as usize;
+self.mem[t23].set_lh(q);
+let t24 = (q + 1) as usize;
+let t25 = self.rover;
+self.mem[t24].set_rh(t25);
+self.mem[(q + 1) as usize].set_lh(p);
+self.mem[q as usize].set_rh(268435455);
+self.mem[q as usize].set_lh(self.size.mem_bot - q);
 }
 self.host.fmt_file.get();
 x = self.host.fmt_file.now().int();
@@ -23216,11 +28470,11 @@ break 'bad_fmt_on1;
 self.avail = x;
 }
 self.mem_end = self.size.mem_top;
-for t27 in self.hi_mem_min..=self.mem_end { k = t27;
+for t29 in self.hi_mem_min..=self.mem_end { k = t29;
 self.host.fmt_file.get();
-let t28 = (k - self.size.mem_min) as usize;
-let t29 = self.host.fmt_file.now();
-self.mem[t28] = t29;
+let t30 = k as usize;
+let t31 = self.host.fmt_file.now();
+self.mem[t30] = t31;
 }
 self.host.fmt_file.get();
 self.var_used = self.host.fmt_file.now().int();
@@ -23233,11 +28487,11 @@ x = self.host.fmt_file.now().int();
 if (x < 1) || ((k + x) > (EQTB_SIZE + 1)) {
 break 'bad_fmt_on1;
 }
-for t30 in k..=(k + x) - 1 { j = t30;
+for t32 in k..=(k + x) - 1 { j = t32;
 self.host.fmt_file.get();
-let t31 = (j - ACTIVE_BASE) as usize;
-let t32 = self.host.fmt_file.now();
-self.eqtb[t31] = t32;
+let t33 = (j - ACTIVE_BASE) as usize;
+let t34 = self.host.fmt_file.now();
+self.eqtb[t33] = t34;
 }
 k = k + x;
 self.host.fmt_file.get();
@@ -23245,10 +28499,10 @@ x = self.host.fmt_file.now().int();
 if (x < 0) || ((k + x) > (EQTB_SIZE + 1)) {
 break 'bad_fmt_on1;
 }
-for t33 in k..=(k + x) - 1 { j = t33;
-let t34 = (j - ACTIVE_BASE) as usize;
-let t35 = self.eqtb[(k - 1 - ACTIVE_BASE) as usize];
-self.eqtb[t34] = t35;
+for t35 in k..=(k + x) - 1 { j = t35;
+let t36 = (j - ACTIVE_BASE) as usize;
+let t37 = self.eqtb[(k - 1 - ACTIVE_BASE) as usize];
+self.eqtb[t36] = t37;
 }
 k = k + x;
 if k > EQTB_SIZE { break; } }
@@ -23284,15 +28538,15 @@ break 'bad_fmt_on1;
 p = x;
 }
 self.host.fmt_file.get();
-let t36 = (p - HASH_BASE) as usize;
-let t37 = self.host.fmt_file.now();
-self.hash[t36] = t37;
+let t38 = (p - HASH_BASE) as usize;
+let t39 = self.host.fmt_file.now();
+self.hash[t38] = t39;
 if p == self.hash_used { break; } }
-for t38 in self.hash_used + 1..=UNDEFINED_CONTROL_SEQUENCE - 1 { p = t38;
+for t40 in self.hash_used + 1..=UNDEFINED_CONTROL_SEQUENCE - 1 { p = t40;
 self.host.fmt_file.get();
-let t39 = (p - HASH_BASE) as usize;
-let t40 = self.host.fmt_file.now();
-self.hash[t39] = t40;
+let t41 = (p - HASH_BASE) as usize;
+let t42 = self.host.fmt_file.now();
+self.hash[t41] = t42;
 }
 self.host.fmt_file.get();
 self.cs_count = self.host.fmt_file.now().int();
@@ -23309,11 +28563,11 @@ break 'bad_fmt_on1;
 } else {
 self.fmem_ptr = x;
 }
-for t41 in 0..=self.fmem_ptr - 1 { k = t41;
+for t43 in 0..=self.fmem_ptr - 1 { k = t43;
 self.host.fmt_file.get();
-let t42 = k as usize;
-let t43 = self.host.fmt_file.now();
-self.font_info[t42] = t43;
+let t44 = k as usize;
+let t45 = self.host.fmt_file.now();
+self.font_info[t44] = t45;
 }
 self.host.fmt_file.get();
 x = self.host.fmt_file.now().int();
@@ -23328,19 +28582,19 @@ break 'bad_fmt_on1;
 } else {
 self.font_ptr = x;
 }
-for t44 in FONT_BASE..=self.font_ptr { k = t44;
-self.host.fmt_file.get();
-let t45 = (k - FONT_BASE) as usize;
-let t46 = self.host.fmt_file.now();
-self.font_check[t45] = t46;
+for t46 in FONT_BASE..=self.font_ptr { k = t46;
 self.host.fmt_file.get();
 let t47 = (k - FONT_BASE) as usize;
-let t48 = self.host.fmt_file.now().int();
-self.font_size[t47] = t48;
+let t48 = self.host.fmt_file.now();
+self.font_check[t47] = t48;
 self.host.fmt_file.get();
 let t49 = (k - FONT_BASE) as usize;
 let t50 = self.host.fmt_file.now().int();
-self.font_dsize[t49] = t50;
+self.font_size[t49] = t50;
+self.host.fmt_file.get();
+let t51 = (k - FONT_BASE) as usize;
+let t52 = self.host.fmt_file.now().int();
+self.font_dsize[t51] = t52;
 self.host.fmt_file.get();
 x = self.host.fmt_file.now().int();
 if (x < 0) || (x > 268435455) {
@@ -23349,13 +28603,13 @@ break 'bad_fmt_on1;
 self.font_params[(k - FONT_BASE) as usize] = x;
 }
 self.host.fmt_file.get();
-let t52 = (k - FONT_BASE) as usize;
-let t53 = self.host.fmt_file.now().int();
-self.hyphen_char[t52] = t53;
-self.host.fmt_file.get();
 let t54 = (k - FONT_BASE) as usize;
 let t55 = self.host.fmt_file.now().int();
-self.skew_char[t54] = t55;
+self.hyphen_char[t54] = t55;
+self.host.fmt_file.get();
+let t56 = (k - FONT_BASE) as usize;
+let t57 = self.host.fmt_file.now().int();
+self.skew_char[t56] = t57;
 self.host.fmt_file.get();
 x = self.host.fmt_file.now().int();
 if (x < 0) || (x > self.str_ptr) {
@@ -23385,41 +28639,41 @@ break 'bad_fmt_on1;
 self.font_ec[(k - FONT_BASE) as usize] = x;
 }
 self.host.fmt_file.get();
-let t60 = (k - FONT_BASE) as usize;
-let t61 = self.host.fmt_file.now().int();
-self.char_base[t60] = t61;
-self.host.fmt_file.get();
 let t62 = (k - FONT_BASE) as usize;
 let t63 = self.host.fmt_file.now().int();
-self.width_base[t62] = t63;
+self.char_base[t62] = t63;
 self.host.fmt_file.get();
 let t64 = (k - FONT_BASE) as usize;
 let t65 = self.host.fmt_file.now().int();
-self.height_base[t64] = t65;
+self.width_base[t64] = t65;
 self.host.fmt_file.get();
 let t66 = (k - FONT_BASE) as usize;
 let t67 = self.host.fmt_file.now().int();
-self.depth_base[t66] = t67;
+self.height_base[t66] = t67;
 self.host.fmt_file.get();
 let t68 = (k - FONT_BASE) as usize;
 let t69 = self.host.fmt_file.now().int();
-self.italic_base[t68] = t69;
+self.depth_base[t68] = t69;
 self.host.fmt_file.get();
 let t70 = (k - FONT_BASE) as usize;
 let t71 = self.host.fmt_file.now().int();
-self.lig_kern_base[t70] = t71;
+self.italic_base[t70] = t71;
 self.host.fmt_file.get();
 let t72 = (k - FONT_BASE) as usize;
 let t73 = self.host.fmt_file.now().int();
-self.kern_base[t72] = t73;
+self.lig_kern_base[t72] = t73;
 self.host.fmt_file.get();
 let t74 = (k - FONT_BASE) as usize;
 let t75 = self.host.fmt_file.now().int();
-self.exten_base[t74] = t75;
+self.kern_base[t74] = t75;
 self.host.fmt_file.get();
 let t76 = (k - FONT_BASE) as usize;
 let t77 = self.host.fmt_file.now().int();
-self.param_base[t76] = t77;
+self.exten_base[t76] = t77;
+self.host.fmt_file.get();
+let t78 = (k - FONT_BASE) as usize;
+let t79 = self.host.fmt_file.now().int();
+self.param_base[t78] = t79;
 self.host.fmt_file.get();
 x = self.host.fmt_file.now().int();
 if (x < 0) || (x > self.lo_mem_max) {
@@ -23456,7 +28710,7 @@ break 'bad_fmt_on1;
 } else {
 self.hyph_count = x;
 }
-for t82 in 1..=self.hyph_count { k = t82;
+for t84 in 1..=self.hyph_count { k = t84;
 self.host.fmt_file.get();
 x = self.host.fmt_file.now().int();
 if (x < 0) || (x > HYPH_SIZE) {
@@ -23493,11 +28747,18 @@ break 'bad_fmt_on1;
 j = x;
 }
 self.trie_max = j;
-for t85 in 0..=j { k = t85;
 self.host.fmt_file.get();
-let t86 = k as usize;
-let t87 = self.host.fmt_file.now();
-self.trie[t86] = t87;
+x = self.host.fmt_file.now().int();
+if (x < 0) || (x > j) {
+break 'bad_fmt_on1;
+} else {
+self.hyph_start = x;
+}
+for t87 in 0..=j { k = t87;
+self.host.fmt_file.get();
+let t88 = k as usize;
+let t89 = self.host.fmt_file.now();
+self.trie[t88] = t89;
 }
 self.host.fmt_file.get();
 x = self.host.fmt_file.now().int();
@@ -23513,7 +28774,7 @@ break 'bad_fmt_on1;
 j = x;
 }
 self.trie_op_ptr = j;
-for t88 in 1..=j { k = t88;
+for t90 in 1..=j { k = t90;
 self.host.fmt_file.get();
 x = self.host.fmt_file.now().int();
 if (x < 0) || (x > 63) {
@@ -23536,7 +28797,7 @@ break 'bad_fmt_on1;
 self.hyf_next[(k - 1) as usize] = x;
 }
 }
-for t92 in 0..=255 { k = t92;
+for t94 in 0..=255 { k = t94;
 self.trie_used[k as usize] = MIN_QUARTERWORD;
 }
 k = 256;
@@ -23605,37 +28866,40 @@ self.end_file_reading();
 }
 }
 while self.open_parens > 0 {
-self.print(1276);
+self.print(1290);
 self.open_parens = self.open_parens - 1;
 }
 if self.cur_level > LEVEL_ONE {
 self.print_nl(40);
-self.print_esc(1277);
-self.print(1278);
+self.print_esc(1291);
+self.print(1292);
 self.print_int(self.cur_level - LEVEL_ONE);
 self.print_char(41);
+if self.etex_mode == 1 {
+self.show_save_groups();
+}
 }
 while self.cond_ptr != 0 {
 self.print_nl(40);
-self.print_esc(1277);
-self.print(1279);
+self.print_esc(1291);
+self.print(1293);
 self.print_cmd_chr(IF_TEST, self.cur_if);
 if self.if_line != 0 {
-self.print(1280);
+self.print(1294);
 self.print_int(self.if_line);
 }
-self.print(1281);
-self.if_line = self.mem[(self.cond_ptr + 1 - self.size.mem_min) as usize].int();
-self.cur_if = self.mem[(self.cond_ptr - self.size.mem_min) as usize].b1();
+self.print(1295);
+self.if_line = self.mem[(self.cond_ptr + 1) as usize].int();
+self.cur_if = self.mem[self.cond_ptr as usize].b1();
 self.temp_ptr = self.cond_ptr;
-self.cond_ptr = self.mem[(self.cond_ptr - self.size.mem_min) as usize].rh();
+self.cond_ptr = self.mem[self.cond_ptr as usize].rh();
 self.free_node(self.temp_ptr, IF_NODE_SIZE);
 }
 if self.history != SPOTLESS {
 if (self.history == WARNING_ISSUED) || (self.interaction < ERROR_STOP_MODE) {
 if self.selector == TERM_AND_LOG {
 self.selector = TERM_ONLY;
-self.print_nl(1282);
+self.print_nl(1296);
 self.selector = TERM_AND_LOG;
 }
 }
@@ -23647,12 +28911,20 @@ if self.cur_mark[(c - TOP_MARK_CODE) as usize] != 0 {
 self.delete_token_ref(self.cur_mark[(c - TOP_MARK_CODE) as usize]);
 }
 }
+if self.sa_root[(MARK_VAL - INT_VAL) as usize] != 0 {
+if self.do_marks(3, 0, self.sa_root[(MARK_VAL - INT_VAL) as usize]) {
+self.sa_root[(MARK_VAL - INT_VAL) as usize] = 0;
+}
+}
+for t5 in LAST_BOX_CODE..=VSPLIT_CODE { c = t5;
+self.flush_node_list(self.disc_ptr[(c - COPY_CODE) as usize]);
+}
 if self.last_glue != 268435455 {
 self.delete_glue_ref(self.last_glue);
 }
 self.store_fmt_file();
 break 'exit_on1;
-self.print_nl(1283);
+self.print_nl(1297);
 break 'exit_on1;
 }
 }
@@ -23660,230 +28932,231 @@ break 'exit_on1;
 
 pub fn init_prim(&mut self) {
 self.no_new_control_sequence = false;
-self.primitive(376, ASSIGN_GLUE, GLUE_BASE + LINE_SKIP_CODE);
-self.primitive(377, ASSIGN_GLUE, GLUE_BASE + BASELINE_SKIP_CODE);
-self.primitive(378, ASSIGN_GLUE, GLUE_BASE + PAR_SKIP_CODE);
-self.primitive(379, ASSIGN_GLUE, GLUE_BASE + ABOVE_DISPLAY_SKIP_CODE);
-self.primitive(380, ASSIGN_GLUE, GLUE_BASE + BELOW_DISPLAY_SKIP_CODE);
-self.primitive(381, ASSIGN_GLUE, GLUE_BASE + ABOVE_DISPLAY_SHORT_SKIP_CODE);
-self.primitive(382, ASSIGN_GLUE, GLUE_BASE + BELOW_DISPLAY_SHORT_SKIP_CODE);
-self.primitive(383, ASSIGN_GLUE, GLUE_BASE + LEFT_SKIP_CODE);
-self.primitive(384, ASSIGN_GLUE, GLUE_BASE + RIGHT_SKIP_CODE);
-self.primitive(385, ASSIGN_GLUE, GLUE_BASE + TOP_SKIP_CODE);
-self.primitive(386, ASSIGN_GLUE, GLUE_BASE + SPLIT_TOP_SKIP_CODE);
-self.primitive(387, ASSIGN_GLUE, GLUE_BASE + TAB_SKIP_CODE);
-self.primitive(388, ASSIGN_GLUE, GLUE_BASE + SPACE_SKIP_CODE);
-self.primitive(389, ASSIGN_GLUE, GLUE_BASE + XSPACE_SKIP_CODE);
-self.primitive(390, ASSIGN_GLUE, GLUE_BASE + PAR_FILL_SKIP_CODE);
-self.primitive(391, ASSIGN_MU_GLUE, GLUE_BASE + THIN_MU_SKIP_CODE);
-self.primitive(392, ASSIGN_MU_GLUE, GLUE_BASE + MED_MU_SKIP_CODE);
-self.primitive(393, ASSIGN_MU_GLUE, GLUE_BASE + THICK_MU_SKIP_CODE);
-self.primitive(398, ASSIGN_TOKS, OUTPUT_ROUTINE_LOC);
-self.primitive(399, ASSIGN_TOKS, EVERY_PAR_LOC);
-self.primitive(400, ASSIGN_TOKS, EVERY_MATH_LOC);
-self.primitive(401, ASSIGN_TOKS, EVERY_DISPLAY_LOC);
-self.primitive(402, ASSIGN_TOKS, EVERY_HBOX_LOC);
-self.primitive(403, ASSIGN_TOKS, EVERY_VBOX_LOC);
-self.primitive(404, ASSIGN_TOKS, EVERY_JOB_LOC);
-self.primitive(405, ASSIGN_TOKS, EVERY_CR_LOC);
-self.primitive(406, ASSIGN_TOKS, ERR_HELP_LOC);
-self.primitive(420, ASSIGN_INT, INT_BASE + PRETOLERANCE_CODE);
-self.primitive(421, ASSIGN_INT, INT_BASE + TOLERANCE_CODE);
-self.primitive(422, ASSIGN_INT, INT_BASE + LINE_PENALTY_CODE);
-self.primitive(423, ASSIGN_INT, INT_BASE + HYPHEN_PENALTY_CODE);
-self.primitive(424, ASSIGN_INT, INT_BASE + EX_HYPHEN_PENALTY_CODE);
-self.primitive(425, ASSIGN_INT, INT_BASE + CLUB_PENALTY_CODE);
-self.primitive(426, ASSIGN_INT, INT_BASE + WIDOW_PENALTY_CODE);
-self.primitive(427, ASSIGN_INT, INT_BASE + DISPLAY_WIDOW_PENALTY_CODE);
-self.primitive(428, ASSIGN_INT, INT_BASE + BROKEN_PENALTY_CODE);
-self.primitive(429, ASSIGN_INT, INT_BASE + BIN_OP_PENALTY_CODE);
-self.primitive(430, ASSIGN_INT, INT_BASE + REL_PENALTY_CODE);
-self.primitive(431, ASSIGN_INT, INT_BASE + PRE_DISPLAY_PENALTY_CODE);
-self.primitive(432, ASSIGN_INT, INT_BASE + POST_DISPLAY_PENALTY_CODE);
-self.primitive(433, ASSIGN_INT, INT_BASE + INTER_LINE_PENALTY_CODE);
-self.primitive(434, ASSIGN_INT, INT_BASE + DOUBLE_HYPHEN_DEMERITS_CODE);
-self.primitive(435, ASSIGN_INT, INT_BASE + FINAL_HYPHEN_DEMERITS_CODE);
-self.primitive(436, ASSIGN_INT, INT_BASE + ADJ_DEMERITS_CODE);
-self.primitive(437, ASSIGN_INT, INT_BASE + MAG_CODE);
-self.primitive(438, ASSIGN_INT, INT_BASE + DELIMITER_FACTOR_CODE);
-self.primitive(439, ASSIGN_INT, INT_BASE + LOOSENESS_CODE);
-self.primitive(440, ASSIGN_INT, INT_BASE + TIME_CODE);
-self.primitive(441, ASSIGN_INT, INT_BASE + DAY_CODE);
-self.primitive(442, ASSIGN_INT, INT_BASE + MONTH_CODE);
-self.primitive(443, ASSIGN_INT, INT_BASE + YEAR_CODE);
-self.primitive(444, ASSIGN_INT, INT_BASE + SHOW_BOX_BREADTH_CODE);
-self.primitive(445, ASSIGN_INT, INT_BASE + SHOW_BOX_DEPTH_CODE);
-self.primitive(446, ASSIGN_INT, INT_BASE + HBADNESS_CODE);
-self.primitive(447, ASSIGN_INT, INT_BASE + VBADNESS_CODE);
-self.primitive(448, ASSIGN_INT, INT_BASE + PAUSING_CODE);
-self.primitive(449, ASSIGN_INT, INT_BASE + TRACING_ONLINE_CODE);
-self.primitive(450, ASSIGN_INT, INT_BASE + TRACING_MACROS_CODE);
-self.primitive(451, ASSIGN_INT, INT_BASE + TRACING_STATS_CODE);
-self.primitive(452, ASSIGN_INT, INT_BASE + TRACING_PARAGRAPHS_CODE);
-self.primitive(453, ASSIGN_INT, INT_BASE + TRACING_PAGES_CODE);
-self.primitive(454, ASSIGN_INT, INT_BASE + TRACING_OUTPUT_CODE);
-self.primitive(455, ASSIGN_INT, INT_BASE + TRACING_LOST_CHARS_CODE);
-self.primitive(456, ASSIGN_INT, INT_BASE + TRACING_COMMANDS_CODE);
-self.primitive(457, ASSIGN_INT, INT_BASE + TRACING_RESTORES_CODE);
-self.primitive(458, ASSIGN_INT, INT_BASE + UC_HYPH_CODE);
-self.primitive(459, ASSIGN_INT, INT_BASE + OUTPUT_PENALTY_CODE);
-self.primitive(460, ASSIGN_INT, INT_BASE + MAX_DEAD_CYCLES_CODE);
-self.primitive(461, ASSIGN_INT, INT_BASE + HANG_AFTER_CODE);
-self.primitive(462, ASSIGN_INT, INT_BASE + FLOATING_PENALTY_CODE);
-self.primitive(463, ASSIGN_INT, INT_BASE + GLOBAL_DEFS_CODE);
-self.primitive(464, ASSIGN_INT, INT_BASE + CUR_FAM_CODE);
-self.primitive(465, ASSIGN_INT, INT_BASE + ESCAPE_CHAR_CODE);
-self.primitive(466, ASSIGN_INT, INT_BASE + DEFAULT_HYPHEN_CHAR_CODE);
-self.primitive(467, ASSIGN_INT, INT_BASE + DEFAULT_SKEW_CHAR_CODE);
-self.primitive(468, ASSIGN_INT, INT_BASE + END_LINE_CHAR_CODE);
-self.primitive(469, ASSIGN_INT, INT_BASE + NEW_LINE_CHAR_CODE);
-self.primitive(470, ASSIGN_INT, INT_BASE + LANGUAGE_CODE);
-self.primitive(471, ASSIGN_INT, INT_BASE + LEFT_HYPHEN_MIN_CODE);
-self.primitive(472, ASSIGN_INT, INT_BASE + RIGHT_HYPHEN_MIN_CODE);
-self.primitive(473, ASSIGN_INT, INT_BASE + HOLDING_INSERTS_CODE);
-self.primitive(474, ASSIGN_INT, INT_BASE + ERROR_CONTEXT_LINES_CODE);
-self.primitive(478, ASSIGN_DIMEN, DIMEN_BASE + PAR_INDENT_CODE);
-self.primitive(479, ASSIGN_DIMEN, DIMEN_BASE + MATH_SURROUND_CODE);
-self.primitive(480, ASSIGN_DIMEN, DIMEN_BASE + LINE_SKIP_LIMIT_CODE);
-self.primitive(481, ASSIGN_DIMEN, DIMEN_BASE + HSIZE_CODE);
-self.primitive(482, ASSIGN_DIMEN, DIMEN_BASE + VSIZE_CODE);
-self.primitive(483, ASSIGN_DIMEN, DIMEN_BASE + MAX_DEPTH_CODE);
-self.primitive(484, ASSIGN_DIMEN, DIMEN_BASE + SPLIT_MAX_DEPTH_CODE);
-self.primitive(485, ASSIGN_DIMEN, DIMEN_BASE + BOX_MAX_DEPTH_CODE);
-self.primitive(486, ASSIGN_DIMEN, DIMEN_BASE + HFUZZ_CODE);
-self.primitive(487, ASSIGN_DIMEN, DIMEN_BASE + VFUZZ_CODE);
-self.primitive(488, ASSIGN_DIMEN, DIMEN_BASE + DELIMITER_SHORTFALL_CODE);
-self.primitive(489, ASSIGN_DIMEN, DIMEN_BASE + NULL_DELIMITER_SPACE_CODE);
-self.primitive(490, ASSIGN_DIMEN, DIMEN_BASE + SCRIPT_SPACE_CODE);
-self.primitive(491, ASSIGN_DIMEN, DIMEN_BASE + PRE_DISPLAY_SIZE_CODE);
-self.primitive(492, ASSIGN_DIMEN, DIMEN_BASE + DISPLAY_WIDTH_CODE);
-self.primitive(493, ASSIGN_DIMEN, DIMEN_BASE + DISPLAY_INDENT_CODE);
-self.primitive(494, ASSIGN_DIMEN, DIMEN_BASE + OVERFULL_RULE_CODE);
-self.primitive(495, ASSIGN_DIMEN, DIMEN_BASE + HANG_INDENT_CODE);
-self.primitive(496, ASSIGN_DIMEN, DIMEN_BASE + H_OFFSET_CODE);
-self.primitive(497, ASSIGN_DIMEN, DIMEN_BASE + V_OFFSET_CODE);
-self.primitive(498, ASSIGN_DIMEN, DIMEN_BASE + EMERGENCY_STRETCH_CODE);
+self.first = 0;
+self.primitive(381, ASSIGN_GLUE, GLUE_BASE + LINE_SKIP_CODE);
+self.primitive(382, ASSIGN_GLUE, GLUE_BASE + BASELINE_SKIP_CODE);
+self.primitive(383, ASSIGN_GLUE, GLUE_BASE + PAR_SKIP_CODE);
+self.primitive(384, ASSIGN_GLUE, GLUE_BASE + ABOVE_DISPLAY_SKIP_CODE);
+self.primitive(385, ASSIGN_GLUE, GLUE_BASE + BELOW_DISPLAY_SKIP_CODE);
+self.primitive(386, ASSIGN_GLUE, GLUE_BASE + ABOVE_DISPLAY_SHORT_SKIP_CODE);
+self.primitive(387, ASSIGN_GLUE, GLUE_BASE + BELOW_DISPLAY_SHORT_SKIP_CODE);
+self.primitive(388, ASSIGN_GLUE, GLUE_BASE + LEFT_SKIP_CODE);
+self.primitive(389, ASSIGN_GLUE, GLUE_BASE + RIGHT_SKIP_CODE);
+self.primitive(390, ASSIGN_GLUE, GLUE_BASE + TOP_SKIP_CODE);
+self.primitive(391, ASSIGN_GLUE, GLUE_BASE + SPLIT_TOP_SKIP_CODE);
+self.primitive(392, ASSIGN_GLUE, GLUE_BASE + TAB_SKIP_CODE);
+self.primitive(393, ASSIGN_GLUE, GLUE_BASE + SPACE_SKIP_CODE);
+self.primitive(394, ASSIGN_GLUE, GLUE_BASE + XSPACE_SKIP_CODE);
+self.primitive(395, ASSIGN_GLUE, GLUE_BASE + PAR_FILL_SKIP_CODE);
+self.primitive(396, ASSIGN_MU_GLUE, GLUE_BASE + THIN_MU_SKIP_CODE);
+self.primitive(397, ASSIGN_MU_GLUE, GLUE_BASE + MED_MU_SKIP_CODE);
+self.primitive(398, ASSIGN_MU_GLUE, GLUE_BASE + THICK_MU_SKIP_CODE);
+self.primitive(403, ASSIGN_TOKS, OUTPUT_ROUTINE_LOC);
+self.primitive(404, ASSIGN_TOKS, EVERY_PAR_LOC);
+self.primitive(405, ASSIGN_TOKS, EVERY_MATH_LOC);
+self.primitive(406, ASSIGN_TOKS, EVERY_DISPLAY_LOC);
+self.primitive(407, ASSIGN_TOKS, EVERY_HBOX_LOC);
+self.primitive(408, ASSIGN_TOKS, EVERY_VBOX_LOC);
+self.primitive(409, ASSIGN_TOKS, EVERY_JOB_LOC);
+self.primitive(410, ASSIGN_TOKS, EVERY_CR_LOC);
+self.primitive(411, ASSIGN_TOKS, ERR_HELP_LOC);
+self.primitive(425, ASSIGN_INT, INT_BASE + PRETOLERANCE_CODE);
+self.primitive(426, ASSIGN_INT, INT_BASE + TOLERANCE_CODE);
+self.primitive(427, ASSIGN_INT, INT_BASE + LINE_PENALTY_CODE);
+self.primitive(428, ASSIGN_INT, INT_BASE + HYPHEN_PENALTY_CODE);
+self.primitive(429, ASSIGN_INT, INT_BASE + EX_HYPHEN_PENALTY_CODE);
+self.primitive(430, ASSIGN_INT, INT_BASE + CLUB_PENALTY_CODE);
+self.primitive(431, ASSIGN_INT, INT_BASE + WIDOW_PENALTY_CODE);
+self.primitive(432, ASSIGN_INT, INT_BASE + DISPLAY_WIDOW_PENALTY_CODE);
+self.primitive(433, ASSIGN_INT, INT_BASE + BROKEN_PENALTY_CODE);
+self.primitive(434, ASSIGN_INT, INT_BASE + BIN_OP_PENALTY_CODE);
+self.primitive(435, ASSIGN_INT, INT_BASE + REL_PENALTY_CODE);
+self.primitive(436, ASSIGN_INT, INT_BASE + PRE_DISPLAY_PENALTY_CODE);
+self.primitive(437, ASSIGN_INT, INT_BASE + POST_DISPLAY_PENALTY_CODE);
+self.primitive(438, ASSIGN_INT, INT_BASE + INTER_LINE_PENALTY_CODE);
+self.primitive(439, ASSIGN_INT, INT_BASE + DOUBLE_HYPHEN_DEMERITS_CODE);
+self.primitive(440, ASSIGN_INT, INT_BASE + FINAL_HYPHEN_DEMERITS_CODE);
+self.primitive(441, ASSIGN_INT, INT_BASE + ADJ_DEMERITS_CODE);
+self.primitive(442, ASSIGN_INT, INT_BASE + MAG_CODE);
+self.primitive(443, ASSIGN_INT, INT_BASE + DELIMITER_FACTOR_CODE);
+self.primitive(444, ASSIGN_INT, INT_BASE + LOOSENESS_CODE);
+self.primitive(445, ASSIGN_INT, INT_BASE + TIME_CODE);
+self.primitive(446, ASSIGN_INT, INT_BASE + DAY_CODE);
+self.primitive(447, ASSIGN_INT, INT_BASE + MONTH_CODE);
+self.primitive(448, ASSIGN_INT, INT_BASE + YEAR_CODE);
+self.primitive(449, ASSIGN_INT, INT_BASE + SHOW_BOX_BREADTH_CODE);
+self.primitive(450, ASSIGN_INT, INT_BASE + SHOW_BOX_DEPTH_CODE);
+self.primitive(451, ASSIGN_INT, INT_BASE + HBADNESS_CODE);
+self.primitive(452, ASSIGN_INT, INT_BASE + VBADNESS_CODE);
+self.primitive(453, ASSIGN_INT, INT_BASE + PAUSING_CODE);
+self.primitive(454, ASSIGN_INT, INT_BASE + TRACING_ONLINE_CODE);
+self.primitive(455, ASSIGN_INT, INT_BASE + TRACING_MACROS_CODE);
+self.primitive(456, ASSIGN_INT, INT_BASE + TRACING_STATS_CODE);
+self.primitive(457, ASSIGN_INT, INT_BASE + TRACING_PARAGRAPHS_CODE);
+self.primitive(458, ASSIGN_INT, INT_BASE + TRACING_PAGES_CODE);
+self.primitive(459, ASSIGN_INT, INT_BASE + TRACING_OUTPUT_CODE);
+self.primitive(460, ASSIGN_INT, INT_BASE + TRACING_LOST_CHARS_CODE);
+self.primitive(461, ASSIGN_INT, INT_BASE + TRACING_COMMANDS_CODE);
+self.primitive(462, ASSIGN_INT, INT_BASE + TRACING_RESTORES_CODE);
+self.primitive(463, ASSIGN_INT, INT_BASE + UC_HYPH_CODE);
+self.primitive(464, ASSIGN_INT, INT_BASE + OUTPUT_PENALTY_CODE);
+self.primitive(465, ASSIGN_INT, INT_BASE + MAX_DEAD_CYCLES_CODE);
+self.primitive(466, ASSIGN_INT, INT_BASE + HANG_AFTER_CODE);
+self.primitive(467, ASSIGN_INT, INT_BASE + FLOATING_PENALTY_CODE);
+self.primitive(468, ASSIGN_INT, INT_BASE + GLOBAL_DEFS_CODE);
+self.primitive(469, ASSIGN_INT, INT_BASE + CUR_FAM_CODE);
+self.primitive(470, ASSIGN_INT, INT_BASE + ESCAPE_CHAR_CODE);
+self.primitive(471, ASSIGN_INT, INT_BASE + DEFAULT_HYPHEN_CHAR_CODE);
+self.primitive(472, ASSIGN_INT, INT_BASE + DEFAULT_SKEW_CHAR_CODE);
+self.primitive(473, ASSIGN_INT, INT_BASE + END_LINE_CHAR_CODE);
+self.primitive(474, ASSIGN_INT, INT_BASE + NEW_LINE_CHAR_CODE);
+self.primitive(475, ASSIGN_INT, INT_BASE + LANGUAGE_CODE);
+self.primitive(476, ASSIGN_INT, INT_BASE + LEFT_HYPHEN_MIN_CODE);
+self.primitive(477, ASSIGN_INT, INT_BASE + RIGHT_HYPHEN_MIN_CODE);
+self.primitive(478, ASSIGN_INT, INT_BASE + HOLDING_INSERTS_CODE);
+self.primitive(479, ASSIGN_INT, INT_BASE + ERROR_CONTEXT_LINES_CODE);
+self.primitive(482, ASSIGN_DIMEN, DIMEN_BASE + PAR_INDENT_CODE);
+self.primitive(483, ASSIGN_DIMEN, DIMEN_BASE + MATH_SURROUND_CODE);
+self.primitive(484, ASSIGN_DIMEN, DIMEN_BASE + LINE_SKIP_LIMIT_CODE);
+self.primitive(485, ASSIGN_DIMEN, DIMEN_BASE + HSIZE_CODE);
+self.primitive(486, ASSIGN_DIMEN, DIMEN_BASE + VSIZE_CODE);
+self.primitive(487, ASSIGN_DIMEN, DIMEN_BASE + MAX_DEPTH_CODE);
+self.primitive(488, ASSIGN_DIMEN, DIMEN_BASE + SPLIT_MAX_DEPTH_CODE);
+self.primitive(489, ASSIGN_DIMEN, DIMEN_BASE + BOX_MAX_DEPTH_CODE);
+self.primitive(490, ASSIGN_DIMEN, DIMEN_BASE + HFUZZ_CODE);
+self.primitive(491, ASSIGN_DIMEN, DIMEN_BASE + VFUZZ_CODE);
+self.primitive(492, ASSIGN_DIMEN, DIMEN_BASE + DELIMITER_SHORTFALL_CODE);
+self.primitive(493, ASSIGN_DIMEN, DIMEN_BASE + NULL_DELIMITER_SPACE_CODE);
+self.primitive(494, ASSIGN_DIMEN, DIMEN_BASE + SCRIPT_SPACE_CODE);
+self.primitive(495, ASSIGN_DIMEN, DIMEN_BASE + PRE_DISPLAY_SIZE_CODE);
+self.primitive(496, ASSIGN_DIMEN, DIMEN_BASE + DISPLAY_WIDTH_CODE);
+self.primitive(497, ASSIGN_DIMEN, DIMEN_BASE + DISPLAY_INDENT_CODE);
+self.primitive(498, ASSIGN_DIMEN, DIMEN_BASE + OVERFULL_RULE_CODE);
+self.primitive(499, ASSIGN_DIMEN, DIMEN_BASE + HANG_INDENT_CODE);
+self.primitive(500, ASSIGN_DIMEN, DIMEN_BASE + H_OFFSET_CODE);
+self.primitive(501, ASSIGN_DIMEN, DIMEN_BASE + V_OFFSET_CODE);
+self.primitive(502, ASSIGN_DIMEN, DIMEN_BASE + EMERGENCY_STRETCH_CODE);
 self.primitive(32, EX_SPACE, 0);
 self.primitive(47, ITAL_CORR, 0);
-self.primitive(508, ACCENT, 0);
-self.primitive(509, ADVANCE, 0);
-self.primitive(510, AFTER_ASSIGNMENT, 0);
-self.primitive(511, AFTER_GROUP, 0);
-self.primitive(512, BEGIN_GROUP, 0);
-self.primitive(513, CHAR_NUM, 0);
-self.primitive(504, CS_NAME, 0);
-self.primitive(514, DELIM_NUM, 0);
-self.primitive(515, DIVIDE, 0);
-self.primitive(505, END_CS_NAME, 0);
-self.primitive(516, END_GROUP, 0);
-self.hash[(FROZEN_END_GROUP - HASH_BASE) as usize].set_rh(516);
+self.primitive(511, ACCENT, 0);
+self.primitive(512, ADVANCE, 0);
+self.primitive(513, AFTER_ASSIGNMENT, 0);
+self.primitive(514, AFTER_GROUP, 0);
+self.primitive(515, BEGIN_GROUP, 0);
+self.primitive(516, CHAR_NUM, 0);
+self.primitive(507, CS_NAME, 0);
+self.primitive(517, DELIM_NUM, 0);
+self.primitive(518, DIVIDE, 0);
+self.primitive(508, END_CS_NAME, 0);
+self.primitive(519, END_GROUP, 0);
+self.hash[(FROZEN_END_GROUP - HASH_BASE) as usize].set_rh(519);
 let t2 = (FROZEN_END_GROUP - ACTIVE_BASE) as usize;
 let t3 = self.eqtb[(self.cur_val - ACTIVE_BASE) as usize];
 self.eqtb[t2] = t3;
-self.primitive(517, EXPAND_AFTER, 0);
-self.primitive(518, DEF_FONT, 0);
-self.primitive(519, ASSIGN_FONT_DIMEN, 0);
-self.primitive(520, HALIGN, 0);
-self.primitive(521, HRULE, 0);
-self.primitive(522, IGNORE_SPACES, 0);
-self.primitive(330, INSERT, 0);
-self.primitive(351, MARK, 0);
-self.primitive(523, MATH_ACCENT, 0);
-self.primitive(524, MATH_CHAR_NUM, 0);
-self.primitive(525, MATH_CHOICE, 0);
-self.primitive(526, MULTIPLY, 0);
-self.primitive(527, NO_ALIGN, 0);
-self.primitive(528, NO_BOUNDARY, 0);
-self.primitive(529, NO_EXPAND, 0);
-self.primitive(335, NON_SCRIPT, 0);
-self.primitive(530, OMIT, 0);
-self.primitive(408, SET_SHAPE, 0);
-self.primitive(531, BREAK_PENALTY, 0);
-self.primitive(532, SET_PREV_GRAF, 0);
-self.primitive(533, RADICAL, 0);
-self.primitive(534, READ_TO_CS, 0);
-self.primitive(535, RELAX, 256);
-self.hash[(FROZEN_RELAX - HASH_BASE) as usize].set_rh(535);
+self.primitive(520, EXPAND_AFTER, 0);
+self.primitive(521, DEF_FONT, 0);
+self.primitive(522, ASSIGN_FONT_DIMEN, 0);
+self.primitive(523, HALIGN, 0);
+self.primitive(524, HRULE, 0);
+self.primitive(525, IGNORE_SPACES, 0);
+self.primitive(331, INSERT, 0);
+self.primitive(356, MARK, 0);
+self.primitive(526, MATH_ACCENT, 0);
+self.primitive(527, MATH_CHAR_NUM, 0);
+self.primitive(528, MATH_CHOICE, 0);
+self.primitive(529, MULTIPLY, 0);
+self.primitive(530, NO_ALIGN, 0);
+self.primitive(531, NO_BOUNDARY, 0);
+self.primitive(532, NO_EXPAND, 0);
+self.primitive(336, NON_SCRIPT, 0);
+self.primitive(533, OMIT, 0);
+self.primitive(534, SET_SHAPE, PAR_SHAPE_LOC);
+self.primitive(535, BREAK_PENALTY, 0);
+self.primitive(536, SET_PREV_GRAF, 0);
+self.primitive(537, RADICAL, 0);
+self.primitive(538, READ_TO_CS, 0);
+self.primitive(539, RELAX, 256);
+self.hash[(FROZEN_RELAX - HASH_BASE) as usize].set_rh(539);
 let t5 = (FROZEN_RELAX - ACTIVE_BASE) as usize;
 let t6 = self.eqtb[(self.cur_val - ACTIVE_BASE) as usize];
 self.eqtb[t5] = t6;
-self.primitive(536, SET_BOX, 0);
-self.primitive(537, THE, 0);
-self.primitive(407, TOKS_REGISTER, 0);
-self.primitive(352, VADJUST, 0);
-self.primitive(538, VALIGN, 0);
-self.primitive(539, VCENTER, 0);
-self.primitive(540, VRULE, 0);
-self.primitive(597, PAR_END, 256);
+self.primitive(540, SET_BOX, 0);
+self.primitive(541, THE, 0);
+self.primitive(412, TOKS_REGISTER, self.size.mem_bot);
+self.primitive(357, VADJUST, 0);
+self.primitive(542, VALIGN, 0);
+self.primitive(543, VCENTER, 0);
+self.primitive(544, VRULE, 0);
+self.primitive(606, PAR_END, 256);
 self.par_loc = self.cur_val;
 self.par_token = 4095 + self.par_loc;
-self.primitive(629, INPUT, 0);
-self.primitive(630, INPUT, 1);
-self.primitive(631, TOP_BOT_MARK, TOP_MARK_CODE);
-self.primitive(632, TOP_BOT_MARK, FIRST_MARK_CODE);
-self.primitive(633, TOP_BOT_MARK, BOT_MARK_CODE);
-self.primitive(634, TOP_BOT_MARK, SPLIT_FIRST_MARK_CODE);
-self.primitive(635, TOP_BOT_MARK, SPLIT_BOT_MARK_CODE);
-self.primitive(476, REGISTER, INT_VAL);
-self.primitive(500, REGISTER, DIMEN_VAL);
-self.primitive(395, REGISTER, GLUE_VAL);
-self.primitive(396, REGISTER, MU_VAL);
-self.primitive(668, SET_AUX, HMODE);
-self.primitive(669, SET_AUX, VMODE);
-self.primitive(670, SET_PAGE_INT, 0);
-self.primitive(671, SET_PAGE_INT, 1);
-self.primitive(672, SET_BOX_DIMEN, WIDTH_OFFSET);
-self.primitive(673, SET_BOX_DIMEN, HEIGHT_OFFSET);
-self.primitive(674, SET_BOX_DIMEN, DEPTH_OFFSET);
-self.primitive(675, LAST_ITEM, INT_VAL);
-self.primitive(676, LAST_ITEM, DIMEN_VAL);
-self.primitive(677, LAST_ITEM, GLUE_VAL);
-self.primitive(678, LAST_ITEM, INPUT_LINE_NO_CODE);
-self.primitive(679, LAST_ITEM, BADNESS_CODE);
-self.primitive(735, CONVERT, NUMBER_CODE);
-self.primitive(736, CONVERT, ROMAN_NUMERAL_CODE);
-self.primitive(737, CONVERT, STRING_CODE);
-self.primitive(738, CONVERT, MEANING_CODE);
-self.primitive(739, CONVERT, FONT_NAME_CODE);
-self.primitive(740, CONVERT, JOB_NAME_CODE);
-self.primitive(757, IF_TEST, IF_CHAR_CODE);
-self.primitive(758, IF_TEST, IF_CAT_CODE);
-self.primitive(759, IF_TEST, IF_INT_CODE);
-self.primitive(760, IF_TEST, IF_DIM_CODE);
-self.primitive(761, IF_TEST, IF_ODD_CODE);
-self.primitive(762, IF_TEST, IF_VMODE_CODE);
-self.primitive(763, IF_TEST, IF_HMODE_CODE);
-self.primitive(764, IF_TEST, IF_MMODE_CODE);
-self.primitive(765, IF_TEST, IF_INNER_CODE);
-self.primitive(766, IF_TEST, IF_VOID_CODE);
-self.primitive(767, IF_TEST, IF_HBOX_CODE);
-self.primitive(768, IF_TEST, IF_VBOX_CODE);
-self.primitive(769, IF_TEST, IFX_CODE);
-self.primitive(770, IF_TEST, IF_EOF_CODE);
-self.primitive(771, IF_TEST, IF_TRUE_CODE);
-self.primitive(772, IF_TEST, IF_FALSE_CODE);
-self.primitive(773, IF_TEST, IF_CASE_CODE);
-self.primitive(774, FI_OR_ELSE, FI_CODE);
-self.hash[(FROZEN_FI - HASH_BASE) as usize].set_rh(774);
+self.primitive(638, INPUT, 0);
+self.primitive(639, INPUT, 1);
+self.primitive(640, TOP_BOT_MARK, TOP_MARK_CODE);
+self.primitive(641, TOP_BOT_MARK, FIRST_MARK_CODE);
+self.primitive(642, TOP_BOT_MARK, BOT_MARK_CODE);
+self.primitive(643, TOP_BOT_MARK, SPLIT_FIRST_MARK_CODE);
+self.primitive(644, TOP_BOT_MARK, SPLIT_BOT_MARK_CODE);
+self.primitive(480, REGISTER, self.size.mem_bot + INT_VAL);
+self.primitive(503, REGISTER, self.size.mem_bot + DIMEN_VAL);
+self.primitive(400, REGISTER, self.size.mem_bot + GLUE_VAL);
+self.primitive(401, REGISTER, self.size.mem_bot + MU_VAL);
+self.primitive(677, SET_AUX, HMODE);
+self.primitive(678, SET_AUX, VMODE);
+self.primitive(679, SET_PAGE_INT, 0);
+self.primitive(680, SET_PAGE_INT, 1);
+self.primitive(681, SET_BOX_DIMEN, WIDTH_OFFSET);
+self.primitive(682, SET_BOX_DIMEN, HEIGHT_OFFSET);
+self.primitive(683, SET_BOX_DIMEN, DEPTH_OFFSET);
+self.primitive(684, LAST_ITEM, INT_VAL);
+self.primitive(685, LAST_ITEM, DIMEN_VAL);
+self.primitive(686, LAST_ITEM, GLUE_VAL);
+self.primitive(687, LAST_ITEM, INPUT_LINE_NO_CODE);
+self.primitive(688, LAST_ITEM, BADNESS_CODE);
+self.primitive(744, CONVERT, NUMBER_CODE);
+self.primitive(745, CONVERT, ROMAN_NUMERAL_CODE);
+self.primitive(746, CONVERT, STRING_CODE);
+self.primitive(747, CONVERT, MEANING_CODE);
+self.primitive(748, CONVERT, FONT_NAME_CODE);
+self.primitive(749, CONVERT, JOB_NAME_CODE);
+self.primitive(767, IF_TEST, IF_CHAR_CODE);
+self.primitive(768, IF_TEST, IF_CAT_CODE);
+self.primitive(769, IF_TEST, IF_INT_CODE);
+self.primitive(770, IF_TEST, IF_DIM_CODE);
+self.primitive(771, IF_TEST, IF_ODD_CODE);
+self.primitive(772, IF_TEST, IF_VMODE_CODE);
+self.primitive(773, IF_TEST, IF_HMODE_CODE);
+self.primitive(774, IF_TEST, IF_MMODE_CODE);
+self.primitive(775, IF_TEST, IF_INNER_CODE);
+self.primitive(776, IF_TEST, IF_VOID_CODE);
+self.primitive(777, IF_TEST, IF_HBOX_CODE);
+self.primitive(778, IF_TEST, IF_VBOX_CODE);
+self.primitive(779, IF_TEST, IFX_CODE);
+self.primitive(780, IF_TEST, IF_EOF_CODE);
+self.primitive(781, IF_TEST, IF_TRUE_CODE);
+self.primitive(782, IF_TEST, IF_FALSE_CODE);
+self.primitive(783, IF_TEST, IF_CASE_CODE);
+self.primitive(785, FI_OR_ELSE, FI_CODE);
+self.hash[(FROZEN_FI - HASH_BASE) as usize].set_rh(785);
 let t8 = (FROZEN_FI - ACTIVE_BASE) as usize;
 let t9 = self.eqtb[(self.cur_val - ACTIVE_BASE) as usize];
 self.eqtb[t8] = t9;
-self.primitive(775, FI_OR_ELSE, OR_CODE);
-self.primitive(776, FI_OR_ELSE, ELSE_CODE);
-self.primitive(801, SET_FONT, FONT_BASE);
-self.hash[(FROZEN_NULL_FONT - HASH_BASE) as usize].set_rh(801);
+self.primitive(786, FI_OR_ELSE, OR_CODE);
+self.primitive(787, FI_OR_ELSE, ELSE_CODE);
+self.primitive(812, SET_FONT, FONT_BASE);
+self.hash[(FROZEN_NULL_FONT - HASH_BASE) as usize].set_rh(812);
 let t11 = (FROZEN_NULL_FONT - ACTIVE_BASE) as usize;
 let t12 = self.eqtb[(self.cur_val - ACTIVE_BASE) as usize];
 self.eqtb[t11] = t12;
-self.primitive(898, TAB_MARK, SPAN_CODE);
-self.primitive(899, CAR_RET, CR_CODE);
-self.hash[(FROZEN_CR - HASH_BASE) as usize].set_rh(899);
+self.primitive(910, TAB_MARK, SPAN_CODE);
+self.primitive(911, CAR_RET, CR_CODE);
+self.hash[(FROZEN_CR - HASH_BASE) as usize].set_rh(911);
 let t14 = (FROZEN_CR - ACTIVE_BASE) as usize;
 let t15 = self.eqtb[(self.cur_val - ACTIVE_BASE) as usize];
 self.eqtb[t14] = t15;
-self.primitive(900, CAR_RET, CR_CR_CODE);
-self.hash[(FROZEN_END_TEMPLATE - HASH_BASE) as usize].set_rh(901);
-self.hash[(FROZEN_ENDV - HASH_BASE) as usize].set_rh(901);
+self.primitive(912, CAR_RET, CR_CR_CODE);
+self.hash[(FROZEN_END_TEMPLATE - HASH_BASE) as usize].set_rh(913);
+self.hash[(FROZEN_ENDV - HASH_BASE) as usize].set_rh(913);
 self.eqtb[(FROZEN_ENDV - ACTIVE_BASE) as usize].set_b0(ENDV);
 self.eqtb[(FROZEN_ENDV - ACTIVE_BASE) as usize].set_rh(self.size.mem_top - 11);
 self.eqtb[(FROZEN_ENDV - ACTIVE_BASE) as usize].set_b1(LEVEL_ONE);
@@ -23891,136 +29164,136 @@ let t21 = (FROZEN_END_TEMPLATE - ACTIVE_BASE) as usize;
 let t22 = self.eqtb[(FROZEN_ENDV - ACTIVE_BASE) as usize];
 self.eqtb[t21] = t22;
 self.eqtb[(FROZEN_END_TEMPLATE - ACTIVE_BASE) as usize].set_b0(END_TEMPLATE);
-self.primitive(970, SET_PAGE_DIMEN, 0);
-self.primitive(971, SET_PAGE_DIMEN, 1);
-self.primitive(972, SET_PAGE_DIMEN, 2);
-self.primitive(973, SET_PAGE_DIMEN, 3);
-self.primitive(974, SET_PAGE_DIMEN, 4);
-self.primitive(975, SET_PAGE_DIMEN, 5);
-self.primitive(976, SET_PAGE_DIMEN, 6);
-self.primitive(977, SET_PAGE_DIMEN, 7);
-self.primitive(1025, STOP, 0);
-self.primitive(1026, STOP, 1);
-self.primitive(1027, HSKIP, SKIP_CODE);
-self.primitive(1028, HSKIP, FIL_CODE);
-self.primitive(1029, HSKIP, FILL_CODE);
-self.primitive(1030, HSKIP, SS_CODE);
-self.primitive(1031, HSKIP, FIL_NEG_CODE);
-self.primitive(1032, VSKIP, SKIP_CODE);
-self.primitive(1033, VSKIP, FIL_CODE);
-self.primitive(1034, VSKIP, FILL_CODE);
-self.primitive(1035, VSKIP, SS_CODE);
-self.primitive(1036, VSKIP, FIL_NEG_CODE);
-self.primitive(336, MSKIP, MSKIP_CODE);
-self.primitive(340, KERN, EXPLICIT);
-self.primitive(342, MKERN, MU_GLUE);
-self.primitive(1054, HMOVE, 1);
-self.primitive(1055, HMOVE, 0);
-self.primitive(1056, VMOVE, 1);
-self.primitive(1057, VMOVE, 0);
-self.primitive(409, MAKE_BOX, BOX_CODE);
-self.primitive(1058, MAKE_BOX, COPY_CODE);
-self.primitive(1059, MAKE_BOX, LAST_BOX_CODE);
-self.primitive(965, MAKE_BOX, VSPLIT_CODE);
-self.primitive(1060, MAKE_BOX, VTOP_CODE);
-self.primitive(967, MAKE_BOX, VTOP_CODE + VMODE);
-self.primitive(1061, MAKE_BOX, VTOP_CODE + HMODE);
-self.primitive(1062, LEADER_SHIP, A_LEADERS - 1);
-self.primitive(1063, LEADER_SHIP, A_LEADERS);
-self.primitive(1064, LEADER_SHIP, C_LEADERS);
-self.primitive(1065, LEADER_SHIP, X_LEADERS);
-self.primitive(1080, START_PAR, 1);
-self.primitive(1081, START_PAR, 0);
-self.primitive(1090, REMOVE_ITEM, PENALTY_NODE);
-self.primitive(1091, REMOVE_ITEM, KERN_NODE);
-self.primitive(1092, REMOVE_ITEM, GLUE_NODE);
-self.primitive(1093, UN_HBOX, BOX_CODE);
-self.primitive(1094, UN_HBOX, COPY_CODE);
-self.primitive(1095, UN_VBOX, BOX_CODE);
-self.primitive(1096, UN_VBOX, COPY_CODE);
+self.primitive(982, SET_PAGE_DIMEN, 0);
+self.primitive(983, SET_PAGE_DIMEN, 1);
+self.primitive(984, SET_PAGE_DIMEN, 2);
+self.primitive(985, SET_PAGE_DIMEN, 3);
+self.primitive(986, SET_PAGE_DIMEN, 4);
+self.primitive(987, SET_PAGE_DIMEN, 5);
+self.primitive(988, SET_PAGE_DIMEN, 6);
+self.primitive(989, SET_PAGE_DIMEN, 7);
+self.primitive(346, STOP, 0);
+self.primitive(1037, STOP, 1);
+self.primitive(1038, HSKIP, SKIP_CODE);
+self.primitive(1039, HSKIP, FIL_CODE);
+self.primitive(1040, HSKIP, FILL_CODE);
+self.primitive(1041, HSKIP, SS_CODE);
+self.primitive(1042, HSKIP, FIL_NEG_CODE);
+self.primitive(1043, VSKIP, SKIP_CODE);
+self.primitive(1044, VSKIP, FIL_CODE);
+self.primitive(1045, VSKIP, FILL_CODE);
+self.primitive(1046, VSKIP, SS_CODE);
+self.primitive(1047, VSKIP, FIL_NEG_CODE);
+self.primitive(337, MSKIP, MSKIP_CODE);
+self.primitive(341, KERN, EXPLICIT);
+self.primitive(345, MKERN, MU_GLUE);
+self.primitive(1065, HMOVE, 1);
+self.primitive(1066, HMOVE, 0);
+self.primitive(1067, VMOVE, 1);
+self.primitive(1068, VMOVE, 0);
+self.primitive(414, MAKE_BOX, BOX_CODE);
+self.primitive(1069, MAKE_BOX, COPY_CODE);
+self.primitive(1070, MAKE_BOX, LAST_BOX_CODE);
+self.primitive(977, MAKE_BOX, VSPLIT_CODE);
+self.primitive(1071, MAKE_BOX, VTOP_CODE);
+self.primitive(979, MAKE_BOX, VTOP_CODE + VMODE);
+self.primitive(1072, MAKE_BOX, VTOP_CODE + HMODE);
+self.primitive(1073, LEADER_SHIP, A_LEADERS - 1);
+self.primitive(1074, LEADER_SHIP, A_LEADERS);
+self.primitive(1075, LEADER_SHIP, C_LEADERS);
+self.primitive(1076, LEADER_SHIP, X_LEADERS);
+self.primitive(1092, START_PAR, 1);
+self.primitive(1093, START_PAR, 0);
+self.primitive(1102, REMOVE_ITEM, PENALTY_NODE);
+self.primitive(1103, REMOVE_ITEM, KERN_NODE);
+self.primitive(1104, REMOVE_ITEM, GLUE_NODE);
+self.primitive(1105, UN_HBOX, BOX_CODE);
+self.primitive(1106, UN_HBOX, COPY_CODE);
+self.primitive(1107, UN_VBOX, BOX_CODE);
+self.primitive(1108, UN_VBOX, COPY_CODE);
 self.primitive(45, DISCRETIONARY, 1);
-self.primitive(349, DISCRETIONARY, 0);
-self.primitive(1127, EQ_NO, 0);
-self.primitive(1128, EQ_NO, 1);
-self.primitive(866, MATH_COMP, ORD_NOAD);
-self.primitive(867, MATH_COMP, OP_NOAD);
-self.primitive(868, MATH_COMP, BIN_NOAD);
-self.primitive(869, MATH_COMP, REL_NOAD);
-self.primitive(870, MATH_COMP, OPEN_NOAD);
-self.primitive(871, MATH_COMP, CLOSE_NOAD);
-self.primitive(872, MATH_COMP, PUNCT_NOAD);
-self.primitive(873, MATH_COMP, INNER_NOAD);
-self.primitive(875, MATH_COMP, UNDER_NOAD);
-self.primitive(874, MATH_COMP, OVER_NOAD);
-self.primitive(1129, LIMIT_SWITCH, NORMAL);
-self.primitive(878, LIMIT_SWITCH, LIMITS);
-self.primitive(879, LIMIT_SWITCH, NO_LIMITS);
-self.primitive(861, MATH_STYLE, DISPLAY_STYLE);
-self.primitive(862, MATH_STYLE, TEXT_STYLE);
-self.primitive(863, MATH_STYLE, SCRIPT_STYLE);
-self.primitive(864, MATH_STYLE, SCRIPT_SCRIPT_STYLE);
-self.primitive(1147, ABOVE, ABOVE_CODE);
-self.primitive(1148, ABOVE, OVER_CODE);
-self.primitive(1149, ABOVE, ATOP_CODE);
-self.primitive(1150, ABOVE, DELIMITED_CODE + ABOVE_CODE);
-self.primitive(1151, ABOVE, DELIMITED_CODE + OVER_CODE);
-self.primitive(1152, ABOVE, DELIMITED_CODE + ATOP_CODE);
-self.primitive(876, LEFT_RIGHT, LEFT_NOAD);
-self.primitive(877, LEFT_RIGHT, RIGHT_NOAD);
-self.hash[(FROZEN_RIGHT - HASH_BASE) as usize].set_rh(877);
+self.primitive(354, DISCRETIONARY, 0);
+self.primitive(1139, EQ_NO, 0);
+self.primitive(1140, EQ_NO, 1);
+self.primitive(877, MATH_COMP, ORD_NOAD);
+self.primitive(878, MATH_COMP, OP_NOAD);
+self.primitive(879, MATH_COMP, BIN_NOAD);
+self.primitive(880, MATH_COMP, REL_NOAD);
+self.primitive(881, MATH_COMP, OPEN_NOAD);
+self.primitive(882, MATH_COMP, CLOSE_NOAD);
+self.primitive(883, MATH_COMP, PUNCT_NOAD);
+self.primitive(884, MATH_COMP, INNER_NOAD);
+self.primitive(886, MATH_COMP, UNDER_NOAD);
+self.primitive(885, MATH_COMP, OVER_NOAD);
+self.primitive(1141, LIMIT_SWITCH, NORMAL);
+self.primitive(890, LIMIT_SWITCH, LIMITS);
+self.primitive(891, LIMIT_SWITCH, NO_LIMITS);
+self.primitive(872, MATH_STYLE, DISPLAY_STYLE);
+self.primitive(873, MATH_STYLE, TEXT_STYLE);
+self.primitive(874, MATH_STYLE, SCRIPT_STYLE);
+self.primitive(875, MATH_STYLE, SCRIPT_SCRIPT_STYLE);
+self.primitive(1159, ABOVE, ABOVE_CODE);
+self.primitive(1160, ABOVE, OVER_CODE);
+self.primitive(1161, ABOVE, ATOP_CODE);
+self.primitive(1162, ABOVE, DELIMITED_CODE + ABOVE_CODE);
+self.primitive(1163, ABOVE, DELIMITED_CODE + OVER_CODE);
+self.primitive(1164, ABOVE, DELIMITED_CODE + ATOP_CODE);
+self.primitive(887, LEFT_RIGHT, LEFT_NOAD);
+self.primitive(888, LEFT_RIGHT, RIGHT_NOAD);
+self.hash[(FROZEN_RIGHT - HASH_BASE) as usize].set_rh(888);
 let t25 = (FROZEN_RIGHT - ACTIVE_BASE) as usize;
 let t26 = self.eqtb[(self.cur_val - ACTIVE_BASE) as usize];
 self.eqtb[t25] = t26;
-self.primitive(1171, PREFIX, 1);
-self.primitive(1172, PREFIX, 2);
-self.primitive(1173, PREFIX, 4);
-self.primitive(1174, DEF, 0);
-self.primitive(1175, DEF, 1);
-self.primitive(1176, DEF, 2);
-self.primitive(1177, DEF, 3);
-self.primitive(1191, LET, NORMAL);
-self.primitive(1192, LET, NORMAL + 1);
-self.primitive(1193, SHORTHAND_DEF, CHAR_DEF_CODE);
-self.primitive(1194, SHORTHAND_DEF, MATH_CHAR_DEF_CODE);
-self.primitive(1195, SHORTHAND_DEF, COUNT_DEF_CODE);
-self.primitive(1196, SHORTHAND_DEF, DIMEN_DEF_CODE);
-self.primitive(1197, SHORTHAND_DEF, SKIP_DEF_CODE);
-self.primitive(1198, SHORTHAND_DEF, MU_SKIP_DEF_CODE);
-self.primitive(1199, SHORTHAND_DEF, TOKS_DEF_CODE);
-self.primitive(415, DEF_CODE, CAT_CODE_BASE);
-self.primitive(419, DEF_CODE, MATH_CODE_BASE);
-self.primitive(416, DEF_CODE, LC_CODE_BASE);
-self.primitive(417, DEF_CODE, UC_CODE_BASE);
-self.primitive(418, DEF_CODE, SF_CODE_BASE);
-self.primitive(477, DEF_CODE, DEL_CODE_BASE);
-self.primitive(412, DEF_FAMILY, MATH_FONT_BASE);
-self.primitive(413, DEF_FAMILY, MATH_FONT_BASE + SCRIPT_SIZE);
-self.primitive(414, DEF_FAMILY, MATH_FONT_BASE + SCRIPT_SCRIPT_SIZE);
-self.primitive(941, HYPH_DATA, 0);
-self.primitive(953, HYPH_DATA, 1);
-self.primitive(1217, ASSIGN_FONT_INT, 0);
-self.primitive(1218, ASSIGN_FONT_INT, 1);
-self.primitive(274, SET_INTERACTION, BATCH_MODE);
-self.primitive(275, SET_INTERACTION, NONSTOP_MODE);
-self.primitive(276, SET_INTERACTION, SCROLL_MODE);
-self.primitive(1227, SET_INTERACTION, ERROR_STOP_MODE);
-self.primitive(1228, IN_STREAM, 1);
-self.primitive(1229, IN_STREAM, 0);
-self.primitive(1230, MESSAGE, 0);
-self.primitive(1231, MESSAGE, 1);
-self.primitive(1237, CASE_SHIFT, LC_CODE_BASE);
-self.primitive(1238, CASE_SHIFT, UC_CODE_BASE);
-self.primitive(1239, XRAY, SHOW_CODE);
-self.primitive(1240, XRAY, SHOW_BOX_CODE);
-self.primitive(1241, XRAY, SHOW_THE_CODE);
-self.primitive(1242, XRAY, SHOW_LISTS_CODE);
-self.primitive(1285, EXTENSION, OPEN_NODE);
-self.primitive(594, EXTENSION, WRITE_NODE);
+self.primitive(1184, PREFIX, 1);
+self.primitive(1185, PREFIX, 2);
+self.primitive(1186, PREFIX, 4);
+self.primitive(1187, DEF, 0);
+self.primitive(1188, DEF, 1);
+self.primitive(1189, DEF, 2);
+self.primitive(1190, DEF, 3);
+self.primitive(1207, LET, NORMAL);
+self.primitive(1208, LET, NORMAL + 1);
+self.primitive(1209, SHORTHAND_DEF, CHAR_DEF_CODE);
+self.primitive(1210, SHORTHAND_DEF, MATH_CHAR_DEF_CODE);
+self.primitive(1211, SHORTHAND_DEF, COUNT_DEF_CODE);
+self.primitive(1212, SHORTHAND_DEF, DIMEN_DEF_CODE);
+self.primitive(1213, SHORTHAND_DEF, SKIP_DEF_CODE);
+self.primitive(1214, SHORTHAND_DEF, MU_SKIP_DEF_CODE);
+self.primitive(1215, SHORTHAND_DEF, TOKS_DEF_CODE);
+self.primitive(420, DEF_CODE, CAT_CODE_BASE);
+self.primitive(424, DEF_CODE, MATH_CODE_BASE);
+self.primitive(421, DEF_CODE, LC_CODE_BASE);
+self.primitive(422, DEF_CODE, UC_CODE_BASE);
+self.primitive(423, DEF_CODE, SF_CODE_BASE);
+self.primitive(481, DEF_CODE, DEL_CODE_BASE);
+self.primitive(417, DEF_FAMILY, MATH_FONT_BASE);
+self.primitive(418, DEF_FAMILY, MATH_FONT_BASE + SCRIPT_SIZE);
+self.primitive(419, DEF_FAMILY, MATH_FONT_BASE + SCRIPT_SCRIPT_SIZE);
+self.primitive(953, HYPH_DATA, 0);
+self.primitive(965, HYPH_DATA, 1);
+self.primitive(1233, ASSIGN_FONT_INT, 0);
+self.primitive(1234, ASSIGN_FONT_INT, 1);
+self.primitive(275, SET_INTERACTION, BATCH_MODE);
+self.primitive(276, SET_INTERACTION, NONSTOP_MODE);
+self.primitive(277, SET_INTERACTION, SCROLL_MODE);
+self.primitive(1243, SET_INTERACTION, ERROR_STOP_MODE);
+self.primitive(1244, IN_STREAM, 1);
+self.primitive(1245, IN_STREAM, 0);
+self.primitive(1246, MESSAGE, 0);
+self.primitive(1247, MESSAGE, 1);
+self.primitive(1253, CASE_SHIFT, LC_CODE_BASE);
+self.primitive(1254, CASE_SHIFT, UC_CODE_BASE);
+self.primitive(1255, XRAY, SHOW_CODE);
+self.primitive(1256, XRAY, SHOW_BOX_CODE);
+self.primitive(1257, XRAY, SHOW_THE_CODE);
+self.primitive(1258, XRAY, SHOW_LISTS_CODE);
+self.primitive(1299, EXTENSION, OPEN_NODE);
+self.primitive(603, EXTENSION, WRITE_NODE);
 self.write_loc = self.cur_val;
-self.primitive(1286, EXTENSION, CLOSE_NODE);
-self.primitive(1287, EXTENSION, SPECIAL_NODE);
-self.primitive(1288, EXTENSION, IMMEDIATE_CODE);
-self.primitive(1289, EXTENSION, SET_LANGUAGE_CODE);
+self.primitive(1300, EXTENSION, CLOSE_NODE);
+self.primitive(1301, EXTENSION, SPECIAL_NODE);
+self.primitive(1302, EXTENSION, IMMEDIATE_CODE);
+self.primitive(1303, EXTENSION, SET_LANGUAGE_CODE);
 self.no_new_control_sequence = true;
 }
 
@@ -24071,11 +29344,8 @@ self.bad = 13;
 if ((self.size.mem_min < 0) || (self.size.mem_max >= 268435455)) || ((self.size.mem_bot - self.size.mem_min) > (268435455 + 1)) {
 self.bad = 14;
 }
-if (FONT_BASE < MIN_QUARTERWORD) || (self.size.font_max > MAX_QUARTERWORD) {
+if self.size.font_max > 65535 {
 self.bad = 15;
-}
-if self.size.font_max > (FONT_BASE + 256) {
-self.bad = 16;
 }
 if (self.size.save_size > 268435455) || (self.size.max_strings > 268435455) {
 self.bad = 17;
@@ -24116,7 +29386,8 @@ self.selector = TERM_ONLY;
 self.tally = 0;
 self.term_offset = 0;
 self.file_offset = 0;
-self.write_text(Stream::TermOut, "This is TeX, Version 3.141592653");
+self.write_text(Stream::TermOut, "This is e-TeX, Version 3.141592653");
+self.write_text(Stream::TermOut, "-2.6");
 if self.format_ident == 0 {
 self.write_text(Stream::TermOut, " (no format preloaded)");
 self.write_byte(Stream::TermOut, b'\n');
@@ -24134,12 +29405,14 @@ self.max_in_stack = 0;
 self.in_open = 0;
 self.open_parens = 0;
 self.max_buf_stack = 0;
+self.grp_stack[0] = 0;
+self.if_stack[0] = 0;
 self.param_ptr = 0;
 self.max_param_stack = 0;
 self.first = self.size.buf_size;
 loop {
-let t2 = self.first as usize;
-self.buffer[t2] = 0;
+let t4 = self.first as usize;
+self.buffer[t4] = 0;
 self.first = self.first - 1;
 if self.first == 0 { break; } }
 self.scanner_status = NORMAL;
@@ -24157,6 +29430,85 @@ break 'final_end_on1;
 }
 self.cur_input.limit_field = self.last;
 self.first = self.last + 1;
+if (self.buffer[self.cur_input.loc_field as usize] == 42) && (self.format_ident == 1271) {
+self.no_new_control_sequence = false;
+self.primitive(1309, LAST_ITEM, LAST_NODE_TYPE_CODE);
+self.primitive(1310, LAST_ITEM, ETEX_VERSION_CODE);
+self.primitive(750, CONVERT, ETEX_REVISION_CODE);
+self.primitive(1312, ASSIGN_TOKS, EVERY_EOF_LOC);
+self.primitive(1313, ASSIGN_INT, INT_BASE + TRACING_ASSIGNS_CODE);
+self.primitive(1314, ASSIGN_INT, INT_BASE + TRACING_GROUPS_CODE);
+self.primitive(1315, ASSIGN_INT, INT_BASE + TRACING_IFS_CODE);
+self.primitive(1316, ASSIGN_INT, INT_BASE + TRACING_SCAN_TOKENS_CODE);
+self.primitive(1317, ASSIGN_INT, INT_BASE + TRACING_NESTING_CODE);
+self.primitive(1318, ASSIGN_INT, INT_BASE + PRE_DISPLAY_DIRECTION_CODE);
+self.primitive(1319, ASSIGN_INT, INT_BASE + LAST_LINE_FIT_CODE);
+self.primitive(1320, ASSIGN_INT, INT_BASE + SAVING_VDISCARDS_CODE);
+self.primitive(1321, ASSIGN_INT, INT_BASE + SAVING_HYPH_CODES_CODE);
+self.primitive(1335, LAST_ITEM, CURRENT_GROUP_LEVEL_CODE);
+self.primitive(1336, LAST_ITEM, CURRENT_GROUP_TYPE_CODE);
+self.primitive(1337, LAST_ITEM, CURRENT_IF_LEVEL_CODE);
+self.primitive(1338, LAST_ITEM, CURRENT_IF_TYPE_CODE);
+self.primitive(1339, LAST_ITEM, CURRENT_IF_BRANCH_CODE);
+self.primitive(1340, LAST_ITEM, FONT_CHAR_WD_CODE);
+self.primitive(1341, LAST_ITEM, FONT_CHAR_HT_CODE);
+self.primitive(1342, LAST_ITEM, FONT_CHAR_DP_CODE);
+self.primitive(1343, LAST_ITEM, FONT_CHAR_IC_CODE);
+self.primitive(1344, LAST_ITEM, PAR_SHAPE_LENGTH_CODE);
+self.primitive(1345, LAST_ITEM, PAR_SHAPE_INDENT_CODE);
+self.primitive(1346, LAST_ITEM, PAR_SHAPE_DIMEN_CODE);
+self.primitive(1347, XRAY, SHOW_GROUPS);
+self.primitive(1349, XRAY, SHOW_TOKENS);
+self.primitive(1350, THE, 1);
+self.primitive(1351, THE, SHOW_TOKENS);
+self.primitive(1352, XRAY, SHOW_IFS);
+self.primitive(1356, SET_PAGE_INT, 2);
+self.primitive(889, LEFT_RIGHT, 1);
+self.primitive(1360, ASSIGN_INT, ETEX_STATE_BASE + TEXXET_CODE);
+self.primitive(1361, VALIGN, BEGIN_L_CODE);
+self.primitive(1362, VALIGN, END_L_CODE);
+self.primitive(1363, VALIGN, BEGIN_R_CODE);
+self.primitive(1364, VALIGN, END_R_CODE);
+self.primitive(1373, INPUT, 2);
+self.primitive(1375, READ_TO_CS, 1);
+self.primitive(784, EXPAND_AFTER, 1);
+self.primitive(1376, IF_TEST, IF_DEF_CODE);
+self.primitive(1377, IF_TEST, IF_CS_CODE);
+self.primitive(1378, IF_TEST, IF_FONT_CHAR_CODE);
+self.primitive(1198, PREFIX, 8);
+self.primitive(1384, LAST_ITEM, (ETEX_EXPR - INT_VAL) + INT_VAL);
+self.primitive(1385, LAST_ITEM, (ETEX_EXPR - INT_VAL) + DIMEN_VAL);
+self.primitive(1386, LAST_ITEM, (ETEX_EXPR - INT_VAL) + GLUE_VAL);
+self.primitive(1387, LAST_ITEM, (ETEX_EXPR - INT_VAL) + MU_VAL);
+self.primitive(1392, LAST_ITEM, GLUE_STRETCH_ORDER_CODE);
+self.primitive(1393, LAST_ITEM, GLUE_SHRINK_ORDER_CODE);
+self.primitive(1394, LAST_ITEM, GLUE_STRETCH_CODE);
+self.primitive(1395, LAST_ITEM, GLUE_SHRINK_CODE);
+self.primitive(1396, LAST_ITEM, MU_TO_GLUE_CODE);
+self.primitive(1397, LAST_ITEM, GLUE_TO_MU_CODE);
+self.primitive(1398, MARK, 5);
+self.primitive(1399, TOP_BOT_MARK, TOP_MARK_CODE + 5);
+self.primitive(1400, TOP_BOT_MARK, FIRST_MARK_CODE + 5);
+self.primitive(1401, TOP_BOT_MARK, BOT_MARK_CODE + 5);
+self.primitive(1402, TOP_BOT_MARK, SPLIT_FIRST_MARK_CODE + 5);
+self.primitive(1403, TOP_BOT_MARK, SPLIT_BOT_MARK_CODE + 5);
+self.primitive(1407, UN_VBOX, LAST_BOX_CODE);
+self.primitive(1408, UN_VBOX, VSPLIT_CODE);
+self.primitive(1409, SET_SHAPE, INTER_LINE_PENALTIES_LOC);
+self.primitive(1410, SET_SHAPE, CLUB_PENALTIES_LOC);
+self.primitive(1411, SET_SHAPE, WIDOW_PENALTIES_LOC);
+self.primitive(1412, SET_SHAPE, DISPLAY_WIDOW_PENALTIES_LOC);
+if self.ltx_on {
+self.ltx_primitives();
+}
+self.cur_input.loc_field = self.cur_input.loc_field + 1;
+self.etex_mode = 1;
+self.max_reg_num = 32767;
+self.max_reg_help_line = 1404;
+}
+if !self.no_new_control_sequence {
+self.no_new_control_sequence = true;
+} else {
 if (self.format_ident == 0) || (self.buffer[self.cur_input.loc_field as usize] == 38) {
 if self.format_ident != 0 {
 self.initialize();
@@ -24173,12 +29525,17 @@ while (self.cur_input.loc_field < self.cur_input.limit_field) && (self.buffer[se
 self.cur_input.loc_field = self.cur_input.loc_field + 1;
 }
 }
+}
+if self.etex_mode == 1 {
+self.write_text(Stream::TermOut, "entering extended mode");
+self.write_byte(Stream::TermOut, b'\n');
+}
 if (self.eqtb[(INT_BASE + END_LINE_CHAR_CODE - ACTIVE_BASE) as usize].int() < 0) || (self.eqtb[(INT_BASE + END_LINE_CHAR_CODE - ACTIVE_BASE) as usize].int() > 255) {
 self.cur_input.limit_field = self.cur_input.limit_field - 1;
 } else {
-let t3 = self.cur_input.limit_field as usize;
-let t4 = self.eqtb[(INT_BASE + END_LINE_CHAR_CODE - ACTIVE_BASE) as usize].int();
-self.buffer[t3] = t4;
+let t5 = self.cur_input.limit_field as usize;
+let t6 = self.eqtb[(INT_BASE + END_LINE_CHAR_CODE - ACTIVE_BASE) as usize].int();
+self.buffer[t5] = t6;
 }
 self.fix_date_and_time();
 self.magic_offset = self.str_start[MATH_SPACING as usize] - (9 * ORD_NOAD);
@@ -24201,6 +29558,7 @@ self.ready_already = 0;
 
 /// The strings that Tangle would have put in the pool file, from number 256.
 pub const POOL: &[&str] = &[
+".6",
 "buffer size",
 "pool size",
 "number of strings",
@@ -24287,7 +29645,11 @@ pub const POOL: &[&str] = &[
 "leaders ",
 "kern",
 " (for accent)",
+" (left margin)",
+" (right margin)",
 "mkern",
+"end",
+"begin",
 "math",
 "on",
 "off",
@@ -24353,7 +29715,7 @@ pub const POOL: &[&str] = &[
 "everycr",
 "errhelp",
 "toks",
-"parshape",
+"ETC.",
 "box",
 "void",
 "current font",
@@ -24420,7 +29782,6 @@ pub const POOL: &[&str] = &[
 "righthyphenmin",
 "holdinginserts",
 "errorcontextlines",
-"[unknown integer parameter!]",
 "count",
 "delcode",
 "parindent",
@@ -24444,7 +29805,6 @@ pub const POOL: &[&str] = &[
 "hoffset",
 "voffset",
 "emergencystretch",
-"[unknown dimen parameter!]",
 "dimen",
 "EQUIV(",
 "notexpanded:",
@@ -24476,6 +29836,7 @@ pub const POOL: &[&str] = &[
 "noboundary",
 "noexpand",
 "omit",
+"parshape",
 "penalty",
 "prevgraf",
 "radical",
@@ -24488,6 +29849,10 @@ pub const POOL: &[&str] = &[
 "vrule",
 "save size",
 "grouping levels",
+"reassigning",
+"changing",
+"into",
+"globally changing",
 "curlevel",
 "retaining",
 "restoring",
@@ -24499,7 +29864,6 @@ pub const POOL: &[&str] = &[
 "reverted to the magnification you used earlier on this run.",
 "Illegal magnification has been changed to 1000",
 "The magnification ratio must be between 1 and 32768.",
-"ETC.",
 "BAD.",
 "->",
 "begin-group character ",
@@ -24514,6 +29878,7 @@ pub const POOL: &[&str] = &[
 "the character ",
 "[unknown command code!]",
 ": ",
+"(level ",
 "Runaway ",
 "definition",
 "argument",
@@ -24537,6 +29902,7 @@ pub const POOL: &[&str] = &[
 "<everyjob> ",
 "<everycr> ",
 "<mark> ",
+"<everyeof> ",
 "<write> ",
 "input stack size",
 "write",
@@ -24686,6 +30052,7 @@ pub const POOL: &[&str] = &[
 "meaning",
 "fontname",
 "jobname",
+"eTeXrevision",
 " at ",
 "Where was the left brace? You said something like `\\def\\a}',",
 "which I'm going to interpret as `\\def\\a{}'.",
@@ -24719,6 +30086,7 @@ pub const POOL: &[&str] = &[
 "iftrue",
 "iffalse",
 "ifcase",
+"unless",
 "fi",
 "or",
 "else",
@@ -24823,6 +30191,7 @@ pub const POOL: &[&str] = &[
 "underline",
 "left",
 "right",
+"middle",
 "limits",
 "nolimits",
 "fraction, thickness ",
@@ -24970,7 +30339,6 @@ pub const POOL: &[&str] = &[
 "I'll just pretend that you didn't ask for it.",
 "If you're in the wrong mode, you might be able to",
 "return to the right one by typing `I}' or `I$' or `I\\par'.",
-"end",
 "dump",
 "hskip",
 "hfil",
@@ -25015,6 +30383,7 @@ pub const POOL: &[&str] = &[
 "You should say `\\leaders <box or rule><hskip or vskip>'.",
 "I found the <box or rule>, but there's no suitable",
 "<hskip or vskip>, so I'm ignoring these leaders.",
+"tail1",
 "Sorry; this \\lastbox will be void.",
 "Sorry...I usually can't take things from the current page.",
 "This \\lastbox will therefore be void.",
@@ -25102,6 +30471,7 @@ pub const POOL: &[&str] = &[
 "I'm ignoring this fraction specification, since I don't",
 "know whether a construction like `x \\over y \\over z'",
 "means `{x \\over y} \\over z' or `x \\over {y \\over z}'.",
+"I'm ignoring a \\middle that had no matching \\left.",
 "I'm ignoring a \\right that had no matching \\left.",
 "Math formula deleted: Insufficient symbol fonts",
 "Sorry, but I can't typeset math unless \\textfont 2",
@@ -25126,9 +30496,12 @@ pub const POOL: &[&str] = &[
 "prefix",
 "You can't use a prefix with `",
 "I'll pretend you didn't say \\long or \\outer or \\global.",
+"I'll pretend you didn't say \\long or \\outer or \\global or \\protected.",
 "' or `",
-"' with `",
 "I'll pretend you didn't say \\long or \\outer here.",
+"I'll pretend you didn't say \\long or \\outer or \\protected here.",
+"protected",
+"' with `",
 "Missing control sequence inserted",
 "Please don't say `\\def cs{...}', say `\\def\\cs{...}'.",
 "I've inserted an inaccessible control sequence so that your",
@@ -25196,8 +30569,6 @@ pub const POOL: &[&str] = &[
 "> ",
 "undefined",
 "macro",
-"long macro",
-"outer macro",
 "outer endtemplate",
 "> \\box",
 "OK",
@@ -25235,15 +30606,113 @@ pub const POOL: &[&str] = &[
 "special",
 "immediate",
 "setlanguage",
-"[unknown extension!]",
-"ext1",
 " (hyphenmin ",
-"whatsit?",
-"ext2",
-"ext3",
 "endwrite",
 "Unbalanced write command",
 "On this page there's a \\write with fewer real {'s than }'s.",
-"ext4",
 "output file name",
+"lastnodetype",
+"eTeXversion",
+"Sorry, this optional e-TeX feature has been disabled.",
+"everyeof",
+"tracingassigns",
+"tracinggroups",
+"tracingifs",
+"tracingscantokens",
+"tracingnesting",
+"predisplaydirection",
+"lastlinefit",
+"savingvdiscards",
+"savinghyphcodes",
+"bottom level",
+"semi ",
+"simple",
+"adjusted ",
+"no ",
+"align",
+"disc",
+" choice",
+" shift",
+" left",
+" group (level ",
+"leaving ",
+"entering ",
+"currentgrouplevel",
+"currentgrouptype",
+"currentiflevel",
+"currentiftype",
+"currentifbranch",
+"fontcharwd",
+"fontcharht",
+"fontchardp",
+"fontcharic",
+"parshapelength",
+"parshapeindent",
+"parshapedimen",
+"showgroups",
+"align entry",
+"showtokens",
+"unexpanded",
+"detokenize",
+"showifs",
+" entered on line ",
+"no active conditionals",
+"### level ",
+"interactionmode",
+"Bad interaction mode",
+"Modes are 0=batch, 1=nonstop, 2=scroll, and",
+"3=errorstop. Proceed, and I'll ignore this case.",
+"TeXXeTstate",
+"beginL",
+"endL",
+"beginR",
+"endR",
+", display",
+"LR1",
+"\\endL or \\endR problem (",
+" missing, ",
+" extra",
+"LR2",
+"LR3",
+"LR4",
+"scantokens",
+"( ",
+"readline",
+"ifdefined",
+"ifcsname",
+"iffontchar",
+"' before `",
+"Warning: end of ",
+" of a different file",
+"Warning: end of file when ",
+" is incomplete",
+"numexpr",
+"dimexpr",
+"glueexpr",
+"muexpr",
+"expansion depth",
+"I can't evaluate this expression,",
+"Missing ) inserted for expression",
+"I was expecting to see `+', `-', `*', `/', or `)'. Didn't.",
+"gluestretchorder",
+"glueshrinkorder",
+"gluestretch",
+"glueshrink",
+"mutoglue",
+"gluetomu",
+"marks",
+"topmarks",
+"firstmarks",
+"botmarks",
+"splitfirstmarks",
+"splitbotmarks",
+"A register number must be between 0 and 32767.",
+" s=",
+" a=",
+"pagediscards",
+"splitdiscards",
+"interlinepenalties",
+"clubpenalties",
+"widowpenalties",
+"displaywidowpenalties",
 ];

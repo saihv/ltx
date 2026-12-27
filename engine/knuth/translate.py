@@ -20,7 +20,14 @@ HOST = {
     "a_open_in", "a_open_out", "b_open_in", "b_open_out", "w_open_in", "w_open_out", "a_close", "b_close",
     "w_close", "input_ln", "write_dvi",
 }
-HOST_CALLS = {"load_strings": "unit"}
+HOST_CALLS = {"load_strings": "unit", "ltx_if": "bool", "ltx_found_name": "int", "ltx_shortfall": "int",
+              "ltx_right_margin": "int", "ltx_left_margin": "int"} | {
+    # The pdfTeX primitives, in primitives.rs.
+    "ltx_" + name: "unit"
+    for name in "convert date extension font_int immediate last_item out_node primitives print scan_file_name "
+    "set_font_int show_node ship_page begin_page line finish begin_lines "
+    "begin_pass spread expand print_spread".split()
+}
 
 REPLACED = {
     "Read the other strings from the \\.{TEX.POOL} file and return |true|, or give an error message and return |false|":
@@ -35,7 +42,7 @@ DROPPED = {"debug": "gubed"}
 # then take Knuth's torture test, which wants a tiny memory, and typeset a book.
 SIZES = """mem_min mem_bot mem_top mem_max buf_size error_line half_error_line max_print_line stack_size
 max_in_open font_max font_mem_size param_size nest_size max_strings string_vacancies pool_size save_size
-trie_size trie_op_size dvi_buf_size""".split()
+trie_size trie_op_size dvi_buf_size expand_depth""".split()
 
 KEYWORDS = set("""as box break const continue crate dyn else enum extern false final fn for if impl in let loop
 macro match mod move mut override priv pub ref return self static struct super trait true try type typeof unsafe
@@ -677,7 +684,9 @@ class Rust:
             low = t[1]
             while low[0] == "named":
                 low = self.types.get(low[1], ("range", ("num", 0), ("num", 255)))  # char
-            return ("array", low[1], low[2], self.kind(t[2]))
+            # Memory may begin above 0; start its array at 0 all the same, and never subtract.
+            first = ("num", 0) if low[1] == ("name", "mem_min") else low[1]
+            return ("array", first, low[2], self.kind(t[2]))
         if t[0] == "file":
             return ("file", None)
         fail(f"odd type {t}")
@@ -812,6 +821,8 @@ class Rust:
         """An index as usize, counted from the array's first element."""
         base = value_of(low, self.web) if low[0] == "num" else None
         code, k = self.expr(node)
+        if base and node[0] == "num":
+            return str(node[1] - base)
         if k == CHAR:
             return f"usize::from({code})" if base == 0 else f"usize::from({code}) - {self.const(low)}"
         if base == 0:
@@ -1145,12 +1156,12 @@ class Rust:
                 for n, ft in t[1]:
                     self.emit(f"pub {rename(n)}: {self.rust_type(self.kind(ft))},")
                 self.emit("}\n")
-        self.emit("/// A TeX, running or at rest.\n#[derive(Clone)]\npub struct Tex {\npub host: Host,\npub size: Sizes,")
+        self.emit("/// A TeX, running or at rest.\n#[derive(Clone)]\npub struct Tex {\npub host: Host,\npub extra: crate::primitives::Extra,\npub pdf: crate::pdf::Pdf,\npub size: Sizes,")
         is_file = lambda k: k[0] == "file" or k[0] == "array" and k[3][0] == "file"
         fields = {n: k for n, k in self.globals.items() if not is_file(k)}  # files belong to the host
         for name, kind in fields.items():
             self.emit(f"pub {rename(name)}: {self.rust_type(kind)},")
-        self.emit("}\n\nimpl Tex {\npub fn new(host: Host, size: Sizes) -> Self {\nSelf {\nhost,")
+        self.emit("}\n\nimpl Tex {\npub fn new(host: Host, size: Sizes) -> Self {\nSelf {\nhost,\nextra: Default::default(),\npdf: Default::default(),")
         self.owner = ""
         for name, kind in fields.items():
             self.emit(f"{rename(name)}: {self.zero(kind)},")

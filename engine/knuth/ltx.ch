@@ -1,10 +1,940 @@
-Our changes to tex.web, in the form its author asks for: this file says what is
-replaced, and tex.web itself is never edited.
+Our changes to tex.web, applied after etex.ch, in the form its author asks for:
+this file says what is replaced, and the two master files are never edited.
 
-Pointers are 32 bits wide here, so memory may be larger than 65535 words.
+The pdfTeX primitives are not written here. Each place that must know of them calls
+a procedure whose name begins with ltx_, and those are in src/primitives.rs. Their
+command modifiers start at |ltx_base|, above any that TeX or e-TeX use. |ltx_on| is
+false when Knuth's tests run, and then this program behaves as his does.
+
+--- Longer file names.
+
+@x
+@!file_name_size=40; {file names shouldn't be longer than this}
+@y
+@!file_name_size=1000; {file names shouldn't be longer than this}
+@z
+
+--- Room for the names that LaTeX and its packages define.
+
+@x
+@d hash_size=2100 {maximum number of control sequences; it should be at most
+@y
+@d hash_size=262144 {maximum number of control sequences; it should be at most
+@z
+
+--- A prime about 85% of that.
+
+@x
+@d hash_prime=1777 {a prime number equal to about 85\pct! of |hash_size|}
+@y
+@d hash_prime=222823 {a prime number equal to about 85\pct! of |hash_size|}
+@z
+
+--- Bytes outside ASCII pass through unchanged, as UTF-8 needs.
+
+@x
+for i:=0 to @'37 do xchr[i]:=' ';
+for i:=@'177 to @'377 do xchr[i]:=' ';
+@y
+for i:=0 to @'37 do xchr[i]:=chr(i);
+for i:=@'177 to @'377 do xchr[i]:=chr(i);
+@z
+
+--- They are also printed as they are.
+
+@x
+  (k<" ")or(k>"~")
+@y
+  ((k<" ")or(k>"~"))and not(ltx_on and((k>=128)or(k=9)or(k=11)))
+@z
+
+--- Pointers are 32 bits wide here, so memory may be larger than 65535 words.
 
 @x
 @d max_halfword==65535 {largest allowable value in a |halfword|}
 @y
 @d max_halfword==@"FFFFFFF {largest allowable value in a |halfword|}
+@z
+
+--- Font numbers fit in 16 bits, so there may be more than 256 fonts.
+
+@x
+if (font_base<min_quarterword)or(font_max>max_quarterword) then bad:=15;
+if font_max>font_base+256 then bad:=16;
+@y
+if font_max>65535 then bad:=15;
+@z
+
+--- 
+
+@x
+@d acc_kern=2 {|subtype| of kern nodes from accents}
+@y
+@d acc_kern=2 {|subtype| of kern nodes from accents}
+@d left_margin=3 {|subtype| of kerns that put a letter in the margin}
+@d right_margin=4
+@d is_margin(#)==(not is_char_node(#) and (type(#)=kern_node) and ((subtype(#)=left_margin)or(subtype(#)=right_margin)))
+@z
+
+--- 
+
+@x
+  if subtype(p)<>normal then print_char(" ");
+@y
+  if (subtype(p)<>normal)and not is_margin(p) then print_char(" ");
+@z
+
+--- 
+
+@x
+  if subtype(p)=acc_kern then print(" (for accent)");
+@y
+  if subtype(p)=acc_kern then print(" (for accent)");
+  if subtype(p)=left_margin then print(" (left margin)");
+  if subtype(p)=right_margin then print(" (right margin)");
+@z
+
+--- Parameters that hold tokens.
+
+@x
+@d etex_toks=etex_toks_base+1 {end of \eTeX's token list parameters}
+@y
+@d ltx_base=100 {the first modifier that is ours}
+@d ltx_toks_base=etex_toks_base+1
+@d etex_toks=ltx_toks_base+4 {end of our token list parameters}
+@z
+
+--- 
+
+@x
+  othercases print_esc("errhelp")
+@y
+  err_help_loc: print_esc("errhelp");
+  othercases ltx_print(assign_toks,chr_code)
+@z
+
+--- Parameters that hold integers.
+
+@x
+@d int_pars=etex_int_pars {total number of integer parameters}
+@y
+@d ltx_int_pars=etex_int_pars {the first of ours}
+@d int_pars=ltx_int_pars+48 {total number of integer parameters}
+@z
+
+--- 
+
+@x
+othercases print("[unknown integer parameter!]")
+@y
+othercases ltx_print(assign_int,int_base+n)
+@z
+
+--- The clock.
+
+@x
+begin sys_time:=12*60;
+sys_day:=4; sys_month:=7; sys_year:=1776;  {self-evident truths}
+@y
+begin sys_time:=12*60;
+sys_day:=4; sys_month:=7; sys_year:=1776;  {self-evident truths}
+if ltx_on then ltx_date;
+@z
+
+--- Parameters that hold dimensions.
+
+@x
+@d dimen_pars=21 {total number of dimension parameters}
+@y
+@d ltx_dimen_pars=21 {the first of ours}
+@d dimen_pars=ltx_dimen_pars+16 {total number of dimension parameters}
+@z
+
+--- 
+
+@x
+othercases print("[unknown dimen parameter!]")
+@y
+othercases ltx_print(assign_dimen,dimen_base+n)
+@z
+
+--- 
+
+@x
+@<Print the font identifier for |font(p)|@>=
+print_esc(font_id_text(font(p)))
+@y
+@<Print the font identifier for |font(p)|@>=
+begin print_esc(font_id_text(font(p)));
+if ltx_on then ltx_print_spread(font(p));
+end
+@z
+
+--- Knowing when a control sequence is being put together, for \ifincsname.
+
+@x
+begin r:=get_avail; p:=r; {head of the list of characters}
+repeat get_x_token;
+if cur_cs=0 then store_new_token(cur_tok);
+until cur_cs<>0;
+@y
+begin r:=get_avail; p:=r; {head of the list of characters}
+incr(in_csname);
+repeat get_x_token;
+if cur_cs=0 then store_new_token(cur_tok);
+until cur_cs<>0;
+decr(in_csname);
+@z
+
+--- etex.ch counts how deep expressions nest, and leaves the limit to us. The rest is ours.
+
+@x
+@!cur_val:integer; {value returned by numeric scanners}
+@y
+@!cur_val:integer; {value returned by numeric scanners}
+@!expand_depth_count:integer; {how deep expressions are nested}
+@!ltx_on:boolean; {are the primitives of \pdfTeX\ available?}
+@!open_links:integer; {links begun and not ended on this page}
+@!in_csname:integer; {how many times are we between \.{\\csname} and \.{\\endcsname}?}
+@z
+
+--- 
+
+@x
+last_item: @<Fetch an item in the current node, if appropriate@>;
+@y
+last_item: if m>=ltx_base then ltx_last_item(m)
+  else @<Fetch an item in the current node, if appropriate@>;
+@z
+
+--- Internal quantities.
+
+@x
+  othercases print_esc("badness")
+@y
+  badness_code: print_esc("badness");
+  othercases ltx_print(last_item,chr_code)
+@z
+
+--- 
+
+@x
+if m=0 then scanned_result(hyphen_char[cur_val])(int_val)
+@y
+if m>=ltx_base then ltx_font_int(m)
+else if m=0 then scanned_result(hyphen_char[cur_val])(int_val)
+@z
+
+--- 
+
+@x
+  othercases print_esc("jobname")
+@y
+  job_name_code: print_esc("jobname");
+  othercases ltx_print(convert,chr_code)
+@z
+
+--- Expandable commands.
+
+@x
+begin c:=cur_chr; @<Scan the argument for command |c|@>;
+@y
+label exit;
+begin c:=cur_chr;
+if c>=ltx_base then
+  begin ltx_convert(c); return;
+  end;
+@<Scan the argument for command |c|@>;
+@z
+
+--- 
+
+@x
+selector:=old_setting; link(garbage):=str_toks(b); ins_list(link(temp_head));
+end;
+@y
+selector:=old_setting; link(garbage):=str_toks(b); ins_list(link(temp_head));
+exit:end;
+@z
+
+--- Conditions.
+
+@x
+  othercases print_esc("if")
+  endcases;
+end;
+@y
+  if_char_code:print_esc("if");
+  othercases ltx_print(if_test,chr_code mod unless_code)
+  endcases;
+end;
+@z
+
+--- Conditions.
+
+@x
+if_case_code: @<Select the appropriate case
+  and |return| or |goto common_ending|@>;
+@y
+21,22,23,24: b:=ltx_if(this_if);
+if_case_code: @<Select the appropriate case
+  and |return| or |goto common_ending|@>;
+@z
+
+--- 
+
+@x
+begin a_make_name_string:=make_name_string;
+end;
+@y
+begin if ltx_on then a_make_name_string:=ltx_found_name
+else a_make_name_string:=make_name_string;
+end;
+@z
+
+--- File names may have spaces, in quotes or braces, and areas end with a slash.
+
+@x
+@p procedure scan_file_name;
+label done;
+begin name_in_progress:=true; begin_name;
+@y
+@p procedure scan_file_name;
+label done,exit;
+begin if ltx_on then
+  begin ltx_scan_file_name; return;
+  end;
+name_in_progress:=true; begin_name;
+@z
+
+--- 
+
+@x
+done: end_name; name_in_progress:=false;
+end;
+@y
+done: end_name; name_in_progress:=false;
+exit:end;
+@z
+
+--- A link that is open goes on in the next line.
+
+@x
+left_edge:=cur_h;
+while p<>null do @<Output node |p| for |hlist_out| and move to the next node,
+@y
+left_edge:=cur_h;
+if open_links>0 then ltx_line(this_box);
+while p<>null do @<Output node |p| for |hlist_out| and move to the next node,
+@z
+
+--- Pages go to the PDF, one at a time.
+
+@x
+@<Ship box |p| out@>;
+@y
+@<Ship box |p| out@>;
+if ltx_on then ltx_ship_page(p);
+@z
+
+--- 
+
+@x
+cur_v:=height(p)+v_offset; temp_ptr:=p;
+@y
+if ltx_on then ltx_begin_page;
+cur_v:=height(p)+v_offset; temp_ptr:=p;
+@z
+
+--- 
+
+@x
+begin pack_begin_line:=mode_line; {this is for over/underfull box messages}
+@<Get ready to start line breaking@>;
+@y
+begin pack_begin_line:=mode_line; {this is for over/underfull box messages}
+@<Get ready to start line breaking@>;
+spreading:=false; protruding:=false;
+if ltx_on then ltx_begin_lines;
+@z
+
+--- Fonts that stretch: lines have two more widths, how much their letters could grow and shrink.
+
+@x
+@d delta_node_size=7 {number of words in a delta node}
+@y
+@d delta_node_size=9 {number of words in a delta node}
+@z
+
+--- 
+
+@x
+@d do_all_six(#)==#(1);#(2);#(3);#(4);#(5);#(6)
+@y
+@d do_all_six(#)==#(1);#(2);#(3);#(4);#(5);#(6)
+@d do_all_widths(#)==do_all_six(#);#(7);#(8)
+@z
+
+--- 
+
+@x
+@!active_width:array[1..6] of scaled;
+@y
+@!prev_p:pointer; {the node before |cur_p|, or not far before}
+@!spreading:boolean; {may letters stretch in this paragraph?}
+@!protruding:boolean; {may letters stand out into the margin?}
+@!disc_stretch,@!disc_shrink:scaled; {to go with |disc_width|}
+@!active_width:array[1..8] of scaled;
+@z
+
+--- 
+
+@x
+@!cur_active_width:array[1..6] of scaled; {distance from current active node}
+@y
+@!cur_active_width:array[1..8] of scaled; {distance from current active node}
+@z
+
+--- 
+
+@x
+@!background:array[1..6] of scaled; {length of an ``empty'' line}
+@y
+@!background:array[1..8] of scaled; {length of an ``empty'' line}
+@z
+
+--- 
+
+@x
+@!break_width:array[1..6] of scaled; {length being computed after current break}
+@y
+@!break_width:array[1..8] of scaled; {length being computed after current break}
+@z
+
+--- 
+
+@x
+do_all_six(copy_to_cur_active);
+@y
+do_all_widths(copy_to_cur_active);
+@z
+
+--- 
+
+@x
+  begin do_all_six(update_width);
+@y
+  begin do_all_widths(update_width);
+@z
+
+--- 
+
+@x
+begin no_break_yet:=false; do_all_six(set_break_width_to_background);
+@y
+begin no_break_yet:=false; do_all_widths(set_break_width_to_background);
+@z
+
+--- 
+
+@x
+  @<Subtract the width of node |v| from |break_width|@>;
+@y
+  @<Subtract the width of node |v| from |break_width|@>;
+  if spreading then ltx_spread(3,v);
+@z
+
+--- 
+
+@x
+  begin @<Add the width of node |s| to |break_width|@>;
+@y
+  begin @<Add the width of node |s| to |break_width|@>;
+  if spreading then ltx_spread(1,s);
+@z
+
+--- 
+
+@x
+break_width[1]:=break_width[1]+disc_width;
+@y
+break_width[1]:=break_width[1]+disc_width;
+break_width[7]:=break_width[7]+disc_stretch;
+break_width[8]:=break_width[8]+disc_shrink;
+@z
+
+--- 
+
+@x
+  begin do_all_six(convert_to_break_width);
+@y
+  begin do_all_widths(convert_to_break_width);
+@z
+
+--- 
+
+@x
+  begin do_all_six(store_break_width);
+@y
+  begin do_all_widths(store_break_width);
+@z
+
+--- 
+
+@x
+  do_all_six(new_delta_to_break_width);
+@y
+  do_all_widths(new_delta_to_break_width);
+@z
+
+--- 
+
+@x
+  do_all_six(new_delta_from_break_width);
+@y
+  do_all_widths(new_delta_from_break_width);
+@z
+
+--- 
+
+@x
+shortfall:=line_width-cur_active_width[1]; {we're this much too short}
+@y
+shortfall:=line_width-cur_active_width[1]; {we're this much too short}
+if spreading or protruding then shortfall:=ltx_shortfall(shortfall,r);
+@z
+
+--- 
+
+@x
+    begin do_all_six(downdate_width);
+@y
+    begin do_all_widths(downdate_width);
+@z
+
+--- 
+
+@x
+    begin do_all_six(update_width);
+@y
+    begin do_all_widths(update_width);
+@z
+
+--- 
+
+@x
+    do_all_six(combine_two_deltas);
+@y
+    do_all_widths(combine_two_deltas);
+@z
+
+--- 
+
+@x
+  begin do_all_six(update_active);
+@y
+  begin do_all_widths(update_active);
+@z
+
+--- 
+
+@x
+  do_all_six(copy_to_cur_active);
+@y
+  do_all_widths(copy_to_cur_active);
+@z
+
+--- 
+
+@x
+@!prev_p:pointer; {helps to determine when glue nodes are breakpoints}
+@y
+{|prev_p| is global now}
+@z
+
+--- 
+
+@x
+do_all_six(store_background);@/
+@y
+do_all_widths(store_background);@/
+@z
+
+--- 
+
+@x
+passive:=null; printed_node:=temp_head; pass_number:=0;
+@y
+if ltx_on then ltx_begin_pass;
+passive:=null; printed_node:=temp_head; pass_number:=0;
+@z
+
+--- 
+
+@x
+kern_node: if subtype(cur_p)=explicit then kern_break
+  else act_width:=act_width+width(cur_p);
+@y
+kern_node: if subtype(cur_p)=explicit then kern_break
+  else begin act_width:=act_width+width(cur_p);
+    if spreading then ltx_spread(0,cur_p);
+    end;
+@z
+
+--- 
+
+@x
+ligature_node: begin f:=font(lig_char(cur_p));
+  act_width:=act_width+char_width(f)(char_info(f)(character(lig_char(cur_p))));
+@y
+ligature_node: begin f:=font(lig_char(cur_p));
+  act_width:=act_width+char_width(f)(char_info(f)(character(lig_char(cur_p))));
+  if spreading then ltx_spread(0,cur_p);
+@z
+
+--- 
+
+@x
+begin prev_p:=cur_p;
+repeat f:=font(cur_p);
+act_width:=act_width+char_width(f)(char_info(f)(character(cur_p)));
+cur_p:=link(cur_p);
+@y
+begin repeat prev_p:=cur_p; f:=font(cur_p);
+act_width:=act_width+char_width(f)(char_info(f)(character(cur_p)));
+if spreading then ltx_spread(0,cur_p);
+cur_p:=link(cur_p);
+@z
+
+--- 
+
+@x
+begin s:=pre_break(cur_p); disc_width:=0;
+@y
+begin s:=pre_break(cur_p); disc_width:=0; disc_stretch:=0; disc_shrink:=0;
+@z
+
+--- 
+
+@x
+else  begin repeat @<Add the width of node |s| to |disc_width|@>;
+@y
+else  begin repeat @<Add the width of node |s| to |disc_width|@>;
+    if spreading then ltx_spread(2,s);
+@z
+
+--- 
+
+@x
+  act_width:=act_width+disc_width;
+  try_break(hyphen_penalty,hyphenated);
+  act_width:=act_width-disc_width;
+@y
+  act_width:=act_width+disc_width;
+  active_width[7]:=active_width[7]+disc_stretch;
+  active_width[8]:=active_width[8]+disc_shrink;
+  try_break(hyphen_penalty,hyphenated);
+  act_width:=act_width-disc_width;
+  active_width[7]:=active_width[7]-disc_stretch;
+  active_width[8]:=active_width[8]-disc_shrink;
+@z
+
+--- 
+
+@x
+  begin @<Add the width of node |s| to |act_width|@>;
+  decr(r); s:=link(s);
+@y
+  begin @<Add the width of node |s| to |act_width|@>;
+  if spreading then ltx_spread(0,s);
+  decr(r); s:=link(s);
+@z
+
+--- 
+
+@x
+    begin delete_glue_ref(glue_ptr(q));
+    glue_ptr(q):=right_skip;
+@y
+    begin if ltx_on then q:=ltx_right_margin(q,false);
+    delete_glue_ref(glue_ptr(q));
+    glue_ptr(q):=right_skip;
+@z
+
+--- Letters in the margin.
+
+@x
+@<Put the \(r)\.{\\rightskip} glue after node |q|@>;
+done:
+@y
+if ltx_on then q:=ltx_right_margin(q,disc_break);
+@<Put the \(r)\.{\\rightskip} glue after node |q|@>;
+done:
+@z
+
+--- 
+
+@x
+r:=link(q); link(q):=null; q:=link(temp_head); link(temp_head):=r;
+@y
+r:=link(q); link(q):=null; q:=link(temp_head); link(temp_head):=r;
+if ltx_on then q:=ltx_left_margin(q);
+@z
+
+--- 
+
+@x
+adjust_tail:=adjust_head; just_box:=hpack(q,cur_width,exactly);
+@y
+if spreading then ltx_expand(q,cur_width);
+adjust_tail:=adjust_head; just_box:=hpack(q,cur_width,exactly);
+@z
+
+--- Leaving vertical mode, or doing nothing.
+
+@x
+hmode+start_par,mmode+start_par: indent_in_hmode;
+@y
+hmode+start_par,mmode+start_par: if cur_chr<>2 then indent_in_hmode;
+@z
+
+--- Unboxed lines are lines no more.
+
+@x
+done:
+while link(tail)<>null do tail:=link(tail);
+exit:end;
+@y
+done:
+while link(tail)<>null do
+  begin p:=link(tail);
+  if is_margin(p) then
+    begin link(tail):=link(p); free_node(p,small_node_size);
+    end
+  else tail:=p;
+  end;
+exit:end;
+@z
+
+--- 
+
+@x
+assign_font_int: begin n:=cur_chr; scan_font_ident; f:=cur_val;
+@y
+assign_font_int: if cur_chr>=ltx_base then ltx_set_font_int(cur_chr)
+else begin n:=cur_chr; scan_font_ident; f:=cur_val;
+@z
+
+--- 
+
+@x
+assign_font_int: if chr_code=0 then print_esc("hyphenchar")
+  else print_esc("skewchar");
+@y
+assign_font_int: if chr_code>=ltx_base then ltx_print(cmd,chr_code)
+  else if chr_code=0 then print_esc("hyphenchar")
+  else print_esc("skewchar");
+@z
+
+--- There is no other output file.
+
+@x
+wake_up_terminal; @<Finish the \.{DVI} file@>;
+@y
+wake_up_terminal;
+if ltx_on then ltx_finish
+else begin @<Finish the \.{DVI} file@>;
+  end;
+@z
+
+--- 
+
+@x
+@d open_node=0 {|subtype| in whatsits that represent files to \.{\\openout}}
+@y
+@d ltx_node_size=5 {one word, then width, depth, height as in a box, then our own}
+@d is_sized(#)==((subtype(#)>=ltx_base)and(subtype(#)<ltx_base+2)) {forms and images take room}
+@d open_node=0 {|subtype| in whatsits that represent files to \.{\\openout}}
+@z
+
+--- Extensions proper.
+
+@x
+  othercases print("[unknown extension!]")
+@y
+  othercases ltx_print(extension,chr_code)
+@z
+
+--- 
+
+@x
+othercases confusion("ext1")
+@y
+othercases ltx_extension(cur_chr)
+@z
+
+--- 
+
+@x
+othercases print("whatsit?")
+@y
+othercases ltx_show_node(p)
+@z
+
+--- 
+
+@x
+othercases confusion("ext2")
+@y
+othercases begin r:=get_node(ltx_node_size); words:=ltx_node_size;
+  end
+@z
+
+--- 
+
+@x
+othercases confusion("ext3")
+@y
+othercases free_node(p,ltx_node_size)
+@z
+
+--- 
+
+@x
+@ @<Incorporate a whatsit node into a vbox@>=do_nothing
+@y
+@ @<Incorporate a whatsit node into a vbox@>=
+if is_sized(p) then
+  begin x:=x+d+height(p); d:=depth(p);
+  if width(p)>w then w:=width(p);
+  end
+@z
+
+--- 
+
+@x
+@ @<Incorporate a whatsit node into an hbox@>=do_nothing
+@y
+@ @<Incorporate a whatsit node into an hbox@>=
+if is_sized(p) then
+  begin x:=x+width(p);
+  if height(p)>h then h:=height(p);
+  if depth(p)>d then d:=depth(p);
+  end
+@z
+
+--- 
+
+@x
+@ @<Let |d| be the width of the whatsit |p|@>=d:=0
+@y
+@ @<Let |d| be the width of the whatsit |p|@>=if is_sized(p) then d:=width(p)@+else d:=0
+@z
+
+--- 
+
+@x
+@<Advance \(p)past a whatsit node in the \(l)|line_break| loop@>=@+
+adv_past(cur_p)
+@y
+@<Advance \(p)past a whatsit node in the \(l)|line_break| loop@>=
+begin adv_past(cur_p);
+if is_sized(cur_p) then act_width:=act_width+width(cur_p);
+end
+@z
+
+--- Whatsits that take room do so on pages and lines too.
+
+@x
+@ @<Prepare to move whatsit |p| to the current page, then |goto contribute|@>=
+goto contribute
+@y
+@ @<Prepare to move whatsit |p| to the current page, then |goto contribute|@>=
+begin if is_sized(p) then
+  begin page_total:=page_total+page_depth+height(p); page_depth:=depth(p);
+  end;
+goto contribute;
+end
+@z
+
+--- 
+
+@x
+@ @<Process whatsit |p| in |vert_break| loop, |goto not_found|@>=
+goto not_found
+@y
+@ @<Process whatsit |p| in |vert_break| loop, |goto not_found|@>=
+begin if is_sized(p) then
+  begin cur_height:=cur_height+prev_dp+height(p); prev_dp:=depth(p);
+  end;
+goto not_found;
+end
+@z
+
+--- 
+
+@x
+@ @<Output the whatsit node |p| in a vlist@>=
+out_what(p)
+@y
+@ @<Output the whatsit node |p| in a vlist@>=
+begin out_what(p);
+if is_sized(p) then cur_v:=cur_v+height(p)+depth(p);
+end
+@z
+
+--- 
+
+@x
+@ @<Output the whatsit node |p| in an hlist@>=
+out_what(p)
+@y
+@ @<Output the whatsit node |p| in an hlist@>=
+begin out_what(p);
+if is_sized(p) then cur_h:=cur_h+width(p);
+end
+@z
+
+--- 
+
+@x
+othercases confusion("ext4")
+@y
+othercases ltx_out_node(p)
+@z
+
+--- Not only files can be immediate.
+
+@x
+if (cur_cmd=extension)and(cur_chr<=close_node) then
+@y
+if (cur_cmd=extension)and(cur_chr>=ltx_base) then ltx_immediate
+else if (cur_cmd=extension)and(cur_chr<=close_node) then
+@z
+
+--- 
+
+@x
+  @<Generate all \eTeX\ primitives@>@;
+  incr(loc); eTeX_mode:=1; {enter extended mode}
+@y
+  @<Generate all \eTeX\ primitives@>@;
+  if ltx_on then ltx_primitives;
+  incr(loc); eTeX_mode:=1; {enter extended mode}
+@z
+
+--- 
+
+@x
+if_cs_code:begin n:=get_avail; p:=n; {head of the list of characters}
+  repeat get_x_token;
+  if cur_cs=0 then store_new_token(cur_tok);
+  until cur_cs<>0;
+@y
+if_cs_code:begin n:=get_avail; p:=n; {head of the list of characters}
+  incr(in_csname);
+  repeat get_x_token;
+  if cur_cs=0 then store_new_token(cur_tok);
+  until cur_cs<>0;
+  decr(in_csname);
 @z

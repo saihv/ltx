@@ -12,6 +12,9 @@ name = "engine"
 name = "engine"
 path = "src/main.rs"
 
+[dependencies]
+regex-lite = "0.1"
+
 [profile.release]
 panic = "unwind"
 

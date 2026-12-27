@@ -3,3 +3,4 @@
 # Compared byte for byte, or never to be altered.
 engine/knuth/* -text
 engine/tests/trip/* -text
+engine/tests/etrip/* -text
