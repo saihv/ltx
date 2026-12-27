@@ -249,6 +249,13 @@ impl Tex {
         self.look.events.push(Arc::new(event));
     }
 
+    /// Something is wrong with the PDF, at no line in particular.
+    pub(crate) fn warn(&mut self, message: String) {
+        if self.looking {
+            self.tell(Event::Warning { file: String::new(), line: 0, message });
+        }
+    }
+
     fn here(&self) -> (String, i32) {
         (self.look.files.get(self.look.file(self.in_open as usize)).cloned().unwrap_or_default(), self.line)
     }

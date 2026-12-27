@@ -367,6 +367,7 @@ impl Tex {
         let (bytes, troubles) = crate::write::pdf(self);
         for trouble in troubles {
             self.print_nl_text(&format!("Warning: {trouble}."));
+            self.warn(format!("PDF Warning: {trouble}"));
         }
         self.host.save(&name, &bytes);
         let (pages, s) = (self.pdf.pages.len(), if self.pdf.pages.len() == 1 { "" } else { "s" });

@@ -23,9 +23,19 @@ pub const EDITION: &str = "2025";
 /// Frozen editions, one directory per year.
 const ARCHIVE: &str = "https://ftp.math.utah.edu/pub/tex/historic/systems/texlive";
 
-/// Some metrics are packaged apart from the outlines that draw them.
-const OUTLINES: &[(&str, &str)] =
-    &[("cm", "amsfonts"), ("latex-fonts", "amsfonts"), ("ec", "cm-super"), ("lh", "cm-super")];
+/// Some metrics are packaged apart from the outlines that draw them, or from their map.
+const OUTLINES: &[(&str, &str)] = &[
+    ("cm", "amsfonts"),
+    ("latex-fonts", "amsfonts"),
+    ("ec", "cm-super"),
+    ("lh", "cm-super"),
+    ("charter", "psnfss"),
+    ("fpl", "psnfss"),
+    ("mathpazo", "psnfss"),
+    ("palatino", "psnfss"),
+    ("palatino", "texlive-scripts"),
+    ("utopia", "psnfss"),
+];
 
 /// Downloads in flight at once.
 const LANES: usize = 16;
@@ -68,7 +78,7 @@ impl TexLive {
         let mirror = mirror.trim_end_matches('/').to_string();
         let http = agent(SILENCE);
         let home = root.join("editions").join(edition);
-        if !home.join("files").exists() {
+        if !home.join("packages").exists() {
             fs::create_dir_all(&home)?;
             let packed = download(&http, &mirror, "tlpkg/texlive.tlpdb.xz", 64 << 20)
                 .context("cannot reach the package archive; are you online?")?;
@@ -76,9 +86,9 @@ impl TexLive {
             XzDecoder::new(&packed[..]).read_to_string(&mut database)?;
             write_whole(&home.join("languages.lua"), languages(&database).as_bytes())?;
             write_whole(&home.join("digest"), hex(&Sha512::digest(&packed)).as_bytes())?;
-            write_whole(&home.join("files"), Index::condense(&database).as_bytes())?;
+            write_whole(&home.join("packages"), Index::condense(&database).as_bytes())?;
         }
-        let index = Index::read(fs::read(home.join("files"))?)?;
+        let index = Index::read(fs::read(home.join("packages"))?)?;
         let digest = fs::read_to_string(home.join("digest"))?;
         let present = index.packages.iter().map(|_| OnceLock::new()).collect();
         Ok(Arc::new(Self { edition: edition.into(), digest, index, root, mirror, http, present }))
@@ -111,7 +121,7 @@ impl TexLive {
         Ok(Some(Answer { path, package: package.name.clone(), maps }))
     }
 
-    /// The package that draws the fonts this one measures, if it is another.
+    /// The package that draws the fonts this one measures, or maps them, if it is another.
     pub fn outlines(package: &str) -> impl Iterator<Item = &'static str> + '_ {
         OUTLINES.iter().filter(move |(metrics, _)| *metrics == package).map(|(_, outlines)| *outlines)
     }
@@ -308,7 +318,7 @@ impl Index {
                     "containerchecksum" => p.sha512 = value.into(),
                     "depend" => p.depends.push(value.into()),
                     "execute" => {
-                        let words: Vec<&str> = value.split(' ').collect();
+                        let words: Vec<&str> = value.split_whitespace().collect();
                         if let ["addMap" | "addMixedMap", map] = words[..] {
                             p.maps.push(map.into());
                         }
@@ -601,7 +611,7 @@ revision 7
 relocated 1
 depend beta
 containerchecksum aaaaaaaaaaaaaaaa
-execute addMap alpha.map
+execute addMap      alpha.map
 docfiles size=1
  RELOC/doc/latex/alpha/shared.sty
 runfiles size=2

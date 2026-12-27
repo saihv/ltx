@@ -136,6 +136,23 @@ fn draws_fonts_that_have_no_outlines() {
     assert!(streams(&pdf).len() >= 9, "one for each letter, and the page");
 }
 
+/// What draws a font may be in a package that knows nothing of its metrics.
+#[test]
+fn no_letter_is_lost() {
+    let text = |fonts: &[&str]| {
+        let each = fonts.iter().map(|f| format!("{{\\font\\it={f} \\it ab}}\n"));
+        format!("\\documentclass{{article}}\n\\begin{{document}}\n{}\\end{{document}}\n", each.collect::<String>())
+    };
+    let dir = project(&[
+        ("main.tex", &text(&["eufm10", "eurm10", "eurmo10", "fplmr", "pplrc8r", "bchr8r", "putr8r"])),
+        ("lost.tex", &text(&["frimurer"])),
+    ]);
+    let report = read(&ltx(&["--json", "main.tex"], dir.path()));
+    assert_eq!((&report["ok"], codes(&report)), (&json!(true), vec![]), "{report}");
+    let report = read(&ltx(&["--json", "lost.tex"], dir.path()));
+    assert_eq!(codes(&report), ["incomplete-pdf"], "TeX Live has no map for this one: {report}");
+}
+
 /// Microtype makes a font of every width of every font.
 #[test]
 fn every_one_of_many_fonts_is_drawn() {
