@@ -1,5 +1,8 @@
 //! Images: how big they are, and how they go into a PDF.
 
+use crate::pdf::Image;
+use crate::write::{squeeze, Body};
+
 pub struct Measured {
     /// Left, bottom, right and top, in scaled points.
     pub bounds: [i32; 4],
@@ -111,4 +114,67 @@ impl Jpeg {
             at += length + 2;
         }
     }
+}
+
+/// The image as an object, with `more` to add any others it needs.
+pub fn body(image: &Image, level: u32, more: &mut dyn FnMut(Body) -> i32) -> Result<Body, String> {
+    let file = &image.file[..];
+    let attr = String::from_utf8_lossy(&image.attr);
+    if let Some(jpeg) = Jpeg::read(file) {
+        let (space, decode) = match jpeg.parts {
+            1 => ("/DeviceGray", ""),
+            4 if jpeg.adobe => ("/DeviceCMYK", "/Decode [1 0 1 0 1 0 1 0] "),
+            4 => ("/DeviceCMYK", ""),
+            _ => ("/DeviceRGB", ""),
+        };
+        let (w, h) = (jpeg.width, jpeg.height);
+        let dict = format!("/Type /XObject /Subtype /Image /Width {w} /Height {h} /ColorSpace {space} /BitsPerComponent 8 {decode}/Filter /DCTDecode {attr}");
+        return Ok(Body::Stream(dict.into(), file.to_vec()));
+    }
+    let png = Png::read(file).ok_or("an image is damaged")?;
+    let (w, h) = (png.width, png.height);
+    let transparent = Png::chunks(file).any(|c| c.0 == b"tRNS");
+    if png.colour < 4 && !png.interlaced && !transparent && png.depth <= 8 {
+        // A PNG's own data is just what a PDF wants.
+        let data: Vec<u8> = Png::chunks(file).filter(|c| c.0 == b"IDAT").flat_map(|c| c.1).copied().collect();
+        let (space, parts) = match png.colour {
+            0 => ("/DeviceGray".to_string(), 1),
+            2 => ("/DeviceRGB".to_string(), 3),
+            _ => {
+                let palette = Png::chunks(file).find(|c| c.0 == b"PLTE").ok_or("a PNG has no palette")?.1;
+                let n = more(Body::Stream(b"/Filter /FlateDecode ".to_vec(), squeeze(palette, level.max(1))));
+                (format!("[/Indexed /DeviceRGB {} {n} 0 R]", palette.len() / 3 - 1), 1)
+            }
+        };
+        let bits = png.depth;
+        let dict = format!(
+            "/Type /XObject /Subtype /Image /Width {w} /Height {h} /ColorSpace {space} /BitsPerComponent {bits} /Filter /FlateDecode \
+             /DecodeParms << /Predictor 15 /Colors {parts} /BitsPerComponent {bits} /Columns {w} >> {attr}"
+        );
+        return Ok(Body::Stream(dict.into(), data));
+    }
+    let mut decoder = png::Decoder::new(std::io::Cursor::new(file));
+    decoder.set_transformations(png::Transformations::normalize_to_color8());
+    let mut reader = decoder.read_info().map_err(|e| e.to_string())?;
+    let mut pixels = vec![0; reader.output_buffer_size().ok_or("a PNG is too large")?];
+    let info = reader.next_frame(&mut pixels).map_err(|e| e.to_string())?;
+    pixels.truncate(info.buffer_size());
+    let (parts, alpha) = match info.color_type {
+        png::ColorType::Grayscale => (1, false),
+        png::ColorType::GrayscaleAlpha => (1, true),
+        png::ColorType::Rgba => (3, true),
+        _ => (3, false),
+    };
+    let mut mask = String::new();
+    if alpha {
+        let clear: Vec<u8> = pixels.chunks_exact(parts + 1).map(|p| p[parts]).collect();
+        pixels = pixels.chunks_exact(parts + 1).flat_map(|p| p[..parts].iter().copied()).collect();
+        if clear.iter().any(|&a| a != 255) {
+            let dict = format!("/Type /XObject /Subtype /Image /Width {w} /Height {h} /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /FlateDecode ");
+            mask = format!("/SMask {} 0 R ", more(Body::Stream(dict.into(), squeeze(&clear, level.max(1)))));
+        }
+    }
+    let space = if parts == 1 { "/DeviceGray" } else { "/DeviceRGB" };
+    let dict = format!("/Type /XObject /Subtype /Image /Width {w} /Height {h} /ColorSpace {space} /BitsPerComponent 8 {mask}/Filter /FlateDecode {attr}");
+    Ok(Body::Stream(dict.into(), squeeze(&pixels, level.max(1))))
 }

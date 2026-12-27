@@ -126,6 +126,8 @@ pub struct Pdf {
     pub maps: Vec<(bool, Vec<u8>)>,
     pub included: BTreeMap<i32, BTreeSet<u8>>,
     pub unicode: HashMap<Vec<u8>, Vec<u8>>,
+    /// Links begun and not ended: which, how deep in boxes, and their size as asked.
+    pub open_links: Vec<(i32, i32, [i32; 3])>,
 }
 
 impl Pdf {
@@ -308,6 +310,9 @@ impl Tex {
         for (text, place) in self.pdf.colours() {
             self.literal(text, place);
         }
+        for (link, level, size) in self.pdf.open_links.clone() {
+            self.emit_node(Node::StartLink, [link, 1, size[0], size[1], size[2], level, 0]);
+        }
     }
 
     fn literal(&mut self, text: Vec<u8>, place: Where) {
@@ -346,7 +351,10 @@ impl Tex {
         }
         let job = self.pool_bytes(self.job_name);
         let name = format!("{}.pdf", String::from_utf8_lossy(&job));
-        let bytes = crate::write::pdf(self);
+        let (bytes, troubles) = crate::write::pdf(self);
+        for trouble in troubles {
+            self.print_nl_text(&format!("Warning: {trouble}."));
+        }
         self.host.save(&name, &bytes);
         let (pages, s) = (self.pdf.pages.len(), if self.pdf.pages.len() == 1 { "" } else { "s" });
         self.print_nl_text(&format!("Output written on {name} ({pages} page{s}, {} bytes).", bytes.len()));

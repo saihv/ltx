@@ -13668,6 +13668,7 @@ self.rule_wd = self.mem[(p + WIDTH_OFFSET) as usize].int();
 break 'fin_rule_on3;
 }
 8 => { // whatsit_node
+self.temp_ptr = this_box;
 self.out_what(p);
 if (self.mem[p as usize].b1() >= LTX_BASE) && (self.mem[p as usize].b1() < (LTX_BASE + 2)) {
 self.cur_v = (self.cur_v + self.mem[(p + HEIGHT_OFFSET) as usize].int()) + self.mem[(p + DEPTH_OFFSET) as usize].int();
@@ -14358,6 +14359,7 @@ self.rule_wd = self.mem[(p + WIDTH_OFFSET) as usize].int();
 break 'fin_rule_on22;
 }
 8 => { // whatsit_node
+self.temp_ptr = this_box;
 self.out_what(p);
 if (self.mem[p as usize].b1() >= LTX_BASE) && (self.mem[p as usize].b1() < (LTX_BASE + 2)) {
 self.cur_h = self.cur_h + self.mem[(p + WIDTH_OFFSET) as usize].int();

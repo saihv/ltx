@@ -1290,8 +1290,15 @@ impl Tex {
         let word = self.mem[p + 4];
         match kind {
             Node::ColorStack => return self.change_colour(word.lh(), word.rh()),
-            Node::StartLink => self.open_links += 1,
-            Node::EndLink => self.open_links -= 1,
+            Node::StartLink => {
+                let size = [1, 2, 3].map(|i| self.mem[p + i].int());
+                self.pdf.open_links.push((word.lh(), self.cur_s, size));
+                self.open_links += 1;
+            }
+            Node::EndLink => {
+                self.pdf.open_links.pop();
+                self.open_links = self.pdf.open_links.len() as i32;
+            }
             _ => {}
         }
         let size = |i: usize| self.mem[p + i].int();

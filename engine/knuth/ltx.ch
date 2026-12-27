@@ -878,7 +878,7 @@ end
 out_what(p)
 @y
 @ @<Output the whatsit node |p| in a vlist@>=
-begin out_what(p);
+begin temp_ptr:=this_box; out_what(p);
 if is_sized(p) then cur_v:=cur_v+height(p)+depth(p);
 end
 @z
@@ -890,7 +890,7 @@ end
 out_what(p)
 @y
 @ @<Output the whatsit node |p| in an hlist@>=
-begin out_what(p);
+begin temp_ptr:=this_box; out_what(p);
 if is_sized(p) then cur_h:=cur_h+width(p);
 end
 @z

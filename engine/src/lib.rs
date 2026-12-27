@@ -4,10 +4,12 @@
 //! `host.rs` is what that source leaves to each implementation: files, the terminal
 //! and the clock. `primitives.rs` adds the commands of pdfTeX, and the rest makes PDF.
 
+mod fonts;
 pub mod host;
 mod image;
 mod margins;
 mod md5;
+mod paint;
 mod pdf;
 mod primitives;
 #[rustfmt::skip]

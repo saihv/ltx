@@ -418,6 +418,10 @@ impl Host {
         self.world.read(name, Kind::Font).map(|f| f.bytes)
     }
 
+    pub(crate) fn metrics(&self, name: &str) -> Option<Arc<[u8]>> {
+        self.world.read(&format!("{name}.tfm"), Kind::Metrics).map(|f| f.bytes)
+    }
+
     pub(crate) fn save(&self, name: &str, bytes: &[u8]) -> bool {
         self.world.write(name, bytes)
     }
