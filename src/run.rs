@@ -11,10 +11,15 @@ use std::sync::Arc;
 /// Files one pass writes for the next to read.
 pub type Memory = BTreeMap<PathBuf, Vec<u8>>;
 
-const MEMORY: &[&str] = &["aux", "toc", "lof", "lot", "loa", "out", "nav", "snm", "bcf", "bbl"];
+const MEMORY: &[&str] = &["aux", "toc", "lof", "lot", "loa", "lol", "tdo", "brf", "out", "nav", "snm", "bcf", "bbl"];
 
 pub fn is_memory(path: &Path) -> bool {
     path.extension().is_some_and(|e| MEMORY.iter().any(|m| e == *m))
+}
+
+/// Some packages write one for BibTeX. It is made anew each time, so as not to hide an edited one.
+pub fn is_database(path: &Path) -> bool {
+    path.extension().is_some_and(|e| e == "bib")
 }
 
 /// A finished run.
@@ -24,6 +29,8 @@ pub struct Run {
     /// The project's files, by the numbers that events give them.
     pub files: HashMap<usize, String>,
     pub memory: Memory,
+    /// Those it wrote for BibTeX.
+    pub databases: Memory,
     /// The packages it read from.
     pub packages: BTreeSet<String>,
     /// The languages it hyphenates, other than English.
@@ -69,8 +76,8 @@ pub fn place(dir: &Path, path: &Path, bytes: &[u8]) -> Result<()> {
     fs::write(&target, bytes).with_context(|| format!("cannot write {}", target.display()))
 }
 
-/// Collect what the next pass needs to know.
-pub fn recall(dir: &Path) -> Result<Memory> {
+/// Collect what the next pass needs to know, or other files.
+pub fn recall(dir: &Path, wanted: impl Fn(&Path) -> bool) -> Result<Memory> {
     let mut memory = Memory::new();
     let mut pending = vec![PathBuf::new()];
     while let Some(sub) = pending.pop() {
@@ -79,7 +86,7 @@ pub fn recall(dir: &Path) -> Result<Memory> {
             let path = sub.join(entry.file_name());
             if entry.file_type()?.is_dir() {
                 pending.push(path);
-            } else if is_memory(&path) {
+            } else if wanted(&path) {
                 memory.insert(path, fs::read(entry.path())?);
             }
         }

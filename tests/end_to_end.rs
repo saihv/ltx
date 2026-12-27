@@ -296,6 +296,46 @@ Text in \ref{{one}}.
     }
 }
 
+/// A bibliography may be made from what is here, what TeX wrote and what TeX Live has.
+#[test]
+fn finds_every_bibliography() {
+    let entry = "@article{k, author={Ann Author}, title={A Title}, year={2001}, journal=IEEE_J_AC}\n";
+    let paper = |databases: &str| {
+        format!("\\documentclass{{article}}\n\\begin{{document}}\nSee \\cite{{k}}.\n\\bibliographystyle{{plain}}\n\\bibliography{{{databases}}}\n\\end{{document}}\n")
+    };
+    let own = format!("\\begin{{filecontents}}{{own.bib}}\n{entry}\\end{{filecontents}}\n{}", paper("IEEEabrv,own"));
+    let finished = "\\begin{thebibliography}{1}\n\\bibitem{k} Ann Author, finished.\n\\end{thebibliography}\n";
+    for (files, expected) in [
+        (vec![("main.tex", paper("IEEEabrv,./refs.bib")), ("refs.bib", entry.into())], "{IEEE} Trans"),
+        (vec![("main.tex", own.clone())], "{IEEE} Trans"),
+        (
+            vec![("main.tex", own.replace("{article}\n\\begin", "{article}\\usepackage{fontspec}\n\\begin"))],
+            "{IEEE} Trans",
+        ),
+        (vec![("main.tex", paper("IEEEabrv,lost")), ("main.bbl", finished.into())], "finished"),
+    ] {
+        let files: Vec<_> = files.iter().map(|(name, text)| (*name, text.as_str())).collect();
+        let dir = project(&files);
+        let report = build(dir.path());
+        let lines = report["lines"].as_array().unwrap();
+        let expected = expected.replace(['{', '}'], "");
+        assert!(lines.iter().any(|l| l["text"].as_str().unwrap().contains(&expected)), "{report}");
+        assert_eq!(report["ok"], true, "{report}");
+    }
+}
+
+/// Lists of all kinds are written in one pass and read in the next.
+#[test]
+fn makes_lists_of_listings() {
+    for package in ["", r"\usepackage{fontspec}"] {
+        let source = format!("\\documentclass{{article}}{package}\\usepackage{{listings}}\n\\begin{{document}}\n\\lstlistoflistings\n\\begin{{lstlisting}}[caption=Greeting]\nhello\n\\end{{lstlisting}}\n\\end{{document}}\n");
+        let dir = project(&[("main.tex", &source)]);
+        let report = build(dir.path());
+        let lines = report["lines"].as_array().unwrap();
+        assert!(lines.iter().any(|l| l["text"] == "1 Greeting 1"), "{report}");
+    }
+}
+
 /// Apple's PDF reader is strict about fonts, and draws Helvetica for those it refuses.
 #[cfg(target_os = "macos")]
 #[test]

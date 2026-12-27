@@ -6,7 +6,7 @@ use crate::lualatex::{Engine, Kit};
 use crate::pdflatex::{build_id, Document};
 use crate::project::{Dialect, Overlay, Project, Stamps};
 use crate::report::Report;
-use crate::run::{place, recall, Memory, Run};
+use crate::run::{is_memory, place, recall, Memory, Run};
 use crate::texlive::{cache_dir, slashed, write_whole, Lock, TexLive, EDITION};
 use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
@@ -269,7 +269,9 @@ impl Studio {
                 self.idle.lock().unwrap().push(Engine::start(self.kit()?, &self.project, stamps.clone(), overlay)?);
             }
             let mut run = engine.typeset(&self.project, stamps, overlay, &memory, self.limit)?;
-            run.memory.extend(self.cite(&run.memory, stamps, overlay, &mut run.packages)?);
+            let mut written = std::mem::take(&mut run.databases);
+            written.extend(run.memory.clone());
+            run.memory.extend(self.cite(&written, stamps, overlay, &mut run.packages)?);
             let settled = run.memory == memory;
             memory = run.memory.clone();
             if settled || run.timed_out || pass == MOST_PASSES {
@@ -294,43 +296,52 @@ impl Studio {
         let asks = |line: &&str| ["\\citation", "\\bibdata", "\\bibstyle"].iter().any(|p| line.starts_with(p));
 
         let mut hasher = Sha256::new_with_prefix(TEXMF_CNF);
-        let (mut data, mut styles) = (false, Vec::new());
+        let (mut wanted, mut styles) = (BTreeSet::new(), Vec::new());
         for (path, bytes) in written.iter().filter(|w| has(w.0, &["aux"])) {
             hasher.update(slashed(path));
             for line in String::from_utf8_lossy(bytes).lines().filter(asks) {
                 hasher.update(line);
-                data |= line.starts_with("\\bibdata");
-                styles.extend(line.strip_prefix("\\bibstyle{").and_then(|l| l.strip_suffix('}')).map(String::from));
+                let named = |what: &str| line.strip_prefix(what).and_then(|l| l.strip_suffix('}'));
+                wanted.extend(named("\\bibdata{").into_iter().flat_map(|l| l.split(',')).map(database));
+                styles.extend(named("\\bibstyle{").map(|style| format!("{style}.bst")));
             }
         }
         let control = written.get(&named("bcf"));
-        let sources = stamps.keys().chain(overlay.keys()).collect::<BTreeSet<_>>();
+        let sources = stamps.keys().chain(overlay.keys()).chain(written.keys()).collect::<BTreeSet<_>>();
         let sources: Vec<_> = sources.into_iter().filter(|p| has(p, &["bib", "bst"])).collect();
+        // Databases and styles that are not here come from TeX Live like everything else.
+        let mut theirs = Vec::new();
+        for name in wanted.iter().chain(&styles).filter(|n| !sources.contains(&&PathBuf::from(n))) {
+            theirs.extend(self.texlive.resolve(name)?.map(|answer| (name, answer)));
+        }
+        let found = |name: &String| sources.contains(&&PathBuf::from(name)) || theirs.iter().any(|t| t.0 == name);
+        // Papers are often sent with a finished bibliography and without what it was made from.
+        let finished = self.project.root.join(named("bbl")).exists();
         let tool = match control {
             Some(control) => {
                 hasher.update(control);
                 "biber"
             }
-            None if data && sources.iter().any(|p| has(p, &["bib"])) => "bibtex",
+            None if wanted.iter().any(found) && (!finished || wanted.iter().chain(&styles).all(found)) => "bibtex",
             None => return Ok(None),
         };
         // A folder with only what these programs read.
         let dir = tempfile::Builder::new().prefix("ltx-").tempdir()?;
         for path in sources {
-            let bytes = overlay.get(path).cloned().map_or_else(|| fs::read(self.project.root.join(path)), Ok)?;
+            let bytes = match written.get(path).or_else(|| overlay.get(path)) {
+                Some(bytes) => bytes.clone(),
+                None => fs::read(self.project.root.join(path))?,
+            };
             hasher.update(slashed(path));
             hasher.update(&bytes);
             place(dir.path(), path, &bytes)?;
         }
-        // Styles come from TeX Live like everything else.
         let mut search = std::ffi::OsString::from(".");
-        for name in styles.iter().map(|style| format!("{style}.bst")).filter(|n| !dir.path().join(n).exists()) {
-            if let Some(answer) = self.texlive.resolve(&name)? {
-                hasher.update(slashed(&answer.path));
-                search.push(if cfg!(windows) { ";" } else { ":" });
-                search.push(answer.path.parent().expect("files have parents"));
-                packages.insert(answer.package);
-            }
+        for (_, answer) in theirs {
+            hasher.update(slashed(&answer.path));
+            search.push(if cfg!(windows) { ";" } else { ":" });
+            search.push(answer.path.parent().expect("files have parents"));
+            packages.insert(answer.package);
         }
 
         let key: String = hasher.finalize().iter().take(16).map(|b| format!("{b:02x}")).collect();
@@ -347,8 +358,8 @@ impl Studio {
                     .command(&program, dir.path())
                     .arg(&job)
                     .env("TEXMFCNF", slashed(dir.path()))
-                    .env("BSTINPUTS", search)
-                    .env("BIBINPUTS", ".")
+                    .env("BSTINPUTS", &search)
+                    .env("BIBINPUTS", &search)
                     .status()
                     .with_context(|| format!("cannot run {tool}"))?;
                 if !dir.path().join(named("blg")).exists() {
@@ -412,7 +423,7 @@ impl Studio {
 
     /// Bring back what an earlier process remembered.
     pub fn remember(&mut self, cache: &Path) {
-        self.memory = recall(&cache.join("memory")).unwrap_or_default();
+        self.memory = recall(&cache.join("memory"), is_memory).unwrap_or_default();
         self.begun = Some(cache.join(build_id()));
     }
 
@@ -432,6 +443,13 @@ impl Studio {
         self.document.as_ref().map_or(Ok(()), |d| d.leave(&cache.join(build_id())))?;
         forget(cache.parent().expect("documents share a folder"), REMEMBERED)
     }
+}
+
+/// The file that BibTeX reads for a name in `\bibliography`.
+fn database(name: &str) -> String {
+    let name = name.trim();
+    let name = name.strip_prefix("./").unwrap_or(name);
+    format!("{}.bib", name.strip_suffix(".bib").unwrap_or(name))
 }
 
 /// Delete all but the newest folders in a folder.

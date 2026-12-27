@@ -5,7 +5,7 @@
 //! separate path for a cold build: that is an engine whose body came early.
 
 use crate::project::{Overlay, Project, Stamps};
-use crate::run::{place, recall, Memory, Run};
+use crate::run::{is_database, is_memory, place, recall, Memory, Run};
 use crate::texlive::{canonical, slashed, tell, write_whole, TexLive};
 use anyhow::{bail, Context, Result};
 use engine::look::Event;
@@ -334,7 +334,8 @@ impl Engine {
         Ok(Run {
             events,
             files: synctex_inputs(dir, &project.jobname()),
-            memory: recall(dir)?,
+            memory: recall(dir, is_memory)?,
+            databases: recall(dir, |p| is_database(p) && !now.contains_key(p) && !overlay.contains_key(p))?,
             packages: std::mem::take(&mut *self.used.lock().unwrap()),
             languages: BTreeSet::new(), // LuaTeX can hyphenate them all
             timed_out,

@@ -6,7 +6,7 @@
 
 use crate::figures::{convert, original};
 use crate::project::{is_product, Overlay, Project, Stamp};
-use crate::run::{is_memory, Memory, Run};
+use crate::run::{is_database, is_memory, Memory, Run};
 use crate::texlive::{cache_dir, slashed, tell, write_whole, TexLive};
 use anyhow::{anyhow, bail, Context, Result};
 use engine::session::digest;
@@ -259,8 +259,12 @@ impl Desk {
     }
 
     fn memory(&self) -> Memory {
+        self.recall(is_memory)
+    }
+
+    fn recall(&self, wanted: impl Fn(&Path) -> bool) -> Memory {
         let written = self.written.lock().unwrap();
-        written.iter().map(|(n, w)| (PathBuf::from(n), w.0.to_vec())).filter(|(p, _)| is_memory(p)).collect()
+        written.iter().map(|(n, w)| (PathBuf::from(n), w.0.to_vec())).filter(|(p, _)| wanted(p)).collect()
     }
 }
 
@@ -453,7 +457,7 @@ impl Document {
                 continue;
             }
             let mut added = BTreeSet::new();
-            let cited = cite(&self.desk.memory(), &mut added)?;
+            let cited = cite(&self.desk.recall(|p| is_memory(p) || is_database(p)), &mut added)?;
             self.desk.used.lock().unwrap().extend(added);
             let settled = cited.is_none() && !outcome.unsettled;
             if let Some((path, bytes)) = cited {
@@ -475,6 +479,7 @@ impl Document {
             events: self.session.events().to_vec(),
             files: files.filter(|f| !Path::new(f.1).is_absolute()).map(|(i, f)| (i, f.clone())).collect(),
             memory: self.desk.memory(),
+            databases: Memory::new(),
             packages,
             languages: self.languages().clone(),
             timed_out,
