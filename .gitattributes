@@ -4,3 +4,12 @@
 engine/knuth/* -text
 engine/tests/trip/* -text
 engine/tests/etrip/* -text
+
+# Made by engine/knuth/translate.py.
+engine/src/tex.rs linguist-generated
+engine/src/mf.rs linguist-generated
+engine/knuth/*.web linguist-vendored
+engine/knuth/etex.ch linguist-vendored
+engine/tests/*trip/* linguist-vendored
+*.woff2 binary
+*.webp binary

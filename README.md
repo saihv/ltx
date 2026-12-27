@@ -1,28 +1,30 @@
 # ltx
 
-**LaTeX that just works.**
+[![ci](https://github.com/saihv/ltx/actions/workflows/ci.yml/badge.svg)](https://github.com/saihv/ltx/actions/workflows/ci.yml)
+
+**LaTeX that just works.** One small program turns your paper into a PDF.
+[See it in pictures](https://saihv.github.io/ltx/).
 
 ```sh
 ltx paper.tex
 ```
 
-You get `paper.pdf`. There is nothing to install first, nothing to configure and
-nothing to choose. If your paper needs a package, a font or a language, it
-arrives. Figures in EPS, PDF, PNG and JPEG just work. If something is wrong, you are told what, where and how to fix it.
+There is no TeX distribution to install, nothing to configure and no engine to choose. If
+your paper needs a package, a font or a language, it arrives. If something is wrong, you
+are told what, where and how to fix it.
 
 ![A broken document, explained](docs/build.svg)
 
 ## Install
 
-`ltx` is one file with nothing behind it. Download it for macOS, Linux or Windows
-from the releases page and put it on your `PATH`. If you have
-[uv](https://docs.astral.sh/uv/), you can skip even that:
+You need [Rust](https://rustup.rs) and a C compiler. It takes a few minutes, once.
 
 ```sh
-uvx ltx paper.tex
+cargo install --git https://github.com/saihv/ltx ltx
 ```
 
-To build it yourself, run `cargo install --path .`
+Ready-made programs for macOS, Linux and Windows will be on the
+[releases page](https://github.com/saihv/ltx/releases) from the first release.
 
 For an agent, add it as an MCP server. In Claude Code:
 
@@ -36,42 +38,45 @@ claude mcp add ltx -- ltx mcp
 | --- | --- |
 | `ltx paper.tex` | Make the PDF. |
 | `ltx --watch` | Keep making it as you write. |
-| `ltx look --limit 8` | How far over the page limit am I, and what is cheapest to cut? |
 | `ltx look` | Where did every heading and figure land? |
-| `ltx try` | What would these edits do? Nothing is written. |
+| `ltx look --limit 8` | How far over the page limit am I, and what is cheapest to cut? |
+| `ltx try -v edits.json` | What would these edits do? Your files are not touched. |
 | `ltx sync` | Download everything this paper needs, for the plane. |
 | `ltx mcp` | All of this, for an agent. |
+
+Add `--json` to a build, `look` or `try` for something a program can read.
 
 ![Lines over the limit, and where to find them](docs/look.svg)
 
 ![Four edits compared](docs/try.svg)
 
-`ltx` writes one small file beside your paper, `ltx.lock`. Commit it, and the
-paper builds the same for your coauthors, on any system, in any year.
+`ltx` writes one small file beside your paper, `ltx.lock`, which pins every package it
+used. Commit it, and your coauthors get the same paper.
 
 ## Speed
 
-The two-page [example paper](examples/paper), on two cloud cores, with packages
-served from the same machine:
+Seconds to a finished PDF after an edit, on two cloud cores under Linux:
 
-| | |
-| --- | --- |
-| First paper ever, nothing on disk | 8 s |
-| Again, or after an edit | 0.13 s |
-| While you write, under `--watch` | 0.02 s |
+| | pdfTeX, one pass | `ltx` | `ltx --watch` |
+| --- | --- | --- | --- |
+| [Two-page example](examples/paper) | 0.55 | **0.13** | **0.02** |
+| 11-page paper, ACM template | 0.83 | **0.41** | **0.12** |
 
-For comparison, one pass of pdfTeX over the same paper takes 0.55 s, and a new paper
-needs three of them. An 11-page paper from ACM's template: 0.41 s, or 0.12 s under
-`--watch`, against 0.83 s a pass.
+A new paper needs about three passes of pdfTeX, and BibTeX. `ltx` does all of that in its
+first build, which took 0.8 s and 1.6 s for these two. The first paper you ever build also
+waits for its packages.
 
 ## Limits
 
-- Fonts load by file name, such as `texgyretermes-regular.otf`. Family names do
+This is version 0.1. It is tested on Linux, and on Windows only through Wine.
+
+- OpenType fonts load by file name, such as `texgyretermes-regular.otf`. Family names do
   not work yet.
 - Packages that run other programs, such as `minted`, do not work.
 - Files must sit beside or below the main file. `../figures` is out of reach.
-- `ltx` is not a sandbox. Treat a stranger's `.tex` as you would their script.
-- Linux needs glibc, so not Alpine.
+- `ltx` is not a sandbox. A document for pdfLaTeX can write no files and start no programs,
+  but one can read files, and documents that use Lua can do more.
+- Linux needs glibc for documents that use Lua, and for bibliographies.
 
 ## How it works
 

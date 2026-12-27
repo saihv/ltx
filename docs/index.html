@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ltx: LaTeX that just works</title>
+<meta name="description" content="One small program that turns LaTeX into PDF. No distribution to install, and errors you can act on.">
+<meta property="og:title" content="ltx: LaTeX that just works">
+<meta property="og:description" content="One small program that turns LaTeX into PDF. No distribution to install, and errors you can act on.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23ffd21a'/%3E%3Crect x='3' y='3' width='7' height='2'/%3E%3Crect x='3' y='7' width='7' height='2'/%3E%3Crect x='3' y='11' width='13' height='2' fill='%23d8201a'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:LM;src:url(fonts/lm-roman.woff2);font-display:swap}
+@font-face{font-family:LM;font-weight:700;src:url(fonts/lm-bold.woff2);font-display:swap}
+@font-face{font-family:LMM;src:url(fonts/lm-mono.woff2);font-display:swap}
+@font-face{font-family:LF;font-weight:100 900;src:url(fonts/franklin.woff2);font-display:swap}
+:root{color-scheme:light dark;--sun:#ffd21a;--black:#141311;--bg:light-dark(#fff,#161512);--ink:light-dark(#141311,#f3f0e6);--soft:light-dark(#5b574d,#b5afa0);--line:light-dark(#141311,#5a564b);--red:light-dark(#c81a14,#ff7a6e)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 LF,system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1180px;margin:auto}
+section,header,footer{padding:clamp(48px,7vw,104px) max(5vw,20px)}
+h1,h2{font-family:LM,Georgia,serif;font-weight:400;text-wrap:balance;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(48px,7.6vw,104px);line-height:.98}
+h2{font-size:clamp(34px,4.6vw,56px);line-height:1.04;max-width:18ch}
+h3{font-size:17px;margin:0 0 4px}
+p{margin:0;max-width:62ch}
+h2+p{margin-top:18px;font-size:19px;color:var(--soft)}
+a{color:inherit;text-underline-offset:3px}
+code,pre{font-family:LMM,ui-monospace,Menlo,monospace;font-size:1.04em}
+pre{margin:0;overflow-x:auto}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+button{font:inherit;font-weight:650;color:var(--bg);background:var(--ink);border:0;min-height:44px;padding:0 20px;cursor:pointer}
+.sun{background:var(--sun);color:var(--black);--ink:#141311;--bg:#ffd21a;--soft:#3c3510;--red:#c81a14;--line:#141311}
+header{padding-top:0;padding-bottom:0;overflow:clip}
+nav{display:flex;gap:6px 26px;align-items:baseline;padding:22px 0;flex-wrap:wrap}
+nav b{font:700 27px LM,serif;margin-right:auto}
+nav a{text-decoration:none;padding:6px 0}nav a:hover{text-decoration:underline}
+.hero{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:clamp(28px,5vw,72px)}
+.say{padding:clamp(28px,7vw,104px) 0 72px}
+.say>p{font-size:clamp(18px,1.6vw,21px);margin:26px 0 32px;max-width:36ch}
+.cmd{display:flex;align-items:stretch;background:var(--black);color:#fff;max-width:560px}
+.cmd pre{flex:1;padding:14px 18px;font-size:16px;line-height:1.5}
+.cmd button{background:none;color:var(--sun);border-left:1px solid #4a473e;padding:0 16px}
+.small{font-size:15px;color:var(--soft);margin-top:14px}
+.sheet{position:relative;align-self:start;margin:clamp(0px,2vw,28px) 0 -34%;background:#fff;box-shadow:14px 14px 0 #14131126}
+.sheet img{display:block;width:100%;height:auto}
+.sheet i{position:absolute;border:1px solid #2673c955}
+.sheet i.cut{background:#e5281f;border:0;mix-blend-mode:multiply}
+.tag{position:absolute;background:#c81a14;color:#fff;font-size:clamp(12px,1.05vw,14px);font-weight:650;line-height:1.25;padding:5px 9px;white-space:nowrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,56px);margin-top:44px}
+.log{color:var(--soft);font-size:15px;line-height:1.45}
+.told{border-top:2px solid var(--line);padding:16px 0 20px}
+.told:last-child{border-bottom:2px solid var(--line)}
+.told pre{font-size:15.5px;margin:6px 0;padding-bottom:5px}
+.told u{text-decoration:underline 3px var(--red);text-underline-offset:4px}
+.told span{color:var(--soft);font-size:15px}
+.told p{font-weight:650}
+.race{margin-top:40px;display:grid;gap:34px}
+.lane{display:grid;grid-template-columns:200px minmax(0,1fr);gap:7px 18px;align-items:center}
+.lane h3{grid-column:1/-1}
+.bar{white-space:nowrap;display:flex;align-items:center;gap:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.bar i{display:block;height:30px;background:var(--ink);transform-origin:left}
+.bar.us i{background:var(--red)}
+.go i{animation:grow var(--t) linear both}@keyframes grow{from{transform:scaleX(0)}}
+.rows{margin-top:40px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,3.5vw,48px)}
+.rows>div{border-top:2px solid var(--line);padding-top:16px}
+.rows pre{margin:0 0 12px;font-size:16px}
+ul{list-style:none;margin:0;padding:0}
+.out li{display:flex;justify-content:space-between;gap:14px;padding:5px 0;font-size:15px}
+.out li span:last-child{color:var(--soft);text-align:right}
+.out .bad,.out li .bad:last-child{color:var(--red)}
+.fig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,4vw,56px);margin:48px 0}
+.fig b{display:block;font:400 clamp(44px,7vw,92px)/1 LM,serif}
+.fig p{margin-top:10px;font-size:16px}
+.how{display:grid;grid-template-columns:1fr 1fr;gap:28px clamp(24px,4vw,56px)}
+.get{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,72px);margin-top:40px}
+.get .cmd{margin:10px 0 8px}
+.get div+h3{margin-top:26px}
+.no li{padding:10px 0;border-top:1px solid var(--line)}
+footer{padding-block:40px;display:flex;flex-wrap:wrap;gap:10px 28px}
+footer p{margin-right:auto}
+@media(max-width:860px){.hero,.two,.rows,.how,.get{grid-template-columns:minmax(0,1fr)}.say{padding-bottom:12px}.sheet{margin:0 0 -52%}.lane{grid-template-columns:minmax(0,1fr)}nav b{width:100%}}
+@media(max-width:560px){.fig{grid-template-columns:minmax(0,1fr);gap:28px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.go i{animation:none}}
+</style>
+</head>
+<body>
+<header class="sun"><div class="in">
+<nav><b>ltx</b><a href="#errors">Errors</a><a href="#speed">Speed</a><a href="#limit">Page limits</a><a href="#install">Install</a><a href="https://github.com/saihv/ltx">GitHub</a></nav>
+<div class="hero">
+<div class="say">
+<h1>LaTeX that just works.</h1>
+<p>One small program turns your paper into a PDF. Nothing else to install or configure. If something is wrong, it says what, where and how to fix it.</p>
+<div class="cmd"><pre>ltx paper.tex</pre><button data-copy="ltx paper.tex">Copy</button></div>
+<p class="small"><a href="#install">Install it</a> or <a href="https://github.com/saihv/ltx">read the source</a>. Free, MIT licensed.</p>
+</div>
+<div class="sheet" id="sheet"><img src="page.webp" width="1700" height="2200" alt="The first page of a two-column paper as ltx sees it: each line boxed, and two last lines marked in red because absorbing them saves a line."></div>
+</div>
+</div></header>
+
+<section id="errors"><div class="in">
+<h2>It tells you what to fix</h2>
+<p>Four mistakes in one paper, from the output of each program.</p>
+<div class="two">
+<div><h3>pdfLaTeX says</h3>
+<pre class="log">! Undefined control sequence.
+\loss #1->\mathcal {L}(\nrom 
+                             {#1})
+l.9 We minimise $\loss{\theta}
+                              $ over all par...
+
+! Missing $ inserted.
+&lt;inserted text> 
+                $
+l.10 The step size is $\alhpa_t$ and the batch_
+                                               size
+
+! Undefined control sequence.
+l.15     \toprule
+
+LaTeX Warning: Reference `sec:metod' on page 1
+undefined on input line 9.</pre></div>
+<div><h3>ltx says</h3>
+<div class="told"><span>main.tex, line 9, inside \loss</span><pre>We minimise $<u>\loss</u>{\theta}$</pre><p>\nrom is not defined. Did you mean \norm?</p></div>
+<div class="told"><span>main.tex, line 10</span><pre>and the <u>batch_</u>size is fixed.</pre><p>Wrap the maths in $...$, or write a literal underscore as \_</p></div>
+<div class="told"><span>main.tex, line 15</span><pre><u>\toprule</u></pre><p>Add \usepackage{booktabs} to the preamble</p></div>
+<div class="told"><span>main.tex, line 9</span><pre>as Section~\ref{<u>sec:metod</u>}</pre><p>Did you mean sec:method?</p></div>
+</div></div>
+</div></section>
+
+<section id="speed" class="sun"><div class="in">
+<h2>Faster than a single pass of pdfTeX</h2>
+<p>Seconds from pressing return to a finished PDF, after a one-word edit. pdfTeX is timed for one pass only, and a new paper needs about three.</p>
+<div class="race" id="race"></div>
+<p style="margin-top:36px"><button id="run">Replay at real speed</button></p>
+<p class="small">Measured on two cloud cores under Linux. The first paper you ever build also waits for its packages to download.</p>
+</div></section>
+
+<section id="limit"><div class="in">
+<h2>One line over the page limit?</h2>
+<p>ltx knows where every line of your paper landed, so it can find the cheapest words to cut and test an edit without touching your files. The red mark at the top of this page is one of its answers.</p>
+<div class="rows">
+<div><pre>ltx look --limit 1</pre><ul class="out"><li><b>34 lines over</b><span>1.30 of 1 page</span></li><li><span>method.tex:23</span><span>absorb "it."</span></li><li><span>results.tex:39</span><span>absorb "his."</span></li><li><span>method.tex:5</span><span>absorb "paragraph."</span></li></ul></div>
+<div><pre>ltx try -v edits.json</pre><ul class="out"><li><span>smaller table</span><span>8.5pt too wide</span></li><li><span>tighter columns</span><span>fixes the table</span></li><li><span>shorter ending</span><span>saves 1 line</span></li><li><span class="bad">bolder claim</span><span class="bad">\textbg is not defined</span></li></ul></div>
+<div><pre>ltx mcp</pre><p>Gives a coding agent the same tools. It can build the paper, measure it and compare several edits at once before it changes a word.</p></div>
+</div>
+</div></section>
+
+<section class="sun"><div class="in">
+<h2>Knuth's TeX, inside</h2>
+<p>ltx typesets papers for pdfLaTeX itself. Its engine is Knuth's own program, translated to Rust by a program, then taught what LaTeX has come to need.</p>
+<div class="fig">
+<div><b>40 of 42</b><p>test documents look the same as pdfTeX's, dot for dot at 100 dpi. The other two differ by a few stray dots.</p></div>
+<div><b>TRIP</b><p>Knuth's torture test for TeX passes, and so does the one for e-TeX.</p></div>
+<div><b>0</b><p>files a pdfLaTeX document can write. What it writes stays in memory, and it cannot start a program.</p></div>
+</div>
+<div class="how">
+<div><h3>Packages come when they are asked for</h3><p>All of a frozen year of TeX Live is there. ltx fetches only the packages your paper uses.</p></div>
+<div><h3>It goes on from where it was</h3><p>ltx keeps copies of TeX in mid-paper. After an edit it starts from the last one the edit cannot have touched.</p></div>
+<div><h3>Old figures and fonts work</h3><p>EPS needs no Ghostscript, and fonts that exist only as Metafont programs, such as bbm, are drawn on the spot.</p></div>
+<div><h3>The same paper next year</h3><p>One small file, ltx.lock, pins every package. Commit it and your coauthors get the same PDF.</p></div>
+</div>
+</div></section>
+
+<section id="install"><div class="in">
+<h2>Install</h2>
+<div class="get">
+<div>
+<h3>With Rust</h3>
+<div class="cmd"><pre>cargo install --git https://github.com/saihv/ltx ltx</pre><button data-copy="cargo install --git https://github.com/saihv/ltx ltx">Copy</button></div>
+<p class="small">Takes a few minutes. Needs a C compiler. Downloads for macOS, Linux and Windows will be on the <a href="https://github.com/saihv/ltx/releases">releases page</a>.</p>
+<h3 style="margin-top:28px">For Claude Code</h3>
+<div class="cmd"><pre>claude mcp add ltx -- ltx mcp</pre><button data-copy="claude mcp add ltx -- ltx mcp">Copy</button></div>
+<p class="small">Any other agent that speaks MCP can run <code>ltx mcp</code> too.</p>
+</div>
+<div><h3>What it does not do yet</h3><ul class="no">
+<li>This is version 0.1, tested on Linux, and on Windows only through Wine.</li>
+<li>OpenType fonts load by file name, not by family name. Papers that use them, or Lua, go to LuaTeX, which ltx downloads when needed.</li>
+<li>Packages that run other programs, such as minted, do not work.</li>
+<li>Files must sit beside or below the main .tex file.</li></ul></div>
+</div>
+</div></section>
+
+<footer class="sun"><p>Thanks to Donald Knuth, and to TeX Live.</p><a href="https://github.com/saihv/ltx">GitHub</a><a href="https://github.com/saihv/ltx/issues">Report a paper that breaks</a></footer>
+
+<script>{
+const lines=[[10.6,20.8,10.0,1.3],[10.6,24.3,38.6,1.1],[10.6,25.8,38.6,1.1],[10.6,27.3,38.6,1.1],[10.6,28.8,38.6,1.1],[10.6,30.3,38.6,1.1],[10.6,31.8,38.6,1.1],[10.6,33.3,38.6,1.1],[10.6,34.8,11.7,1.1],[10.6,39.5,18.4,1.3],[10.6,43.0,38.6,1.1],[10.6,44.5,38.6,1.1],[10.6,45.9,38.6,1.3],[10.6,47.5,38.6,1.1],[10.6,49.0,38.6,1.1],[10.6,50.5,38.6,1.1],[10.6,52.0,14.5,0.9],[10.6,53.7,38.6,1.1],[10.6,55.3,38.6,1.1],[10.6,56.8,38.6,1.1],[10.6,58.3,38.6,1.1],[10.6,59.8,38.6,1.1],[10.6,61.3,17.0,1.1],[10.6,63.0,38.6,1.1],[10.6,64.5,38.6,1.1],[10.6,66.0,38.6,1.1],[10.6,67.5,38.6,1.1],[10.6,68.9,38.6,1.3],[10.6,70.5,31.4,1.1],[10.6,72.2,38.6,1.1],[10.6,73.7,38.6,1.1],[10.6,75.2,38.6,1.1],[10.6,76.7,38.6,1.1],[10.6,78.2,38.1,1.1],[10.6,83.0,25.2,1.6],[10.6,86.4,38.6,1.1],[10.6,87.9,38.6,0.9],[10.6,89.4,38.6,1.1],[10.3,90.7,8.0,1.5,"Absorb \"paragraph.\" and save a line"],[50.8,30.7,38.6,1.1],[50.5,32.0,1.8,1.2,"Absorb \"it.\" and save a line"],[50.8,41.6,38.6,1.3],[50.8,43.2,38.6,1.1],[50.8,44.7,38.6,1.1],[50.8,46.2,38.6,1.1],[50.8,47.7,38.6,1.1],[50.8,49.2,19.2,1.1],[50.8,50.7,38.6,1.1],[50.8,52.2,38.6,1.1],[50.8,53.7,38.6,1.1],[50.8,55.2,38.6,1.1],[50.8,56.8,25.2,1.1],[50.8,59.2,38.6,1.1],[50.8,60.6,38.6,1.3],[50.8,62.2,17.8,0.9],[50.8,64.6,38.6,1.1],[50.8,66.1,38.6,1.1],[50.8,67.7,38.6,1.1],[50.8,69.2,38.6,1.1],[50.8,72.5,33.3,1.3],[50.8,74.9,38.6,1.3],[50.8,76.5,38.6,1.1],[50.8,78.0,38.6,1.1],[50.8,79.5,38.6,1.1],[50.8,81.0,38.6,1.1],[50.8,82.5,16.9,1.1],[50.8,86.3,20.6,1.2],[50.8,89.4,38.6,1.1],[50.8,90.9,38.6,1.1]];
+const sheet=document.getElementById('sheet');
+const box=(l,c)=>{const e=document.createElement('i');['left','top','width','height'].forEach((k,i)=>e.style[k]=l[i]+'%');if(c)e.className=c;sheet.append(e)};
+for(const l of lines)box(l,l[4]?'cut':'');
+for(const l of lines.filter(l=>l[4])){const t=document.createElement('span');t.className='tag';t.textContent=l[4];t.style.left=l[0]+l[2]+1.2+'%';t.style.top=l[1]-.35+'%';sheet.append(t)}
+const race=document.getElementById('race'),papers=[['Two-page paper',.55,.13,.02],['11-page ACM paper',.83,.41,.12]];
+race.innerHTML=papers.map(([n,...t])=>`<div class="lane"><h3>${n}</h3>${['pdfTeX, one pass','ltx','ltx --watch'].map((w,i)=>`<span>${w}</span><div class="bar ${i?'us':''}"><i style="width:${t[i]/.83*76}%;--t:${t[i]}s"></i>${t[i].toFixed(2)} s</div>`).join('')}</div>`).join('');
+document.getElementById('run').onclick=()=>{race.classList.remove('go');void race.offsetWidth;race.classList.add('go')};
+document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{let ok=true;try{await navigator.clipboard.writeText(b.dataset.copy)}catch{ok=false}b.textContent=ok?'Copied':'Select it';setTimeout(()=>b.textContent='Copy',1500)});
+}</script>
+</body>
+</html>

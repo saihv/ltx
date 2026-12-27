@@ -1,0 +1,6 @@
+franklin.woff2 is Libre Franklin, copyright 2020 The Libre Franklin Project Authors,
+under the SIL Open Font License 1.1: https://openfontlicense.org
+
+lm-roman.woff2, lm-bold.woff2 and lm-mono.woff2 are subsets of Latin Modern, copyright
+2003-2009 B. Jackowski and J. M. Nowacki, under the GUST Font License:
+https://www.gust.org.pl/projects/e-foundry/licenses
