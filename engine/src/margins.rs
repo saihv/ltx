@@ -154,10 +154,12 @@ impl Tex {
         if self.spreading {
             let lines = &self.extra.lines;
             let (more, less) = (self.cur_active_width[7 - 1] - odd, self.cur_active_width[8 - 1] + odd);
+            // No step is known if no letter of the line can be stretched.
+            let steps = |most: i32| most.checked_div(lines.step).unwrap_or(1).max(1);
             if lacks > 0 && more > 0 {
-                lacks = if more > lacks { more / (lines.stretch / lines.step).max(1) / 2 } else { lacks - more };
+                lacks = if more > lacks { more / steps(lines.stretch) / 2 } else { lacks - more };
             } else if lacks < 0 && less > 0 {
-                lacks = if less > -lacks { -(less / (lines.shrink / lines.step).max(1) / 2) } else { lacks + less };
+                lacks = if less > -lacks { -(less / steps(lines.shrink) / 2) } else { lacks + less };
             }
         }
         lacks
