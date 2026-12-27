@@ -12,6 +12,7 @@ mod md5;
 mod paint;
 mod pdf;
 mod primitives;
+mod reader;
 pub mod session;
 #[rustfmt::skip]
 pub mod tex;

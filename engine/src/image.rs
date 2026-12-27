@@ -1,6 +1,7 @@
 //! Images: how big they are, and how they go into a PDF.
 
 use crate::pdf::Image;
+use crate::reader::Reader;
 use crate::write::{squeeze, Body};
 
 pub struct Measured {
@@ -11,7 +12,7 @@ pub struct Measured {
 
 const BP: f64 = 65781.76;
 
-pub fn measure(file: &[u8], _page: i32, resolution: i32) -> Result<Measured, String> {
+pub fn measure(file: &[u8], page: i32, resolution: i32) -> Result<Measured, String> {
     let dots = |n: u32, per_inch: f64| (f64::from(n) / per_inch * 72.0 * BP).round() as i32;
     let default = f64::from(if resolution > 0 { resolution } else { 72 });
     let one = |w: i32, h: i32| Ok(Measured { bounds: [0, 0, w, h], pages: 1 });
@@ -23,7 +24,17 @@ pub fn measure(file: &[u8], _page: i32, resolution: i32) -> Result<Measured, Str
         let (x, y) = jpeg.density.unwrap_or((default, default));
         return one(dots(jpeg.width, x), dots(jpeg.height, y));
     }
-    Err("it is not a PNG or JPEG image".into())
+    if is_pdf(file) {
+        let found = Reader::new(file)?.page(page).ok_or(format!("it has no page {page}"))?;
+        let [x0, y0, x1, y1] = found.bounds.map(|b| (b * BP).round() as i32);
+        let bounds = if found.rotate % 180 == 90 { [y0, x0, y1, x1] } else { [x0, y0, x1, y1] };
+        return Ok(Measured { bounds, pages: found.pages });
+    }
+    Err("it is not a PDF, PNG or JPEG image".into())
+}
+
+fn is_pdf(file: &[u8]) -> bool {
+    file[..file.len().min(1024)].windows(5).any(|w| w == b"%PDF-")
 }
 
 fn big(bytes: &[u8], at: usize) -> Option<u32> {
@@ -117,12 +128,17 @@ impl Jpeg {
 }
 
 /// The image as an object, and after it any others it needs. It refers to the first of
-/// those as object @1@, and so on.
+/// those as object 1, between two bytes of 2, and so on.
 pub fn bodies(image: &Image, level: u32) -> Result<Vec<Body>, String> {
+    if is_pdf(&image.file) {
+        let reader = Reader::new(&image.file)?;
+        let page = reader.page(image.page).ok_or("a page of a PDF has gone")?;
+        return reader.form(&page, &String::from_utf8_lossy(&image.attr));
+    }
     let mut others = Vec::new();
     let mut more = |body| {
         others.push(body);
-        format!("@{}@", others.len())
+        format!("\x02{}\x02", others.len())
     };
     let body = body(image, level, &mut more)?;
     Ok(std::iter::once(body).chain(others).collect())

@@ -436,17 +436,17 @@ pub fn pdf(tex: &mut Tex) -> (Vec<u8>, Vec<String>) {
     (serialize(book, &format!("{major}.{minor}"), packed, level, &trailer), troubles)
 }
 
-/// Fill in the objects that parts of an image refer to as @1@ and so on.
+/// Fill in the numbers of the objects that parts of an image refer to by their place.
 fn with_numbers(body: &Body, numbers: &[i32]) -> Body {
     let fill = |text: &Vec<u8>| {
-        if numbers.len() < 2 {
-            return text.clone();
+        let mut out = Vec::with_capacity(text.len());
+        for (i, part) in text.split(|&b| b == 2).enumerate() {
+            match std::str::from_utf8(part).ok().and_then(|p| p.parse::<usize>().ok()).and_then(|p| numbers.get(p)) {
+                Some(n) if i % 2 == 1 => out.extend(n.to_string().bytes()),
+                _ => out.extend(part),
+            }
         }
-        let mut text = String::from_utf8_lossy(text).into_owned();
-        for (i, n) in numbers.iter().enumerate().skip(1) {
-            text = text.replace(&format!("@{i}@"), &n.to_string());
-        }
-        text.into_bytes()
+        out
     };
     match body {
         Body::Plain(text) => Body::Plain(fill(text)),
