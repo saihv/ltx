@@ -237,8 +237,8 @@ second line, with difficult words like supercalifragilistic and official affluen
 \begin{figure}[t]\centering\fbox{A picture}\caption{A caption with $x$}\label{f}\end{figure}
 \begin{equation} E = mc^2 \end{equation}
 \begin{itemize}\item One\item Two\end{itemize}
-\section*{Unnumbered}
-\begin{table}\caption{Before}\label{t}\begin{tabular}{ll}a&b\\c&d\end{tabular}\end{table}
+\section*{Unnumbered}\section{Two \label{b}}
+\begin{table}\caption{Before\index{x}\label{t}}\begin{tabular}{ll}a&b\\c&d\end{tabular}\end{table}
 \begin{center}Centred\end{center}\subsection{Deeper} More text\footnote{A note.} here.\par\addvspace{12pt}
 \tableofcontents\listoffigures
 \end{document}
@@ -268,6 +268,31 @@ second line, with difficult words like supercalifragilistic and official affluen
         let (seen, unseen) = (pages(false), pages(true));
         assert!(streams(&seen).len() > 2);
         assert!(streams(&seen) == streams(&unseen), "{preamble}: the page streams differ");
+    }
+}
+
+/// What we ask of LaTeX must not trip over what a paper does quietly.
+#[test]
+fn the_probe_brings_no_errors() {
+    for package in ["", r"\usepackage{fontspec}"] {
+        let dir = project(&[(
+            "main.tex",
+            &format!(
+                r"\documentclass{{article}}{package}
+\makeatletter
+\def\author@{{\@latex@warning@no@line{{No author}}}}\xdef\kept{{\author@}}
+\long\def\footnote#1{{\@ifnextchar[{{\@gobble}}{{\stepcounter{{footnote}}\footnotemark}}}}
+\def\addcontentsline#1#2#3{{}}
+\makeatother
+\begin{{document}}
+\section{{One\footnote{{A note.}} \label{{one}}}}
+Text in \ref{{one}}.
+\end{{document}}
+"
+            ),
+        )]);
+        let report = build(dir.path());
+        assert_eq!(codes(&report), [""; 0], "{report}");
     }
 }
 

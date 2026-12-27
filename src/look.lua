@@ -467,15 +467,18 @@ end
 
 latex[#latex + 1] = [[
 \expandafter\let\expandafter\ltx@warning\csname GenericWarning \endcsname
+\let\ltx@message\relax
+\protected\def\ltx@heard{\directlua{look.warning()}}%
 \expandafter\def\csname GenericWarning \endcsname#1#2{%
   \begingroup\let\MessageBreak\space\set@display@protect
-  \xdef\ltx@message{#2\on@line.}\directlua{look.warning()}\endgroup
+  \protected\xdef\ltx@message{#2\on@line.}\ltx@heard\endgroup
   \ltx@warning{#1}{#2}}%
 \AddToHook{begindocument/end}{%
   \directlua{look.geometry(\if@twocolumn true\else false\fi)}%
   \let\ltx@contents\addcontentsline
   \def\addcontentsline#1#2#3{%
-    \begingroup\protected@xdef\ltx@title{#3}\endgroup
+    \begingroup\let\label\@gobble@om\let\index\@gobble@som\let\glossary\@gobble@om\let\footnote\@gobble@om
+    \protected@xdef\ltx@title{#3}\endgroup
     \directlua{look.contents("#1","#2")}%
     \ltx@contents{#1}{#2}{#3}%
     \directlua{look.contents_done()}}}%
