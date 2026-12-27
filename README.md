@@ -70,8 +70,8 @@ waits for its packages: the example took 8 s on that Mac, from nothing to a PDF.
 
 ## Limits
 
-This is version 0.1. Its tests pass on macOS, Linux and Windows. Of 100 random papers from
-arXiv, 89 came with LaTeX, and 84 of those (94%) built without an error.
+This is version 0.1. Its tests pass on macOS, Linux and Windows. Of 1,000 random papers
+from arXiv, 896 came with LaTeX, and 853 of those (95%) built without an error.
 
 - OpenType fonts load by file name, such as `texgyretermes-regular.otf`. Family names do
   not work yet.
