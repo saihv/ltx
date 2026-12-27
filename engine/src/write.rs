@@ -3,17 +3,19 @@
 use crate::fonts::Fonts;
 use crate::paint::{number, paint, Note, Painted, Paints};
 use crate::pdf::{Action, Dest, Fit, Object, Page};
+use crate::session::{digest, hash};
 use crate::tex::*;
 use std::collections::{BTreeMap, HashMap};
 use std::io::Write;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 /// An object ready to be written.
+#[derive(Clone)]
 pub enum Body {
     Plain(Vec<u8>),
     /// A dictionary without its brackets, and data that is already as it says.
-    Stream(Vec<u8>, Vec<u8>),
+    Stream(Vec<u8>, Arc<Vec<u8>>),
 }
 
 pub fn squeeze(data: &[u8], level: u32) -> Vec<u8> {
@@ -76,7 +78,15 @@ pub fn pdf(tex: &mut Tex) -> (Vec<u8>, Vec<String>) {
     let mut book = Book { bodies: BTreeMap::new(), last: tex.pdf.last_object };
 
     // Fonts first, as painting needs their widths.
-    let mut fonts = Fonts::new(&tex.host, &tex.pdf.maps);
+    let mut cache = tex.keeper.as_mut().map(|k| std::mem::take(&mut k.cache)).unwrap_or_default();
+    let maps = hash(&tex.pdf.maps);
+    let mut fonts = match cache.fonts.take() {
+        Some((key, fonts)) if key == maps => fonts,
+        _ => {
+            cache.embedded.clear();
+            Fonts::new(&tex.host, &tex.pdf.maps)
+        }
+    };
     let mut faces = HashMap::new();
     for f in 1..=tex.font_ptr {
         if !tex.font_used[f as usize] {
@@ -84,8 +94,8 @@ pub fn pdf(tex: &mut Tex) -> (Vec<u8>, Vec<String>) {
         }
         let name = String::from_utf8_lossy(&tex.pool_bytes(tex.font_name[f as usize])).into_owned();
         let mut widths = vec![0; 256];
-        for c in tex.font_bc[f as usize]..=tex.font_ec[f as usize].min(255) {
-            widths[c as usize] = tex.char_wide(f, c);
+        for c in tex.font_bc[f as usize]..=tex.font_ec[f as usize] {
+            widths[usize::from(c)] = tex.char_wide(f, c.into());
         }
         let by = tex.extra.fonts.get(f as usize).map_or(0, |x| x.by);
         let spaced = tex.pdf.aliases.get(&f).map_or(0, |a| a.1);
@@ -102,17 +112,19 @@ pub fn pdf(tex: &mut Tex) -> (Vec<u8>, Vec<String>) {
         link_margin: tex.pdf_dimen("pdflinkmargin"),
         dest_margin: tex.pdf_dimen("pdfdestmargin"),
     };
-    let all: Vec<&Page> = state.pages.iter().chain(state.forms.values().map(|f| &f.page)).collect();
-    let painted: Vec<(Painted, Vec<u8>)> = each(&all, |page| {
+    let all: Vec<&Page> = state.pages.iter().map(|p| &**p).chain(state.forms.values().map(|f| &f.page)).collect();
+    let painted: Vec<(Painted, u64, Arc<Vec<u8>>)> = each(&all, |page| {
         let mut done = paint(&paints, page);
         let data = std::mem::take(&mut done.out);
-        let data = if level > 0 { squeeze(&data, level) } else { data };
-        (done, data)
+        let key = digest(&data) ^ u64::from(level);
+        let data = cache.squeezed(key).unwrap_or_else(|| Arc::new(if level > 0 { squeeze(&data, level) } else { data }));
+        (done, key, data)
     });
+    cache.keep(painted.iter().map(|p| (p.1, p.2.clone())));
 
     // Font programs, with only what was used.
     let mut used: BTreeMap<usize, [bool; 256]> = BTreeMap::new();
-    for (done, _) in &painted {
+    for (done, ..) in &painted {
         for (&program, chars) in &done.programs {
             let all = used.entry(program).or_insert([false; 256]);
             all.iter_mut().zip(chars).for_each(|(a, c)| *a |= c);
@@ -126,18 +138,23 @@ pub fn pdf(tex: &mut Tex) -> (Vec<u8>, Vec<String>) {
     }
     let programs: Vec<(usize, [bool; 256])> = used.into_iter().collect();
     let embedded = each(&programs, |(i, used)| {
+        if let Some(same) = cache.embedded.get(&(*i, *used)) {
+            return Ok(same.clone());
+        }
         let font = fonts.programs[*i].embed(used)?;
         let file = if level > 0 { squeeze(&font.file, level) } else { font.file.clone() };
-        Ok::<_, String>((font, file))
+        Ok::<_, String>(Arc::new((font, Arc::new(file))))
     });
+    cache.embedded = programs.iter().zip(&embedded).filter_map(|(p, e)| Some((*p, e.as_ref().ok()?.clone()))).collect();
     let filter = if level > 0 { "/Filter /FlateDecode " } else { "" };
     let map_unicode = tex.pdf_int("pdfgentounicode") > 0;
     let mut font_objects = HashMap::new();
     for ((program, used), made) in programs.iter().zip(embedded) {
         let object = match made {
-            Ok((font, file)) => {
+            Ok(made) => {
+                let (font, file) = &*made;
                 let lengths: String = font.lengths.iter().enumerate().map(|(i, l)| format!("/Length{} {l} ", i + 1)).collect();
-                let file = book.add(Body::Stream(format!("{filter}{lengths}").into(), file));
+                let file = book.add(Body::Stream(format!("{filter}{lengths}").into(), file.clone()));
                 let descriptor =
                     book.plain(format!("<< /Type /FontDescriptor /FontName /{} {} {} {file} 0 R >>", font.name, font.descriptor, font.key));
                 let first = used.iter().position(|&u| u).unwrap_or(0);
@@ -163,7 +180,7 @@ pub fn pdf(tex: &mut Tex) -> (Vec<u8>, Vec<String>) {
                 }
                 if map_unicode {
                     let map = to_unicode(&font.name, &font.glyphs, &state.unicode);
-                    let n = book.add(Body::Stream(filter.into(), if level > 0 { squeeze(&map, level) } else { map }));
+                    let n = book.add(Body::Stream(filter.into(), Arc::new(if level > 0 { squeeze(&map, level) } else { map })));
                     encoding += &format!("/ToUnicode {n} 0 R ");
                 }
                 book.plain(format!(
@@ -179,15 +196,26 @@ pub fn pdf(tex: &mut Tex) -> (Vec<u8>, Vec<String>) {
         font_objects.insert(*program, object);
     }
 
+    let mut images = HashMap::new();
     for (&n, image) in &state.images {
-        let mut more = |body| book.add(body);
-        match crate::image::body(image, level, &mut more) {
-            Ok(body) => {
-                book.bodies.insert(n, body);
-            }
-            Err(why) => troubles.push(why),
+        let key = digest(&image.file) ^ hash((&image.attr, image.page, level));
+        let made = match cache.images.get(&key) {
+            Some(made) => made.clone(),
+            None => match crate::image::bodies(image, level) {
+                Ok(made) => Arc::new(made),
+                Err(why) => {
+                    troubles.push(why);
+                    continue;
+                }
+            },
+        };
+        let numbers: Vec<i32> = (0..made.len()).map(|i| if i == 0 { n } else { book.reserve() }).collect();
+        for (i, body) in made.iter().enumerate() {
+            book.bodies.insert(numbers[i], with_numbers(body, &numbers));
         }
+        images.insert(key, made);
     }
+    cache.images = images;
 
     // Pages, a few to a branch of their tree.
     let resources = |done: &Painted, own: &[u8]| {
@@ -214,7 +242,7 @@ pub fn pdf(tex: &mut Tex) -> (Vec<u8>, Vec<String>) {
     let branches: Vec<i32> = page_objects.chunks(32).map(|_| book.reserve()).collect();
     let mut dests: BTreeMap<Dest, (usize, usize, [i64; 4])> = BTreeMap::new();
     for (i, page) in state.pages.iter().enumerate() {
-        let (done, data) = painted.next().unwrap();
+        let (done, _, data) = painted.next().unwrap();
         let content = book.add(Body::Stream(filter.into(), data));
         let mut dict = Vec::from("<< /Type /Page ");
         dict.extend(format!("/Contents {content} 0 R ").bytes());
@@ -266,7 +294,7 @@ pub fn pdf(tex: &mut Tex) -> (Vec<u8>, Vec<String>) {
         }
     }
     for (&n, form) in &state.forms {
-        let (done, data) = painted.next().unwrap();
+        let (done, _, data) = painted.next().unwrap();
         let mut dict = Vec::from("/Type /XObject /Subtype /Form /BBox [0 0 ");
         dict.extend(bp(form.page.size.0));
         dict.push(b' ');
@@ -371,9 +399,9 @@ pub fn pdf(tex: &mut Tex) -> (Vec<u8>, Vec<String>) {
         let body = match object {
             Object::Plain(text) => Body::Plain(text.clone()),
             Object::Stream { attr, data } if level > 0 && crate::fonts::find(attr, b"/Filter").is_none() => {
-                Body::Stream([&attr[..], b" ", filter.as_bytes()].concat(), squeeze(data, level))
+                Body::Stream([&attr[..], b" ", filter.as_bytes()].concat(), Arc::new(squeeze(data, level)))
             }
-            Object::Stream { attr, data } => Body::Stream(attr.clone(), data.clone()),
+            Object::Stream { attr, data } => Body::Stream(attr.clone(), Arc::new(data.clone())),
         };
         book.bodies.insert(n, body);
     }
@@ -401,7 +429,29 @@ pub fn pdf(tex: &mut Tex) -> (Vec<u8>, Vec<String>) {
     let major = tex.pdf_int("pdfmajorversion").max(1);
     let packed = tex.pdf_int("pdfobjcompresslevel") > 0 && (major > 1 || minor >= 5) && level > 0;
     let trailer = [format!("/Root {catalog} 0 R /Info {info} 0 R ").as_bytes(), &state.trailer].concat();
+    cache.fonts = Some((maps, fonts));
+    if let Some(keeper) = &mut tex.keeper {
+        keeper.cache = cache;
+    }
     (serialize(book, &format!("{major}.{minor}"), packed, level, &trailer), troubles)
+}
+
+/// Fill in the objects that parts of an image refer to as @1@ and so on.
+fn with_numbers(body: &Body, numbers: &[i32]) -> Body {
+    let fill = |text: &Vec<u8>| {
+        if numbers.len() < 2 {
+            return text.clone();
+        }
+        let mut text = String::from_utf8_lossy(text).into_owned();
+        for (i, n) in numbers.iter().enumerate().skip(1) {
+            text = text.replace(&format!("@{i}@"), &n.to_string());
+        }
+        text.into_bytes()
+    };
+    match body {
+        Body::Plain(text) => Body::Plain(fill(text)),
+        Body::Stream(dict, data) => Body::Stream(fill(dict), data.clone()),
+    }
 }
 
 fn bp(sp: i32) -> Vec<u8> {
@@ -556,7 +606,7 @@ fn serialize(mut book: Book, version: &str, packed: bool, level: u32, trailer: &
         });
         for (part, (first, data)) in parts.iter().zip(squeezed) {
             let dict = format!("/Type /ObjStm /N {} /First {first} /Filter /FlateDecode ", part.len());
-            let n = book.add(Body::Stream(dict.into(), data));
+            let n = book.add(Body::Stream(dict.into(), Arc::new(data)));
             part.iter().enumerate().for_each(|(i, (m, _))| drop(places.insert(*m, (2, n as usize, i))));
         }
     }
@@ -569,7 +619,7 @@ fn serialize(mut book: Book, version: &str, packed: bool, level: u32, trailer: &
                 out.extend(b"<< ");
                 out.extend(dict);
                 out.extend(format!(" /Length {} >>\nstream\n", data.len()).bytes());
-                out.extend(data);
+                out.extend(&**data);
                 out.extend(b"\nendstream");
             }
         }

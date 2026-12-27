@@ -107,7 +107,7 @@ pub struct Pdf {
     spans: Vec<(u32, u32)>,
     pub last_object: i32,
     pub objects: BTreeMap<i32, Object>,
-    pub pages: Vec<Page>,
+    pub pages: Vec<Arc<Page>>,
     page_objects: HashMap<i32, i32>,
     pub fonts: BTreeMap<i32, i32>,
     /// Fonts made from others: which, and how far their letters are spaced.
@@ -297,9 +297,9 @@ impl Tex {
     fn take_dvi(&mut self) -> Vec<u8> {
         let mut dvi = self.host.take_page();
         if self.dvi_limit == self.half_buf {
-            dvi.extend(self.dvi_buf[self.half_buf as usize..self.size.dvi_buf_size as usize].iter().map(|&b| b as u8));
+            dvi.extend(&self.dvi_buf[self.half_buf as usize..self.size.dvi_buf_size as usize]);
         }
-        dvi.extend(self.dvi_buf[..self.dvi_ptr as usize].iter().map(|&b| b as u8));
+        dvi.extend(&self.dvi_buf[..self.dvi_ptr as usize]);
         self.dvi_limit = self.size.dvi_buf_size;
         (self.dvi_ptr, self.dvi_offset, self.dvi_gone) = (0, 0, 0);
         dvi
@@ -341,7 +341,7 @@ impl Tex {
         }
         let object = self.pdf.page_object(self.pdf.pages.len() as i32 + 1);
         let (attr, resources) = (self.pdf_toks(1), self.pdf_toks(2));
-        self.pdf.pages.push(Page { dvi, size: (wide, high), origin, attr, resources, object });
+        self.pdf.pages.push(Arc::new(Page { dvi, size: (wide, high), origin, attr, resources, object }));
     }
 
     /// The end: write the PDF and say so.

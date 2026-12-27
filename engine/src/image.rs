@@ -116,8 +116,19 @@ impl Jpeg {
     }
 }
 
-/// The image as an object, with `more` to add any others it needs.
-pub fn body(image: &Image, level: u32, more: &mut dyn FnMut(Body) -> i32) -> Result<Body, String> {
+/// The image as an object, and after it any others it needs. It refers to the first of
+/// those as object @1@, and so on.
+pub fn bodies(image: &Image, level: u32) -> Result<Vec<Body>, String> {
+    let mut others = Vec::new();
+    let mut more = |body| {
+        others.push(body);
+        format!("@{}@", others.len())
+    };
+    let body = body(image, level, &mut more)?;
+    Ok(std::iter::once(body).chain(others).collect())
+}
+
+fn body(image: &Image, level: u32, more: &mut dyn FnMut(Body) -> String) -> Result<Body, String> {
     let file = &image.file[..];
     let attr = String::from_utf8_lossy(&image.attr);
     if let Some(jpeg) = Jpeg::read(file) {
@@ -129,7 +140,7 @@ pub fn body(image: &Image, level: u32, more: &mut dyn FnMut(Body) -> i32) -> Res
         };
         let (w, h) = (jpeg.width, jpeg.height);
         let dict = format!("/Type /XObject /Subtype /Image /Width {w} /Height {h} /ColorSpace {space} /BitsPerComponent 8 {decode}/Filter /DCTDecode {attr}");
-        return Ok(Body::Stream(dict.into(), file.to_vec()));
+        return Ok(Body::Stream(dict.into(), file.to_vec().into()));
     }
     let png = Png::read(file).ok_or("an image is damaged")?;
     let (w, h) = (png.width, png.height);
@@ -142,7 +153,7 @@ pub fn body(image: &Image, level: u32, more: &mut dyn FnMut(Body) -> i32) -> Res
             2 => ("/DeviceRGB".to_string(), 3),
             _ => {
                 let palette = Png::chunks(file).find(|c| c.0 == b"PLTE").ok_or("a PNG has no palette")?.1;
-                let n = more(Body::Stream(b"/Filter /FlateDecode ".to_vec(), squeeze(palette, level.max(1))));
+                let n = more(Body::Stream(b"/Filter /FlateDecode ".to_vec(), squeeze(palette, level.max(1)).into()));
                 (format!("[/Indexed /DeviceRGB {} {n} 0 R]", palette.len() / 3 - 1), 1)
             }
         };
@@ -151,7 +162,7 @@ pub fn body(image: &Image, level: u32, more: &mut dyn FnMut(Body) -> i32) -> Res
             "/Type /XObject /Subtype /Image /Width {w} /Height {h} /ColorSpace {space} /BitsPerComponent {bits} /Filter /FlateDecode \
              /DecodeParms << /Predictor 15 /Colors {parts} /BitsPerComponent {bits} /Columns {w} >> {attr}"
         );
-        return Ok(Body::Stream(dict.into(), data));
+        return Ok(Body::Stream(dict.into(), data.into()));
     }
     let mut decoder = png::Decoder::new(std::io::Cursor::new(file));
     decoder.set_transformations(png::Transformations::normalize_to_color8());
@@ -171,10 +182,10 @@ pub fn body(image: &Image, level: u32, more: &mut dyn FnMut(Body) -> i32) -> Res
         pixels = pixels.chunks_exact(parts + 1).flat_map(|p| p[..parts].iter().copied()).collect();
         if clear.iter().any(|&a| a != 255) {
             let dict = format!("/Type /XObject /Subtype /Image /Width {w} /Height {h} /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /FlateDecode ");
-            mask = format!("/SMask {} 0 R ", more(Body::Stream(dict.into(), squeeze(&clear, level.max(1)))));
+            mask = format!("/SMask {} 0 R ", more(Body::Stream(dict.into(), squeeze(&clear, level.max(1)).into())));
         }
     }
     let space = if parts == 1 { "/DeviceGray" } else { "/DeviceRGB" };
     let dict = format!("/Type /XObject /Subtype /Image /Width {w} /Height {h} /ColorSpace {space} /BitsPerComponent 8 {mask}/Filter /FlateDecode {attr}");
-    Ok(Body::Stream(dict.into(), squeeze(&pixels, level.max(1))))
+    Ok(Body::Stream(dict.into(), squeeze(&pixels, level.max(1)).into()))
 }

@@ -639,6 +639,19 @@ Web.constant_node = constant_node
 INT, BOOL, REAL, CHAR, WORD, TEXT, UNIT = "int", "bool", "real", "char", "word", "text", "unit"
 RUST = {INT: "i32", BOOL: "bool", REAL: "f64", CHAR: "u8", WORD: "Word"}
 BUILTIN = {"integer": INT, "boolean": BOOL, "real": REAL, "char": CHAR, "text_char": CHAR, "glue_ratio": REAL}
+BYTES = ["packed_ascii_code", "ascii_code", "eight_bits"]
+# How much of each large array is in use, for checkpoints. Memory has two parts in use,
+# at both ends; what only INITEX needs is never kept.
+FONT_TABLES = """font_check font_size font_dsize font_params font_name font_area font_bc font_ec font_glue hyphen_char
+skew_char bchar_label font_bchar font_false_bchar char_base width_base height_base depth_base italic_base lig_kern_base
+kern_base exten_base param_base""".split()
+USED = {
+    "buffer": "self.first.max(self.cur_input.limit_field + 1) + 1", "str_pool": "self.pool_ptr", "str_start": "self.str_ptr + 1",
+    "mem": "self.lo_mem_max + 1", "save_stack": "self.save_ptr + 1", "input_stack": "self.input_ptr + 1",
+    "param_stack": "self.param_ptr + 1", "nest": "self.nest_ptr + 1", "font_info": "self.fmem_ptr", "dvi_buf": "self.dvi_ptr",
+    "trie": "self.trie_max + 1", "hyf_distance": "self.trie_op_ptr", "hyf_num": "self.trie_op_ptr", "hyf_next": "self.trie_op_ptr",
+} | {t: "self.font_ptr + 1" for t in FONT_TABLES} | {
+    t: "0" for t in "trie_op_hash trie_op_lang trie_op_val trie_c trie_o trie_l trie_r trie_hash trie_taken".split()}
 WORDS = {"memory_word", "two_halves", "four_quarters"}
 FILES = {"term_out", "log_file", "write_file"}
 
@@ -686,7 +699,9 @@ class Rust:
                 low = self.types.get(low[1], ("range", ("num", 0), ("num", 255)))  # char
             # Memory may begin above 0; start its array at 0 all the same, and never subtract.
             first = ("num", 0) if low[1] == ("name", "mem_min") else low[1]
-            return ("array", first, low[2], self.kind(t[2]))
+            # Codes that fit in a byte take a byte.
+            element = CHAR if t[2] in [("named", n) for n in BYTES] else self.kind(t[2])
+            return ("array", first, low[2], element)
         if t[0] == "file":
             return ("file", None)
         fail(f"odd type {t}")
@@ -786,9 +801,10 @@ class Rust:
             left = left if ka == REAL else f"f64::from({self.bare(left)})"
             right = right if kb == REAL else f"f64::from({self.bare(right)})"
             ka = kb = REAL
-        elif CHAR in (ka, kb) and ka != kb:
+        elif CHAR in (ka, kb) and (ka != kb or op in "+-*divmod"):
             left = f"i32::from({left})" if ka == CHAR and a[0] != "text" else left
             right = f"i32::from({right})" if kb == CHAR and b[0] != "text" else right
+            ka = INT
         if op in ("=", "<>", "<", ">", "<=", ">="):
             # `a as i32 < b` would not parse; nothing here ends in a cast.
             return f"{left} {({'=': '==', '<>': '!='}).get(op, op)} {right}", BOOL
@@ -869,8 +885,8 @@ class Rust:
                     codes.append(self.file(arg))
                     continue
                 code, k = self.expr(arg)
-                if i < len(params) and params[i] == REAL and k == INT:
-                    code = f"f64::from({code})"
+                if i < len(params):
+                    code = self.coerce(code, k, params[i])
                 codes.append(code)
             if any(self.calls(a) for a in args):
                 names = [self.temp() for _ in codes]
@@ -1156,18 +1172,31 @@ class Rust:
                 for n, ft in t[1]:
                     self.emit(f"pub {rename(n)}: {self.rust_type(self.kind(ft))},")
                 self.emit("}\n")
-        self.emit("/// A TeX, running or at rest.\n#[derive(Clone)]\npub struct Tex {\npub host: Host,\npub extra: crate::primitives::Extra,\npub pdf: crate::pdf::Pdf,\npub size: Sizes,")
+        self.emit("/// A TeX, running or at rest.\npub struct Tex {\npub host: Host,\npub extra: crate::primitives::Extra,\npub pdf: crate::pdf::Pdf,\n/// Who takes checkpoints, if anyone does.\npub keeper: Option<Box<crate::session::Keeper>>,\npub size: Sizes,")
         is_file = lambda k: k[0] == "file" or k[0] == "array" and k[3][0] == "file"
         fields = {n: k for n, k in self.globals.items() if not is_file(k)}  # files belong to the host
         for name, kind in fields.items():
             self.emit(f"pub {rename(name)}: {self.rust_type(kind)},")
-        self.emit("}\n\nimpl Tex {\npub fn new(host: Host, size: Sizes) -> Self {\nSelf {\nhost,\nextra: Default::default(),\npdf: Default::default(),")
+        self.emit("}\n\nimpl Tex {\npub fn new(host: Host, size: Sizes) -> Self {\nSelf {\nhost,\nextra: Default::default(),\npdf: Default::default(),\nkeeper: None,")
         self.owner = ""
         for name, kind in fields.items():
             self.emit(f"{rename(name)}: {self.zero(kind)},")
         self.owner = "self."
         self.emit("size,")
         self.emit("}\n}\n")
+        self.emit("/// Copy what is in use, except the upper part of memory.\npub(crate) fn kept(&self) -> Self {\nSelf {")
+        self.emit("host: self.host.clone(),\nextra: self.extra.clone(),\npdf: self.pdf.clone(),\nkeeper: None,\nsize: self.size.clone(),")
+        arrays = [n for n, k in fields.items() if k[0] == "array" and k not in RUST]
+        for name in fields:
+            use = f"[..({USED[name]}) as usize].to_vec()" if name in USED else ".clone()"
+            self.emit(f"{rename(name)}: self.{rename(name)}{use},")
+        self.emit("}\n}\n")
+        self.emit("/// Go back to what was kept.\npub(crate) fn restore(&mut self, kept: &Self) {")
+        self.emit("self.host = kept.host.clone();\nself.extra = kept.extra.clone();\nself.pdf = kept.pdf.clone();")
+        for name in fields:
+            n = rename(name)
+            self.emit(f"self.{n}[..kept.{n}.len()].clone_from_slice(&kept.{n});" if name in arrays else f"self.{n} = kept.{n}.clone();")
+        self.emit("}\n")
         for r in self.routines.values():
             if r["name"] not in HOST and not r["forward"]:
                 self.routine(r)

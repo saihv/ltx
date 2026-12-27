@@ -1,5 +1,6 @@
 //! What Knuth's source leaves to the machine: words of memory, files, the terminal.
 
+use crate::session::Seen;
 use crate::tex::*;
 use std::collections::{HashMap, VecDeque};
 use std::io::{BufRead, Write};
@@ -15,7 +16,7 @@ pub(crate) const INFINITY: i32 = 0o17777777777;
 pub(crate) const BOX_VAL: i32 = 4;
 
 /// One word of TeX's memory: a number, a ratio, two halves or four quarters.
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Default, PartialEq, Eq, bytemuck::Zeroable)]
 #[repr(transparent)]
 pub struct Word(u64);
 
@@ -77,8 +78,9 @@ impl Word {
     }
 }
 
-pub fn zeros<T: Clone + Default>(count: i32) -> Vec<T> {
-    vec![T::default(); count as usize]
+/// Room for so many, all zero. It costs nothing until it is used.
+pub fn zeros<T: bytemuck::Zeroable>(count: i32) -> Vec<T> {
+    bytemuck::zeroed_vec(count as usize)
 }
 
 /// Pascal rounds halves away from zero, as `f64::round` does.
@@ -255,6 +257,11 @@ impl Now {
 /// Where files come from and go to.
 pub trait World: Send + Sync {
     fn read(&self, name: &str, kind: Kind) -> Option<File>;
+    /// Something that changes when `read` would give something else; none if it would
+    /// give nothing. Reading and hashing always works, but asking may be quicker.
+    fn stamp(&self, name: &str, kind: Kind) -> Option<u64> {
+        self.read(name, kind).map(|f| crate::session::hash((&f.name, crate::session::digest(&f.bytes))))
+    }
     fn modified(&self, _name: &str) -> Option<Now> {
         None
     }
@@ -277,7 +284,8 @@ impl World for Folder {
     }
 
     fn write(&self, name: &str, bytes: &[u8]) -> bool {
-        std::fs::write(self.0.join(name), bytes).is_ok()
+        let path = self.0.join(name);
+        std::fs::read(&path).is_ok_and(|old| old == bytes) || std::fs::write(path, bytes).is_ok()
     }
 
     fn ask(&self) -> Option<Vec<u8>> {
@@ -314,6 +322,8 @@ pub enum Stream {
 pub struct Reader {
     bytes: Arc<[u8]>,
     at: usize,
+    /// Which of the files seen this is.
+    seen: usize,
 }
 
 impl Reader {
@@ -366,7 +376,7 @@ impl Words {
         self.out.extend(self.window.0.to_le_bytes());
     }
     pub fn get(&mut self) {
-        let Reader { bytes, at } = &mut self.file;
+        let Reader { bytes, at, .. } = &mut self.file;
         self.window = Word(bytes.get(*at..*at + 8).map_or(0, |b| u64::from_le_bytes(b.try_into().unwrap())));
         *at += 8;
     }
@@ -389,6 +399,8 @@ pub struct Host {
     page: Vec<u8>,
     /// The name of the last file found.
     pub(crate) found: String,
+    /// Every file asked for so far, in order, whether it was there or not.
+    seen: Vec<Seen>,
     pub tfm_file: Reader,
     pub fmt_file: Words,
 }
@@ -404,14 +416,59 @@ impl Host {
             paged: false,
             page: Vec::new(),
             found: String::new(),
+            seen: Vec::new(),
             tfm_file: Reader::default(),
             fmt_file: Words::default(),
         }
     }
 
+    /// Read a file, remembering that it was asked for.
+    fn read(&mut self, name: &str, kind: Kind) -> Option<(File, usize)> {
+        let file = self.world.read(name, kind);
+        let stamp = self.world.stamp(name, kind);
+        let seen = Seen { name: name.into(), kind, stamp };
+        let index = self.seen.iter().rposition(|s| *s == seen).unwrap_or_else(|| {
+            self.seen.push(seen);
+            self.seen.len() - 1
+        });
+        file.map(|f| (f, index))
+    }
+
     /// The bytes of a file that a document names, tried as it is and then as TeX.
-    pub(crate) fn bytes_of(&self, name: &str) -> Option<Arc<[u8]>> {
-        self.world.read(name, Kind::Tex).or_else(|| self.world.read(&format!("{name}.tex"), Kind::Tex)).map(|f| f.bytes)
+    pub(crate) fn bytes_of(&mut self, name: &str) -> Option<Arc<[u8]>> {
+        self.read(name, Kind::Tex).or_else(|| self.read(&format!("{name}.tex"), Kind::Tex)).map(|f| f.0.bytes)
+    }
+
+    /// Whether all that was read, as far as it was read, is still the same.
+    pub(crate) fn still_good(&self) -> bool {
+        self.seen.iter().enumerate().all(|(i, seen)| {
+            let open = || self.readers.values().find(|r| r.seen == i);
+            self.world.stamp(&seen.name, seen.kind) == seen.stamp
+                || open().is_some_and(|old| {
+                    self.world.read(&seen.name, seen.kind).is_some_and(|new| new.bytes.get(..old.at) == Some(&old.bytes[..old.at]))
+                })
+        })
+    }
+
+    /// Whether nothing that was read has changed since, by this run's own writing.
+    pub(crate) fn settled(&self) -> bool {
+        self.seen.iter().all(|s| self.world.stamp(&s.name, s.kind) == s.stamp)
+    }
+
+    /// Take open files as they are now; what was read of them is the same.
+    pub(crate) fn refresh(&mut self) {
+        for reader in self.readers.values_mut() {
+            let seen = &mut self.seen[reader.seen];
+            if let Some(new) = self.world.read(&seen.name, seen.kind) {
+                reader.bytes = new.bytes;
+                seen.stamp = self.world.stamp(&seen.name, seen.kind);
+            }
+        }
+    }
+
+    pub(crate) fn next_line(&self, stream: Stream) -> Option<&[u8]> {
+        let reader = self.readers.get(&stream)?;
+        reader.bytes.get(reader.at..)?.split(|&b| b == b'\n').next()
     }
 
     pub(crate) fn font_file(&self, name: &str) -> Option<Arc<[u8]>> {
@@ -463,7 +520,21 @@ impl Tex {
 
     /// Run to the end, however it ends, and say how it went: 0 is spotless, 3 is fatal.
     pub fn go(&mut self) -> i32 {
-        let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.run()));
+        self.until_the_end(Tex::run)
+    }
+
+    /// Go on from a moment between two commands.
+    pub(crate) fn resume(&mut self) -> i32 {
+        self.until_the_end(|tex| {
+            tex.resuming = true;
+            tex.main_control();
+            tex.final_cleanup();
+            tex.close_files_and_terminate();
+        })
+    }
+
+    fn until_the_end(&mut self, work: impl FnOnce(&mut Tex)) -> i32 {
+        let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| work(self)));
         if let Err(thrown) = run {
             if !thrown.is::<Left>() {
                 self.host.flush();
@@ -491,17 +562,20 @@ impl Tex {
         // TeX names its system areas like this. Where they are is the world's business.
         let name = self.name();
         let name = ["TeXinputs:", "TeXfonts:", "TeXformats:"].iter().find_map(|area| name.strip_prefix(area)).unwrap_or(&name);
-        let read = |name: &str| self.host.world.read(name, kind);
-        let file = if self.ltx_on && kind == Kind::Tex {
+        let mut read = |name: &str| self.host.read(name, kind);
+        let (file, seen) = if self.ltx_on && kind == Kind::Tex {
             // `\input name` means name.tex if there is one, and else the name itself.
             let plain = name.strip_suffix(".tex");
             let full = if plain.is_some() { name.to_string() } else { format!("{name}.tex") };
-            read(&full).or_else(|| read(plain.unwrap_or(name)))
+            match read(&full) {
+                None => read(plain.unwrap_or(name)),
+                found => found,
+            }
         } else {
             read(name)
         }?;
         self.host.found = file.name;
-        Some(Reader { bytes: file.bytes, at: 0 })
+        Some(Reader { bytes: file.bytes, at: 0, seen })
     }
 
     pub(crate) fn a_open_in(&mut self, stream: Stream) -> bool {
@@ -523,8 +597,9 @@ impl Tex {
 
     pub(crate) fn a_open_out(&mut self, stream: Stream) -> bool {
         let name = self.name();
-        // Made at once, so that a name we cannot write is refused here and not at the end.
-        self.host.world.write(&name, b"") && {
+        // Knuth's TeX makes it at once. LaTeX rewrites the files it has just read, and those
+        // had better stay as they are until there is something new to put in them.
+        (self.ltx_on || self.host.world.write(&name, b"")) && {
             self.host.writers.insert(stream, (name, Vec::new()));
             true
         }
@@ -566,8 +641,11 @@ impl Tex {
 
     /// The next line into `buffer[first..last]`, without trailing spaces.
     pub(crate) fn input_ln(&mut self, stream: Stream, _bypass_eoln: bool) -> bool {
+        let instead = self.consider(stream);
         let asked;
-        let line = if stream == Stream::TermIn {
+        let line = if instead.is_some() {
+            instead
+        } else if stream == Stream::TermIn {
             self.host.flush();
             asked = self.host.typed.pop_front().or_else(|| self.host.world.ask());
             asked.as_deref()
@@ -611,9 +689,9 @@ impl Tex {
 
     pub(crate) fn write_dvi(&mut self, a: i32, b: i32) {
         if self.host.paged {
-            self.host.page.extend(self.dvi_buf[a as usize..=b as usize].iter().map(|&b| b as u8));
+            self.host.page.extend(&self.dvi_buf[a as usize..=b as usize]);
         } else if let Some((_, bytes)) = self.host.writers.get_mut(&Stream::DviFile) {
-            bytes.extend(self.dvi_buf[a as usize..=b as usize].iter().map(|&b| b as u8));
+            bytes.extend(&self.dvi_buf[a as usize..=b as usize]);
         }
     }
 
@@ -624,7 +702,7 @@ impl Tex {
     pub(crate) fn load_strings(&mut self) {
         for text in POOL {
             for byte in text.bytes() {
-                self.str_pool[self.pool_ptr as usize] = byte.into();
+                self.str_pool[self.pool_ptr as usize] = byte;
                 self.pool_ptr += 1;
             }
             self.make_string();

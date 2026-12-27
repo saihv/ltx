@@ -186,6 +186,48 @@ until cur_cs<>0;
 decr(in_csname);
 @z
 
+--- 
+
+@x
+label restart,done;
+begin restart: get_next;
+@^inner loop@>
+if cur_cmd<=max_command then goto done;
+if cur_cmd>=call then
+  if cur_cmd<end_template then macro_call
+@y
+label restart,done;
+var r:boolean;
+begin r:=at_rest;
+restart: get_next;
+@^inner loop@>
+if cur_cmd<=max_command then goto done;
+at_rest:=false;
+if cur_cmd>=call then
+  if cur_cmd<end_template then macro_call
+@z
+
+--- 
+
+@x
+else expand;
+goto restart;
+done: if cur_cs=0 then cur_tok:=(cur_cmd*@'400)+cur_chr
+else cur_tok:=cs_token_flag+cur_cs;
+end;
+
+@ The |get_x_token| procedure is essentially equivalent to two consecutive
+@y
+else expand;
+at_rest:=r;
+goto restart;
+done: if cur_cs=0 then cur_tok:=(cur_cmd*@'400)+cur_chr
+else cur_tok:=cs_token_flag+cur_cs;
+end;
+
+@ The |get_x_token| procedure is essentially equivalent to two consecutive
+@z
+
 --- etex.ch counts how deep expressions nest, and leaves the limit to us. The rest is ours.
 
 @x
@@ -195,6 +237,8 @@ decr(in_csname);
 @!expand_depth_count:integer; {how deep expressions are nested}
 @!ltx_on:boolean; {are the primitives of \pdfTeX\ available?}
 @!open_links:integer; {links begun and not ended on this page}
+@!at_rest:boolean; {is |main_control| waiting for a token, with nothing half done?}
+@!resuming:boolean; {does |main_control| go on from a checkpoint?}
 @!in_csname:integer; {how many times are we between \.{\\csname} and \.{\\endcsname}?}
 @z
 
@@ -688,6 +732,18 @@ adjust_tail:=adjust_head; just_box:=hpack(q,cur_width,exactly);
 @y
 if spreading then ltx_expand(q,cur_width);
 adjust_tail:=adjust_head; just_box:=hpack(q,cur_width,exactly);
+@z
+
+--- Between commands, when nothing is half done, is when a run can be kept and resumed.
+
+@x
+begin if every_job<>null then begin_token_list(every_job,every_job_text);
+big_switch: get_x_token;@/
+@y
+begin if (every_job<>null)and not resuming then
+  begin_token_list(every_job,every_job_text);
+resuming:=false;
+big_switch: at_rest:=true; get_x_token; at_rest:=false;@/
 @z
 
 --- Leaving vertical mode, or doing nothing.

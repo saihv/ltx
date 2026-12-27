@@ -384,7 +384,7 @@ impl Tex {
     /// Bytes as a new string in TeX's pool.
     pub(crate) fn intern(&mut self, bytes: &[u8]) -> i32 {
         for &b in bytes {
-            self.str_pool[self.pool_ptr as usize] = i32::from(b);
+            self.str_pool[self.pool_ptr as usize] = b;
             self.pool_ptr += 1;
         }
         self.make_string()
@@ -392,7 +392,7 @@ impl Tex {
 
     pub(crate) fn pool_bytes(&self, s: i32) -> Vec<u8> {
         let (from, to) = (self.str_start[s as usize] as usize, self.str_start[s as usize + 1] as usize);
-        self.str_pool[from..to].iter().map(|&c| c as u8).collect()
+        self.str_pool[from..to].to_vec()
     }
 
     fn append(&mut self, tail: &mut i32, token: i32) {
@@ -430,7 +430,7 @@ impl Tex {
         self.selector = NEW_STRING;
         print(self);
         self.selector = selector;
-        let text = self.str_pool[start as usize..self.pool_ptr as usize].iter().map(|&c| c as u8).collect();
+        let text = self.str_pool[start as usize..self.pool_ptr as usize].to_vec();
         self.pool_ptr = start;
         text
     }
@@ -702,7 +702,7 @@ impl Tex {
             let hidden = [b"\x01", &name[..]].concat();
             let first = self.first as usize;
             for (to, &from) in self.buffer[first..].iter_mut().zip(&hidden) {
-                *to = from.into();
+                *to = from;
             }
             let new = std::mem::replace(&mut self.no_new_control_sequence, false);
             cs = self.id_lookup(first as i32, hidden.len() as i32);
@@ -1328,7 +1328,7 @@ impl Tex {
     }
 
     fn dvi_byte(&mut self, byte: i32) {
-        self.dvi_buf[self.dvi_ptr as usize] = byte;
+        self.dvi_buf[self.dvi_ptr as usize] = byte as u8;
         self.dvi_ptr += 1;
         if self.dvi_ptr == self.dvi_limit {
             self.dvi_swap();

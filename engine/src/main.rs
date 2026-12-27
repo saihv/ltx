@@ -3,8 +3,9 @@
 //!     engine --torture                         Knuth's program, in the sizes of his test
 //!     engine --trees DIR:DIR --ini latex.ini   make latex.fmt
 //!     engine --trees DIR:DIR paper.tex         typeset
+//!     engine --trees DIR:DIR --serve paper.tex typeset, and again for each line of input
 
-use engine::{File, Folder, Host, Kind, Now, Sizes, Tex, World};
+use engine::{File, Folder, Host, Kind, Now, Session, Sizes, Tex, World};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -52,6 +53,16 @@ impl World for Trees {
         let path = paths.iter().filter(|p| p.ends_with(name)).min_by_key(|p| rank(p))?;
         Some(File { name: path.to_string_lossy().into(), bytes: std::fs::read(path).ok()?.into() })
     }
+    fn stamp(&self, name: &str, kind: Kind) -> Option<u64> {
+        if kind == Kind::Format {
+            return Some(1);
+        }
+        if let Some(file) = self.here.read(name, kind) {
+            return Some(engine::session::digest(&file.bytes));
+        }
+        // Trees do not change while we run.
+        self.index.contains_key(name.rsplit('/').next()?).then_some(1)
+    }
     fn modified(&self, name: &str) -> Option<Now> {
         let time = std::fs::metadata(name).ok()?.modified().ok()?;
         Some(Now::from_unix(time.duration_since(std::time::UNIX_EPOCH).ok()?.as_secs() as i64))
@@ -79,7 +90,22 @@ fn main() {
         Some(file) => format!("*\\input {file}"),
         None => format!("&{} \\nonstopmode\\input {}", value("--format").unwrap_or("latex".into()), args.last().unwrap()),
     };
-    let mut tex = Tex::latex(world);
-    tex.host.typed.push_back(line.into_bytes());
-    std::process::exit(tex.go());
+    if args.iter().any(|a| a == "--ini") {
+        let mut tex = Tex::latex(world);
+        tex.host.typed.push_back(line.into_bytes());
+        std::process::exit(tex.go());
+    }
+    let mut session = Session::new(world, line);
+    if !args.iter().any(|a| a == "--serve") {
+        std::process::exit(session.typeset().history);
+    }
+    // Typeset now, and again for every line that comes in.
+    loop {
+        let start = std::time::Instant::now();
+        let outcome = session.typeset();
+        eprintln!("{:.1} ms {outcome:?}", start.elapsed().as_secs_f64() * 1000.0);
+        if std::io::stdin().read_line(&mut String::new()).is_ok_and(|n| n == 0) {
+            return;
+        }
+    }
 }

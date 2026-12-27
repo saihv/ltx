@@ -12,9 +12,11 @@ mod md5;
 mod paint;
 mod pdf;
 mod primitives;
+pub mod session;
 #[rustfmt::skip]
 pub mod tex;
 mod write;
 
 pub use host::{File, Folder, Host, Kind, Now, Sizes, World};
+pub use session::{Outcome, Session};
 pub use tex::Tex;
