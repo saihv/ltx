@@ -3,6 +3,7 @@
 //! Written from their documented behaviour, not from pdfTeX's source. `ltx.ch` calls
 //! in here from each place where Knuth's program must know of them.
 
+use serde::{Deserialize, Serialize};
 use crate::host::*;
 use crate::pdf::{Action, Dest, Fit, Link, Object, Where};
 use crate::tex::*;
@@ -227,7 +228,7 @@ impl Node {
 pub const DVI_NODE: i32 = 250;
 
 /// What a font has beyond Knuth's tables.
-#[derive(Clone, Default)]
+#[derive(Clone, Default, Serialize, Deserialize)]
 pub struct FontExtra {
     /// Codes for each character: protrusion left and right, expansion, tags, kerns.
     pub codes: [Vec<i32>; 9],
@@ -274,7 +275,7 @@ impl Kept {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Serialize, Deserialize)]
 struct Meaning {
     command: i32,
     modifier: i32,
@@ -283,13 +284,14 @@ struct Meaning {
 }
 
 /// State of these primitives that is not in Knuth's tables.
-#[derive(Clone)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct Extra {
     meanings: HashMap<Vec<u8>, Meaning>,
     pub fonts: Vec<FontExtra>,
     matched: Vec<Option<(usize, Vec<u8>)>>,
     seed: i32,
     random: u64,
+    #[serde(skip, default = "std::time::Instant::now")]
     timer: std::time::Instant,
     pub last_x: i32,
     pub last_y: i32,

@@ -5,17 +5,22 @@
 //! `\begin{document}`, and now and then after. When the files have changed it goes back
 //! to the last moment by which none of the changes had been read.
 
+use serde::{Deserialize, Serialize};
 use crate::fonts::{Embedded, Fonts};
-use crate::host::{Kind, Stream, World};
+use crate::host::{Host, Kind, Stream, World};
+use crate::pdf::Pdf;
+use crate::primitives::Extra;
 use crate::tex::{Tex, NORMAL};
 use crate::write::Body;
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
+use std::io::Write;
+use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 /// A file that was asked for, and what there was.
-#[derive(Clone, PartialEq)]
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
 pub struct Seen {
     pub name: String,
     pub kind: Kind,
@@ -24,10 +29,26 @@ pub struct Seen {
 
 /// TeX at a moment between two commands, about to read a line of a file.
 struct Point {
-    tex: Tex,
-    /// The upper part of memory, where the one-word nodes are.
-    high: Vec<crate::host::Word>,
+    host: Host,
+    extra: Extra,
+    pdf: Pdf,
+    tables: Tables,
     begins: bool,
+}
+
+/// All of Knuth's tables and variables: made here, or lying in a file from before.
+enum Tables {
+    Made(Vec<u8>),
+    Found(memmap2::Mmap, usize),
+}
+
+impl Tables {
+    fn bytes(&self) -> &[u8] {
+        match self {
+            Tables::Made(bytes) => bytes,
+            Tables::Found(file, start) => &file[*start..],
+        }
+    }
 }
 
 /// What lasts from one run to the next.
@@ -116,12 +137,18 @@ impl Tex {
             return None;
         }
         let start = Instant::now();
-        let mut tex = self.kept();
+        // About as much as the last one, if there was one.
+        let size = keeper.points.last().map_or(1 << 23, |p| p.tables.bytes().len());
+        let mut tables = Vec::with_capacity(size + size / 8);
         // Reading the line will count it again.
-        tex.line -= 1;
-        let high = self.mem[self.hi_mem_min as usize..=self.mem_end as usize].to_vec();
+        self.line -= 1;
+        self.freeze(&mut tables);
+        self.line += 1;
+        let mut host = self.host.clone();
+        host.rest();
+        let point = Point { host, extra: self.extra.clone(), pdf: self.pdf.clone(), tables: Tables::Made(tables), begins };
         let keeper = self.keeper.as_mut().unwrap();
-        keeper.points.push(Point { tex, high, begins });
+        keeper.points.push(point);
         if keeper.points.len() > MOST_POINTS {
             // Every other one goes, but never the first two.
             let mut i = 0;
@@ -134,11 +161,11 @@ impl Tex {
         None
     }
 
-    fn go_back(&mut self, point: &Point) {
-        self.restore(&point.tex);
-        let start = point.tex.hi_mem_min as usize;
-        self.mem[start..start + point.high.len()].copy_from_slice(&point.high);
+    fn go_back(&mut self, point: &Point) -> Option<()> {
+        self.thaw(point.tables.bytes())?;
+        (self.host, self.extra, self.pdf) = (point.host.clone(), point.extra.clone(), point.pdf.clone());
         self.host.refresh();
+        Some(())
     }
 }
 
@@ -159,32 +186,69 @@ pub struct Session {
     /// What to say to TeX first, such as `&latex paper`.
     line: String,
     tex: Option<Tex>,
+    /// What another process left.
+    brought: Option<Box<Keeper>>,
 }
 
 impl Session {
     pub fn new(world: Arc<dyn World>, line: impl Into<String>) -> Self {
-        Session { world, line: line.into(), tex: None }
+        Session { world, line: line.into(), tex: None, brought: None }
+    }
+
+    /// Leave the moment before the document began in a file, for another process to go on
+    /// from. Does nothing if that is where it came from.
+    pub fn leave(&self, path: &Path) -> std::io::Result<()> {
+        let points = self.tex.as_ref().and_then(|t| t.keeper.as_ref()).map_or(&[][..], |k| &k.points);
+        let Some(Point { host, extra, pdf, tables: Tables::Made(tables), .. }) = points.iter().find(|p| p.begins) else {
+            return Ok(());
+        };
+        let state = postcard::to_allocvec(&(host, extra, pdf)).map_err(std::io::Error::other)?;
+        // Another process may be reading the old one: it keeps what it has open.
+        let aside = path.with_extension(std::process::id().to_string());
+        let mut file = std::fs::File::create(&aside)?;
+        file.write_all(&(state.len() as u64).to_le_bytes())?;
+        file.write_all(&state)?;
+        file.write_all(tables)?;
+        std::fs::rename(aside, path)
+    }
+
+    /// Go on from what `leave` left. Only for the same program on the same machine;
+    /// whether the files are still the same is found out when it runs.
+    pub fn bring(&mut self, path: &Path) -> Option<()> {
+        let file = std::fs::File::open(path).ok()?;
+        // SAFETY: the file is only ever replaced as a whole, never written to.
+        let file = unsafe { memmap2::Mmap::map(&file) }.ok()?;
+        let mut rest = &file[..];
+        let state = crate::frozen::get_block(&mut rest)?;
+        let start = file.len() - rest.len();
+        let (mut host, extra, pdf): (Host, Extra, Pdf) = postcard::from_bytes(state).ok()?;
+        host.wake(self.world.clone());
+        let point = Point { host, extra, pdf, tables: Tables::Found(file, start), begins: true };
+        self.brought = Some(Box::new(Keeper { points: vec![point], ..Keeper::default() }));
+        Some(())
     }
 
     /// One run of TeX, from wherever the last one is still good.
     pub fn run(&mut self) -> Outcome {
-        let mut tex = self.tex.take().unwrap_or_else(|| Tex::latex(self.world.clone()));
-        let mut keeper = tex.keeper.take().unwrap_or_default();
-        while keeper.points.last().is_some_and(|p| !p.tex.host.still_good()) {
+        let mut old = self.tex.take();
+        let mut keeper = old.as_mut().and_then(|t| t.keeper.take()).or(self.brought.take()).unwrap_or_default();
+        while keeper.points.last().is_some_and(|p| !p.host.still_good()) {
             keeper.points.pop();
         }
         keeper.last = Some((Instant::now(), Duration::ZERO));
         let mut reused = 0;
-        let history = if let Some(point) = keeper.points.last() {
-            tex.go_back(point);
+        let mut tex = match old {
+            Some(tex) if !keeper.points.is_empty() => tex,
+            _ => Tex::latex(self.world.clone()),
+        };
+        let history = if keeper.points.last().is_some_and(|point| tex.go_back(point).is_some()) {
             reused = tex.pdf.pages.len();
             tex.keeper = Some(keeper);
             tex.resume()
         } else {
-            let mut fresh = Tex::latex(self.world.clone());
-            fresh.host.typed.push_back(self.line.clone().into_bytes());
-            fresh.keeper = Some(keeper);
-            tex = fresh;
+            keeper.points.clear();
+            tex.host.typed.push_back(self.line.clone().into_bytes());
+            tex.keeper = Some(keeper);
             tex.go()
         };
         let outcome = Outcome { history, pages: tex.pdf.pages.len(), reused, unsettled: !tex.host.settled() };

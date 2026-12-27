@@ -1,6 +1,7 @@
 //! What Knuth's source leaves to the machine: words of memory, files, the terminal.
 
-use crate::session::Seen;
+use serde::{Deserialize, Serialize};
+use crate::session::{digest, Seen};
 use crate::tex::*;
 use std::collections::{HashMap, VecDeque};
 use std::io::{BufRead, Write};
@@ -16,7 +17,7 @@ pub(crate) const INFINITY: i32 = 0o17777777777;
 pub(crate) const BOX_VAL: i32 = 4;
 
 /// One word of TeX's memory: a number, a ratio, two halves or four quarters.
-#[derive(Clone, Copy, Default, PartialEq, Eq, bytemuck::Zeroable)]
+#[derive(Clone, Copy, Default, PartialEq, Eq, bytemuck::Zeroable, bytemuck::Pod, Serialize, Deserialize)]
 #[repr(transparent)]
 pub struct Word(u64);
 
@@ -98,7 +99,7 @@ pub(crate) fn scale(x: i32, n: i32, d: i32) -> i32 {
 }
 
 /// How big everything is. Fixed when TeX was compiled, once; chosen at the start now.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Sizes {
     pub mem_min: i32,
     pub mem_bot: i32,
@@ -195,7 +196,7 @@ impl Sizes {
 // --- Files
 
 /// What a file is wanted for, as places to look differ.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum Kind {
     /// Anything that LaTeX reads or includes.
     Tex,
@@ -307,7 +308,7 @@ impl World for Folder {
 }
 
 /// The names TeX has for its files.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum Stream {
     TermIn,
     TermOut,
@@ -321,12 +322,19 @@ pub enum Stream {
 }
 
 /// A file being read. Its bytes are shared, so copying a TeX copies only a position.
-#[derive(Clone, Default)]
+#[derive(Clone, Default, Serialize, Deserialize)]
 pub struct Reader {
+    #[serde(skip, default = "nothing")]
     bytes: Arc<[u8]>,
     at: usize,
     /// Which of the files seen this is.
     seen: usize,
+    /// In a checkpoint, a digest of what had been read of it.
+    read: u64,
+}
+
+fn nothing() -> Arc<[u8]> {
+    Arc::from([])
 }
 
 impl Reader {
@@ -356,7 +364,7 @@ impl Reader {
 }
 
 /// A format file, a word at a time, as Pascal had it: a window on the current word.
-#[derive(Clone, Default)]
+#[derive(Clone, Default, Serialize, Deserialize)]
 pub struct Words {
     window: Word,
     file: Reader,
@@ -389,8 +397,9 @@ impl Words {
 }
 
 /// Everything TeX knows of the outside.
-#[derive(Clone)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct Host {
+    #[serde(skip, default = "nowhere")]
     world: Arc<dyn World>,
     readers: HashMap<Stream, Reader>,
     writers: HashMap<Stream, (String, Vec<u8>)>,
@@ -405,7 +414,13 @@ pub struct Host {
     /// Every file asked for so far, in order, whether it was there or not.
     seen: Vec<Seen>,
     pub tfm_file: Reader,
+    #[serde(skip)]
     pub fmt_file: Words,
+}
+
+/// The world of a host that was brought back, until it is told where it is.
+fn nowhere() -> Arc<dyn World> {
+    Arc::new(Folder(PathBuf::new()))
 }
 
 impl Host {
@@ -450,9 +465,23 @@ impl Host {
                 || open().is_some_and(|old| {
                     self.world
                         .read(&seen.name, seen.kind)
-                        .is_some_and(|new| new.bytes.get(..old.at) == Some(&old.bytes[..old.at]))
+                        .is_some_and(|new| new.bytes.get(..old.at).map(digest) == Some(old.read))
                 })
         })
+    }
+
+    /// Get ready to be kept: remember what was read of open files, not the files.
+    pub(crate) fn rest(&mut self) {
+        for reader in self.readers.values_mut() {
+            reader.read = digest(&reader.bytes[..reader.at]);
+            reader.bytes = nothing();
+        }
+        self.tfm_file = Reader::default();
+        self.fmt_file = Words::default();
+    }
+
+    pub(crate) fn wake(&mut self, world: Arc<dyn World>) {
+        self.world = world;
     }
 
     /// Whether nothing that was read has changed since, by this run's own writing.
@@ -581,7 +610,7 @@ impl Tex {
             read(name)
         }?;
         self.host.found = file.name;
-        Some(Reader { bytes: file.bytes, at: 0, seen })
+        Some(Reader { bytes: file.bytes, at: 0, seen, read: 0 })
     }
 
     pub(crate) fn a_open_in(&mut self, stream: Stream) -> bool {

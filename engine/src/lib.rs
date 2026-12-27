@@ -5,6 +5,7 @@
 //! and the clock. `primitives.rs` adds the commands of pdfTeX, and the rest makes PDF.
 
 mod fonts;
+mod frozen;
 pub mod host;
 mod image;
 mod margins;

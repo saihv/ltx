@@ -3,26 +3,27 @@
 //! TeX's side only ever sees object numbers. Pages are kept as TeX shipped them, and
 //! `write.rs` turns them into PDF, several at once.
 
+use serde::{Deserialize, Serialize};
 use crate::host::NULL_FLAG;
 use crate::primitives::Node;
 use crate::tex::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub enum Where {
     Origin,
     Page,
     Direct,
 }
 
-#[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Debug)]
+#[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Debug, Serialize, Deserialize)]
 pub enum Dest {
     Name(Vec<u8>),
     Number(i32),
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Fit {
     Xyz(i32),
     R([i32; 3]),
@@ -34,14 +35,14 @@ pub enum Fit {
     Page,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Action {
     User(Vec<u8>),
     GoTo { file: Option<Vec<u8>>, dest: Dest, new_window: Option<bool> },
     Page { file: Option<Vec<u8>>, page: i32, view: Vec<u8> },
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Link {
     pub attr: Vec<u8>,
     pub action: Action,
@@ -49,7 +50,7 @@ pub struct Link {
 }
 
 /// Something shipped: its bytes in DVI, and what it needs to be placed.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Page {
     pub dvi: Vec<u8>,
     /// Width and height of the paper, or of the box if this is a form.
@@ -61,20 +62,20 @@ pub struct Page {
     pub object: i32,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Object {
     Plain(Vec<u8>),
     Stream { attr: Vec<u8>, data: Vec<u8> },
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Form {
     pub page: Page,
     /// Width, depth and height, as in a box node.
     pub size: [i32; 3],
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Image {
     pub file: Arc<[u8]>,
     pub size: [i32; 3],
@@ -84,7 +85,7 @@ pub struct Image {
     pub bounds: [i32; 4],
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Outline {
     pub attr: Vec<u8>,
     pub action: Action,
@@ -93,7 +94,7 @@ pub struct Outline {
     pub object: i32,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 struct Stack {
     place: Where,
     page: bool,
@@ -101,7 +102,7 @@ struct Stack {
     values: Vec<Vec<u8>>,
 }
 
-#[derive(Clone, Default)]
+#[derive(Clone, Default, Serialize, Deserialize)]
 pub struct Pdf {
     texts: Vec<u8>,
     spans: Vec<(u32, u32)>,

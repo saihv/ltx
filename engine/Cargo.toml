@@ -14,9 +14,12 @@ path = "src/main.rs"
 
 [dependencies]
 bytemuck = { version = "1", features = ["derive", "extern_crate_alloc"] }
+memmap2 = "0.9"
 flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 png = "0.18"
 regex-lite = "0.1"
+serde = { version = "1", features = ["derive", "rc"] }
+postcard = { version = "1", features = ["use-std"] }
 
 [profile.release]
 panic = "unwind"

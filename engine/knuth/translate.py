@@ -1158,7 +1158,7 @@ class Rust:
         self.emit("// change file, or the translator, and run it again.")
         self.emit("#![allow(unused_mut, unused_variables, unused_assignments, unused_labels, unused_parens, unused_braces)]")
         self.emit("#![allow(unreachable_code, dead_code, clippy::all)]")
-        self.emit("use crate::host::*;\n")
+        self.emit("use crate::frozen::{skip, Frozen};\nuse crate::host::*;\n")
         for name in web.constants:
             node = web.constant_node(name)
             if name in SIZES or self.sized(node) or node[0] == "text" and len(node[1]) != 1:
@@ -1167,7 +1167,7 @@ class Rust:
         self.emit("")
         for name, t in self.types.items():
             if t[0] == "record" and name not in WORDS:
-                self.emit("#[derive(Clone, Copy, Default)]")
+                self.emit("#[derive(Clone, Copy, Default, bytemuck::Pod, bytemuck::Zeroable)]\n#[repr(C)]")
                 self.emit(f"pub struct {self.rust_type(('record', name))} {{")
                 for n, ft in t[1]:
                     self.emit(f"pub {rename(n)}: {self.rust_type(self.kind(ft))},")
@@ -1184,19 +1184,19 @@ class Rust:
         self.owner = "self."
         self.emit("size,")
         self.emit("}\n}\n")
-        self.emit("/// Copy what is in use, except the upper part of memory.\npub(crate) fn kept(&self) -> Self {\nSelf {")
-        self.emit("host: self.host.clone(),\nextra: self.extra.clone(),\npdf: self.pdf.clone(),\nkeeper: None,\nsize: self.size.clone(),")
+        self.emit("/// What is in use of every table and variable, as bytes.\npub(crate) fn freeze(&self, out: &mut Vec<u8>) {")
+        self.emit("self.mem[self.hi_mem_min as usize..=self.mem_end as usize].put(out);")
         arrays = [n for n, k in fields.items() if k[0] == "array" and k not in RUST]
         for name in fields:
-            use = f"[..({USED[name]}) as usize].to_vec()" if name in USED else ".clone()"
-            self.emit(f"{rename(name)}: self.{rename(name)}{use},")
-        self.emit("}\n}\n")
-        self.emit("/// Go back to what was kept.\npub(crate) fn restore(&mut self, kept: &Self) {")
-        self.emit("self.host = kept.host.clone();\nself.extra = kept.extra.clone();\nself.pdf = kept.pdf.clone();")
+            n = rename(name)
+            self.emit(f"self.{n}[..{f'({USED[name]}) as usize' if name in USED else ''}].put(out);" if name in arrays else f"self.{n}.put(out);")
+        self.emit("}\n")
+        self.emit("/// Go back to that. None if these are not such bytes.\npub(crate) fn thaw(&mut self, mut from: &[u8]) -> Option<()> {\nlet from = &mut from;")
+        self.emit("let high = *from;\nskip(from)?;")
         for name in fields:
             n = rename(name)
-            self.emit(f"self.{n}[..kept.{n}.len()].clone_from_slice(&kept.{n});" if name in arrays else f"self.{n} = kept.{n}.clone();")
-        self.emit("}\n")
+            self.emit(f"self.{n}.take_from(from)?;")
+        self.emit("self.mem[self.hi_mem_min as usize..].take_from(&mut &*high)\n}\n")
         for r in self.routines.values():
             if r["name"] not in HOST and not r["forward"]:
                 self.routine(r)

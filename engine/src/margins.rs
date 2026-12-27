@@ -4,6 +4,7 @@
 //! paragraph builder in `tex.rs` asks here how much a line gains from them, and has
 //! them done once the breaks are chosen.
 
+use serde::{Deserialize, Serialize};
 use crate::host::scale;
 use crate::primitives::{FontExtra, Kept};
 use crate::tex::*;
@@ -13,10 +14,12 @@ const RIGHT: usize = 1;
 const SPREAD: usize = 2;
 
 /// What `margins.rs` remembers within a paragraph.
-#[derive(Clone, Default)]
+#[derive(Clone, Default, Serialize, Deserialize)]
 pub struct Lines {
     /// Protrusion after each break, by its passive node, and before the current one.
+    #[serde(skip)]
     left: Kept,
+    #[serde(skip)]
     right: Kept,
     step: i32,
     stretch: i32,

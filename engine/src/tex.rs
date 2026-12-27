@@ -2,6 +2,7 @@
 // change file, or the translator, and run it again.
 #![allow(unused_mut, unused_variables, unused_assignments, unused_labels, unused_parens, unused_braces)]
 #![allow(unreachable_code, dead_code, clippy::all)]
+use crate::frozen::{skip, Frozen};
 use crate::host::*;
 
 pub const ETEX_VERSION: i32 = 2;
@@ -778,7 +779,8 @@ pub const MARK_CLASS_NODE_SIZE: i32 = 4;
 pub const ACTIVE_NODE_SIZE_EXTENDED: i32 = 5;
 pub const FILE_NAME_SIZE: i32 = 1000;
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, bytemuck::Pod, bytemuck::Zeroable)]
+#[repr(C)]
 pub struct ListStateRecord {
 pub mode_field: i32,
 pub head_field: i32,
@@ -789,7 +791,8 @@ pub ml_field: i32,
 pub aux_field: Word,
 }
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, bytemuck::Pod, bytemuck::Zeroable)]
+#[repr(C)]
 pub struct InStateRecord {
 pub state_field: i32,
 pub index_field: i32,
@@ -1500,702 +1503,697 @@ size,
 }
 }
 
-/// Copy what is in use, except the upper part of memory.
-pub(crate) fn kept(&self) -> Self {
-Self {
-host: self.host.clone(),
-extra: self.extra.clone(),
-pdf: self.pdf.clone(),
-keeper: None,
-size: self.size.clone(),
-bad: self.bad.clone(),
-xord: self.xord.clone(),
-xchr: self.xchr.clone(),
-name_of_file: self.name_of_file.clone(),
-name_length: self.name_length.clone(),
-buffer: self.buffer[..(self.first.max(self.cur_input.limit_field + 1) + 1) as usize].to_vec(),
-first: self.first.clone(),
-last: self.last.clone(),
-max_buf_stack: self.max_buf_stack.clone(),
-str_pool: self.str_pool[..(self.pool_ptr) as usize].to_vec(),
-str_start: self.str_start[..(self.str_ptr + 1) as usize].to_vec(),
-pool_ptr: self.pool_ptr.clone(),
-str_ptr: self.str_ptr.clone(),
-init_pool_ptr: self.init_pool_ptr.clone(),
-init_str_ptr: self.init_str_ptr.clone(),
-selector: self.selector.clone(),
-dig: self.dig.clone(),
-tally: self.tally.clone(),
-term_offset: self.term_offset.clone(),
-file_offset: self.file_offset.clone(),
-trick_buf: self.trick_buf.clone(),
-trick_count: self.trick_count.clone(),
-first_count: self.first_count.clone(),
-interaction: self.interaction.clone(),
-deletions_allowed: self.deletions_allowed.clone(),
-set_box_allowed: self.set_box_allowed.clone(),
-history: self.history.clone(),
-error_count: self.error_count.clone(),
-help_line: self.help_line.clone(),
-help_ptr: self.help_ptr.clone(),
-use_err_help: self.use_err_help.clone(),
-interrupt: self.interrupt.clone(),
-ok_to_interrupt: self.ok_to_interrupt.clone(),
-arith_error: self.arith_error.clone(),
-remainder: self.remainder.clone(),
-temp_ptr: self.temp_ptr.clone(),
-mem: self.mem[..(self.lo_mem_max + 1) as usize].to_vec(),
-lo_mem_max: self.lo_mem_max.clone(),
-hi_mem_min: self.hi_mem_min.clone(),
-var_used: self.var_used.clone(),
-dyn_used: self.dyn_used.clone(),
-avail: self.avail.clone(),
-mem_end: self.mem_end.clone(),
-rover: self.rover.clone(),
-font_in_short_display: self.font_in_short_display.clone(),
-depth_threshold: self.depth_threshold.clone(),
-breadth_max: self.breadth_max.clone(),
-nest: self.nest[..(self.nest_ptr + 1) as usize].to_vec(),
-nest_ptr: self.nest_ptr.clone(),
-max_nest_stack: self.max_nest_stack.clone(),
-cur_list: self.cur_list.clone(),
-shown_mode: self.shown_mode.clone(),
-old_setting: self.old_setting.clone(),
-sys_time: self.sys_time.clone(),
-sys_day: self.sys_day.clone(),
-sys_month: self.sys_month.clone(),
-sys_year: self.sys_year.clone(),
-eqtb: self.eqtb.clone(),
-xeq_level: self.xeq_level.clone(),
-hash: self.hash.clone(),
-hash_used: self.hash_used.clone(),
-no_new_control_sequence: self.no_new_control_sequence.clone(),
-cs_count: self.cs_count.clone(),
-save_stack: self.save_stack[..(self.save_ptr + 1) as usize].to_vec(),
-save_ptr: self.save_ptr.clone(),
-max_save_stack: self.max_save_stack.clone(),
-cur_level: self.cur_level.clone(),
-cur_group: self.cur_group.clone(),
-cur_boundary: self.cur_boundary.clone(),
-mag_set: self.mag_set.clone(),
-cur_cmd: self.cur_cmd.clone(),
-cur_chr: self.cur_chr.clone(),
-cur_cs: self.cur_cs.clone(),
-cur_tok: self.cur_tok.clone(),
-input_stack: self.input_stack[..(self.input_ptr + 1) as usize].to_vec(),
-input_ptr: self.input_ptr.clone(),
-max_in_stack: self.max_in_stack.clone(),
-cur_input: self.cur_input.clone(),
-in_open: self.in_open.clone(),
-open_parens: self.open_parens.clone(),
-line: self.line.clone(),
-line_stack: self.line_stack.clone(),
-scanner_status: self.scanner_status.clone(),
-warning_index: self.warning_index.clone(),
-def_ref: self.def_ref.clone(),
-param_stack: self.param_stack[..(self.param_ptr + 1) as usize].to_vec(),
-param_ptr: self.param_ptr.clone(),
-max_param_stack: self.max_param_stack.clone(),
-align_state: self.align_state.clone(),
-base_ptr: self.base_ptr.clone(),
-par_loc: self.par_loc.clone(),
-par_token: self.par_token.clone(),
-force_eof: self.force_eof.clone(),
-cur_mark: self.cur_mark.clone(),
-long_state: self.long_state.clone(),
-pstack: self.pstack.clone(),
-cur_val: self.cur_val.clone(),
-expand_depth_count: self.expand_depth_count.clone(),
-ltx_on: self.ltx_on.clone(),
-open_links: self.open_links.clone(),
-at_rest: self.at_rest.clone(),
-resuming: self.resuming.clone(),
-in_csname: self.in_csname.clone(),
-cur_val_level: self.cur_val_level.clone(),
-radix: self.radix.clone(),
-cur_order: self.cur_order.clone(),
-read_open: self.read_open.clone(),
-cond_ptr: self.cond_ptr.clone(),
-if_limit: self.if_limit.clone(),
-cur_if: self.cur_if.clone(),
-if_line: self.if_line.clone(),
-skip_line: self.skip_line.clone(),
-cur_name: self.cur_name.clone(),
-cur_area: self.cur_area.clone(),
-cur_ext: self.cur_ext.clone(),
-area_delimiter: self.area_delimiter.clone(),
-ext_delimiter: self.ext_delimiter.clone(),
-tex_format_default: self.tex_format_default.clone(),
-name_in_progress: self.name_in_progress.clone(),
-job_name: self.job_name.clone(),
-log_opened: self.log_opened.clone(),
-output_file_name: self.output_file_name.clone(),
-log_name: self.log_name.clone(),
-font_info: self.font_info[..(self.fmem_ptr) as usize].to_vec(),
-fmem_ptr: self.fmem_ptr.clone(),
-font_ptr: self.font_ptr.clone(),
-font_check: self.font_check[..(self.font_ptr + 1) as usize].to_vec(),
-font_size: self.font_size[..(self.font_ptr + 1) as usize].to_vec(),
-font_dsize: self.font_dsize[..(self.font_ptr + 1) as usize].to_vec(),
-font_params: self.font_params[..(self.font_ptr + 1) as usize].to_vec(),
-font_name: self.font_name[..(self.font_ptr + 1) as usize].to_vec(),
-font_area: self.font_area[..(self.font_ptr + 1) as usize].to_vec(),
-font_bc: self.font_bc[..(self.font_ptr + 1) as usize].to_vec(),
-font_ec: self.font_ec[..(self.font_ptr + 1) as usize].to_vec(),
-font_glue: self.font_glue[..(self.font_ptr + 1) as usize].to_vec(),
-font_used: self.font_used.clone(),
-hyphen_char: self.hyphen_char[..(self.font_ptr + 1) as usize].to_vec(),
-skew_char: self.skew_char[..(self.font_ptr + 1) as usize].to_vec(),
-bchar_label: self.bchar_label[..(self.font_ptr + 1) as usize].to_vec(),
-font_bchar: self.font_bchar[..(self.font_ptr + 1) as usize].to_vec(),
-font_false_bchar: self.font_false_bchar[..(self.font_ptr + 1) as usize].to_vec(),
-char_base: self.char_base[..(self.font_ptr + 1) as usize].to_vec(),
-width_base: self.width_base[..(self.font_ptr + 1) as usize].to_vec(),
-height_base: self.height_base[..(self.font_ptr + 1) as usize].to_vec(),
-depth_base: self.depth_base[..(self.font_ptr + 1) as usize].to_vec(),
-italic_base: self.italic_base[..(self.font_ptr + 1) as usize].to_vec(),
-lig_kern_base: self.lig_kern_base[..(self.font_ptr + 1) as usize].to_vec(),
-kern_base: self.kern_base[..(self.font_ptr + 1) as usize].to_vec(),
-exten_base: self.exten_base[..(self.font_ptr + 1) as usize].to_vec(),
-param_base: self.param_base[..(self.font_ptr + 1) as usize].to_vec(),
-null_character: self.null_character.clone(),
-total_pages: self.total_pages.clone(),
-max_v: self.max_v.clone(),
-max_h: self.max_h.clone(),
-max_push: self.max_push.clone(),
-last_bop: self.last_bop.clone(),
-dead_cycles: self.dead_cycles.clone(),
-doing_leaders: self.doing_leaders.clone(),
-c: self.c.clone(),
-f: self.f.clone(),
-rule_ht: self.rule_ht.clone(),
-rule_dp: self.rule_dp.clone(),
-rule_wd: self.rule_wd.clone(),
-g: self.g.clone(),
-lq: self.lq.clone(),
-lr: self.lr.clone(),
-dvi_buf: self.dvi_buf[..(self.dvi_ptr) as usize].to_vec(),
-half_buf: self.half_buf.clone(),
-dvi_limit: self.dvi_limit.clone(),
-dvi_ptr: self.dvi_ptr.clone(),
-dvi_offset: self.dvi_offset.clone(),
-dvi_gone: self.dvi_gone.clone(),
-down_ptr: self.down_ptr.clone(),
-right_ptr: self.right_ptr.clone(),
-dvi_h: self.dvi_h.clone(),
-dvi_v: self.dvi_v.clone(),
-cur_h: self.cur_h.clone(),
-cur_v: self.cur_v.clone(),
-dvi_f: self.dvi_f.clone(),
-cur_s: self.cur_s.clone(),
-total_stretch: self.total_stretch.clone(),
-total_shrink: self.total_shrink.clone(),
-last_badness: self.last_badness.clone(),
-adjust_tail: self.adjust_tail.clone(),
-pack_begin_line: self.pack_begin_line.clone(),
-empty_field: self.empty_field.clone(),
-null_delimiter: self.null_delimiter.clone(),
-cur_mlist: self.cur_mlist.clone(),
-cur_style: self.cur_style.clone(),
-cur_size: self.cur_size.clone(),
-cur_mu: self.cur_mu.clone(),
-mlist_penalties: self.mlist_penalties.clone(),
-cur_f: self.cur_f.clone(),
-cur_c: self.cur_c.clone(),
-cur_i: self.cur_i.clone(),
-magic_offset: self.magic_offset.clone(),
-cur_align: self.cur_align.clone(),
-cur_span: self.cur_span.clone(),
-cur_loop: self.cur_loop.clone(),
-align_ptr: self.align_ptr.clone(),
-cur_head: self.cur_head.clone(),
-cur_tail: self.cur_tail.clone(),
-just_box: self.just_box.clone(),
-passive: self.passive.clone(),
-printed_node: self.printed_node.clone(),
-pass_number: self.pass_number.clone(),
-prev_p: self.prev_p.clone(),
-spreading: self.spreading.clone(),
-protruding: self.protruding.clone(),
-disc_stretch: self.disc_stretch.clone(),
-disc_shrink: self.disc_shrink.clone(),
-active_width: self.active_width.clone(),
-cur_active_width: self.cur_active_width.clone(),
-background: self.background.clone(),
-break_width: self.break_width.clone(),
-no_shrink_error_yet: self.no_shrink_error_yet.clone(),
-cur_p: self.cur_p.clone(),
-second_pass: self.second_pass.clone(),
-final_pass: self.final_pass.clone(),
-threshold: self.threshold.clone(),
-minimal_demerits: self.minimal_demerits.clone(),
-minimum_demerits: self.minimum_demerits.clone(),
-best_place: self.best_place.clone(),
-best_pl_line: self.best_pl_line.clone(),
-disc_width: self.disc_width.clone(),
-easy_line: self.easy_line.clone(),
-last_special_line: self.last_special_line.clone(),
-first_width: self.first_width.clone(),
-second_width: self.second_width.clone(),
-first_indent: self.first_indent.clone(),
-second_indent: self.second_indent.clone(),
-best_bet: self.best_bet.clone(),
-fewest_demerits: self.fewest_demerits.clone(),
-best_line: self.best_line.clone(),
-actual_looseness: self.actual_looseness.clone(),
-line_diff: self.line_diff.clone(),
-hc: self.hc.clone(),
-hn: self.hn.clone(),
-ha: self.ha.clone(),
-hb: self.hb.clone(),
-hf: self.hf.clone(),
-hu: self.hu.clone(),
-hyf_char: self.hyf_char.clone(),
-cur_lang: self.cur_lang.clone(),
-init_cur_lang: self.init_cur_lang.clone(),
-l_hyf: self.l_hyf.clone(),
-r_hyf: self.r_hyf.clone(),
-init_l_hyf: self.init_l_hyf.clone(),
-init_r_hyf: self.init_r_hyf.clone(),
-hyf_bchar: self.hyf_bchar.clone(),
-hyf: self.hyf.clone(),
-init_list: self.init_list.clone(),
-init_lig: self.init_lig.clone(),
-init_lft: self.init_lft.clone(),
-hyphen_passed: self.hyphen_passed.clone(),
-cur_l: self.cur_l.clone(),
-cur_r: self.cur_r.clone(),
-cur_q: self.cur_q.clone(),
-lig_stack: self.lig_stack.clone(),
-ligature_present: self.ligature_present.clone(),
-lft_hit: self.lft_hit.clone(),
-rt_hit: self.rt_hit.clone(),
-trie: self.trie[..(self.trie_max + 1) as usize].to_vec(),
-hyf_distance: self.hyf_distance[..(self.trie_op_ptr) as usize].to_vec(),
-hyf_num: self.hyf_num[..(self.trie_op_ptr) as usize].to_vec(),
-hyf_next: self.hyf_next[..(self.trie_op_ptr) as usize].to_vec(),
-op_start: self.op_start.clone(),
-hyph_word: self.hyph_word.clone(),
-hyph_list: self.hyph_list.clone(),
-hyph_count: self.hyph_count.clone(),
-trie_op_hash: self.trie_op_hash[..(0) as usize].to_vec(),
-trie_used: self.trie_used.clone(),
-trie_op_lang: self.trie_op_lang[..(0) as usize].to_vec(),
-trie_op_val: self.trie_op_val[..(0) as usize].to_vec(),
-trie_op_ptr: self.trie_op_ptr.clone(),
-trie_c: self.trie_c[..(0) as usize].to_vec(),
-trie_o: self.trie_o[..(0) as usize].to_vec(),
-trie_l: self.trie_l[..(0) as usize].to_vec(),
-trie_r: self.trie_r[..(0) as usize].to_vec(),
-trie_ptr: self.trie_ptr.clone(),
-trie_hash: self.trie_hash[..(0) as usize].to_vec(),
-trie_taken: self.trie_taken[..(0) as usize].to_vec(),
-trie_min: self.trie_min.clone(),
-trie_max: self.trie_max.clone(),
-trie_not_ready: self.trie_not_ready.clone(),
-best_height_plus_depth: self.best_height_plus_depth.clone(),
-page_tail: self.page_tail.clone(),
-page_contents: self.page_contents.clone(),
-page_max_depth: self.page_max_depth.clone(),
-best_page_break: self.best_page_break.clone(),
-least_page_cost: self.least_page_cost.clone(),
-best_size: self.best_size.clone(),
-page_so_far: self.page_so_far.clone(),
-last_glue: self.last_glue.clone(),
-last_penalty: self.last_penalty.clone(),
-last_kern: self.last_kern.clone(),
-last_node_type: self.last_node_type.clone(),
-insert_penalties: self.insert_penalties.clone(),
-output_active: self.output_active.clone(),
-main_f: self.main_f.clone(),
-main_i: self.main_i.clone(),
-main_j: self.main_j.clone(),
-main_k: self.main_k.clone(),
-main_p: self.main_p.clone(),
-main_s: self.main_s.clone(),
-bchar: self.bchar.clone(),
-false_bchar: self.false_bchar.clone(),
-cancel_boundary: self.cancel_boundary.clone(),
-ins_disc: self.ins_disc.clone(),
-cur_box: self.cur_box.clone(),
-after_token: self.after_token.clone(),
-long_help_seen: self.long_help_seen.clone(),
-format_ident: self.format_ident.clone(),
-ready_already: self.ready_already.clone(),
-write_open: self.write_open.clone(),
-write_loc: self.write_loc.clone(),
-etex_mode: self.etex_mode.clone(),
-eof_seen: self.eof_seen.clone(),
-lr_ptr: self.lr_ptr.clone(),
-lr_problems: self.lr_problems.clone(),
-cur_dir: self.cur_dir.clone(),
-pseudo_files: self.pseudo_files.clone(),
-grp_stack: self.grp_stack.clone(),
-if_stack: self.if_stack.clone(),
-max_reg_num: self.max_reg_num.clone(),
-max_reg_help_line: self.max_reg_help_line.clone(),
-sa_root: self.sa_root.clone(),
-cur_ptr: self.cur_ptr.clone(),
-sa_null: self.sa_null.clone(),
-sa_chain: self.sa_chain.clone(),
-sa_level: self.sa_level.clone(),
-last_line_fill: self.last_line_fill.clone(),
-do_last_line_fit: self.do_last_line_fit.clone(),
-active_node_size: self.active_node_size.clone(),
-fill_width: self.fill_width.clone(),
-best_pl_short: self.best_pl_short.clone(),
-best_pl_glue: self.best_pl_glue.clone(),
-hyph_start: self.hyph_start.clone(),
-hyph_index: self.hyph_index.clone(),
-disc_ptr: self.disc_ptr.clone(),
-}
+/// What is in use of every table and variable, as bytes.
+pub(crate) fn freeze(&self, out: &mut Vec<u8>) {
+self.mem[self.hi_mem_min as usize..=self.mem_end as usize].put(out);
+self.bad.put(out);
+self.xord[..].put(out);
+self.xchr[..].put(out);
+self.name_of_file[..].put(out);
+self.name_length.put(out);
+self.buffer[..(self.first.max(self.cur_input.limit_field + 1) + 1) as usize].put(out);
+self.first.put(out);
+self.last.put(out);
+self.max_buf_stack.put(out);
+self.str_pool[..(self.pool_ptr) as usize].put(out);
+self.str_start[..(self.str_ptr + 1) as usize].put(out);
+self.pool_ptr.put(out);
+self.str_ptr.put(out);
+self.init_pool_ptr.put(out);
+self.init_str_ptr.put(out);
+self.selector.put(out);
+self.dig[..].put(out);
+self.tally.put(out);
+self.term_offset.put(out);
+self.file_offset.put(out);
+self.trick_buf[..].put(out);
+self.trick_count.put(out);
+self.first_count.put(out);
+self.interaction.put(out);
+self.deletions_allowed.put(out);
+self.set_box_allowed.put(out);
+self.history.put(out);
+self.error_count.put(out);
+self.help_line[..].put(out);
+self.help_ptr.put(out);
+self.use_err_help.put(out);
+self.interrupt.put(out);
+self.ok_to_interrupt.put(out);
+self.arith_error.put(out);
+self.remainder.put(out);
+self.temp_ptr.put(out);
+self.mem[..(self.lo_mem_max + 1) as usize].put(out);
+self.lo_mem_max.put(out);
+self.hi_mem_min.put(out);
+self.var_used.put(out);
+self.dyn_used.put(out);
+self.avail.put(out);
+self.mem_end.put(out);
+self.rover.put(out);
+self.font_in_short_display.put(out);
+self.depth_threshold.put(out);
+self.breadth_max.put(out);
+self.nest[..(self.nest_ptr + 1) as usize].put(out);
+self.nest_ptr.put(out);
+self.max_nest_stack.put(out);
+self.cur_list.put(out);
+self.shown_mode.put(out);
+self.old_setting.put(out);
+self.sys_time.put(out);
+self.sys_day.put(out);
+self.sys_month.put(out);
+self.sys_year.put(out);
+self.eqtb[..].put(out);
+self.xeq_level[..].put(out);
+self.hash[..].put(out);
+self.hash_used.put(out);
+self.no_new_control_sequence.put(out);
+self.cs_count.put(out);
+self.save_stack[..(self.save_ptr + 1) as usize].put(out);
+self.save_ptr.put(out);
+self.max_save_stack.put(out);
+self.cur_level.put(out);
+self.cur_group.put(out);
+self.cur_boundary.put(out);
+self.mag_set.put(out);
+self.cur_cmd.put(out);
+self.cur_chr.put(out);
+self.cur_cs.put(out);
+self.cur_tok.put(out);
+self.input_stack[..(self.input_ptr + 1) as usize].put(out);
+self.input_ptr.put(out);
+self.max_in_stack.put(out);
+self.cur_input.put(out);
+self.in_open.put(out);
+self.open_parens.put(out);
+self.line.put(out);
+self.line_stack[..].put(out);
+self.scanner_status.put(out);
+self.warning_index.put(out);
+self.def_ref.put(out);
+self.param_stack[..(self.param_ptr + 1) as usize].put(out);
+self.param_ptr.put(out);
+self.max_param_stack.put(out);
+self.align_state.put(out);
+self.base_ptr.put(out);
+self.par_loc.put(out);
+self.par_token.put(out);
+self.force_eof.put(out);
+self.cur_mark[..].put(out);
+self.long_state.put(out);
+self.pstack[..].put(out);
+self.cur_val.put(out);
+self.expand_depth_count.put(out);
+self.ltx_on.put(out);
+self.open_links.put(out);
+self.at_rest.put(out);
+self.resuming.put(out);
+self.in_csname.put(out);
+self.cur_val_level.put(out);
+self.radix.put(out);
+self.cur_order.put(out);
+self.read_open[..].put(out);
+self.cond_ptr.put(out);
+self.if_limit.put(out);
+self.cur_if.put(out);
+self.if_line.put(out);
+self.skip_line.put(out);
+self.cur_name.put(out);
+self.cur_area.put(out);
+self.cur_ext.put(out);
+self.area_delimiter.put(out);
+self.ext_delimiter.put(out);
+self.tex_format_default[..].put(out);
+self.name_in_progress.put(out);
+self.job_name.put(out);
+self.log_opened.put(out);
+self.output_file_name.put(out);
+self.log_name.put(out);
+self.font_info[..(self.fmem_ptr) as usize].put(out);
+self.fmem_ptr.put(out);
+self.font_ptr.put(out);
+self.font_check[..(self.font_ptr + 1) as usize].put(out);
+self.font_size[..(self.font_ptr + 1) as usize].put(out);
+self.font_dsize[..(self.font_ptr + 1) as usize].put(out);
+self.font_params[..(self.font_ptr + 1) as usize].put(out);
+self.font_name[..(self.font_ptr + 1) as usize].put(out);
+self.font_area[..(self.font_ptr + 1) as usize].put(out);
+self.font_bc[..(self.font_ptr + 1) as usize].put(out);
+self.font_ec[..(self.font_ptr + 1) as usize].put(out);
+self.font_glue[..(self.font_ptr + 1) as usize].put(out);
+self.font_used[..].put(out);
+self.hyphen_char[..(self.font_ptr + 1) as usize].put(out);
+self.skew_char[..(self.font_ptr + 1) as usize].put(out);
+self.bchar_label[..(self.font_ptr + 1) as usize].put(out);
+self.font_bchar[..(self.font_ptr + 1) as usize].put(out);
+self.font_false_bchar[..(self.font_ptr + 1) as usize].put(out);
+self.char_base[..(self.font_ptr + 1) as usize].put(out);
+self.width_base[..(self.font_ptr + 1) as usize].put(out);
+self.height_base[..(self.font_ptr + 1) as usize].put(out);
+self.depth_base[..(self.font_ptr + 1) as usize].put(out);
+self.italic_base[..(self.font_ptr + 1) as usize].put(out);
+self.lig_kern_base[..(self.font_ptr + 1) as usize].put(out);
+self.kern_base[..(self.font_ptr + 1) as usize].put(out);
+self.exten_base[..(self.font_ptr + 1) as usize].put(out);
+self.param_base[..(self.font_ptr + 1) as usize].put(out);
+self.null_character.put(out);
+self.total_pages.put(out);
+self.max_v.put(out);
+self.max_h.put(out);
+self.max_push.put(out);
+self.last_bop.put(out);
+self.dead_cycles.put(out);
+self.doing_leaders.put(out);
+self.c.put(out);
+self.f.put(out);
+self.rule_ht.put(out);
+self.rule_dp.put(out);
+self.rule_wd.put(out);
+self.g.put(out);
+self.lq.put(out);
+self.lr.put(out);
+self.dvi_buf[..(self.dvi_ptr) as usize].put(out);
+self.half_buf.put(out);
+self.dvi_limit.put(out);
+self.dvi_ptr.put(out);
+self.dvi_offset.put(out);
+self.dvi_gone.put(out);
+self.down_ptr.put(out);
+self.right_ptr.put(out);
+self.dvi_h.put(out);
+self.dvi_v.put(out);
+self.cur_h.put(out);
+self.cur_v.put(out);
+self.dvi_f.put(out);
+self.cur_s.put(out);
+self.total_stretch[..].put(out);
+self.total_shrink[..].put(out);
+self.last_badness.put(out);
+self.adjust_tail.put(out);
+self.pack_begin_line.put(out);
+self.empty_field.put(out);
+self.null_delimiter.put(out);
+self.cur_mlist.put(out);
+self.cur_style.put(out);
+self.cur_size.put(out);
+self.cur_mu.put(out);
+self.mlist_penalties.put(out);
+self.cur_f.put(out);
+self.cur_c.put(out);
+self.cur_i.put(out);
+self.magic_offset.put(out);
+self.cur_align.put(out);
+self.cur_span.put(out);
+self.cur_loop.put(out);
+self.align_ptr.put(out);
+self.cur_head.put(out);
+self.cur_tail.put(out);
+self.just_box.put(out);
+self.passive.put(out);
+self.printed_node.put(out);
+self.pass_number.put(out);
+self.prev_p.put(out);
+self.spreading.put(out);
+self.protruding.put(out);
+self.disc_stretch.put(out);
+self.disc_shrink.put(out);
+self.active_width[..].put(out);
+self.cur_active_width[..].put(out);
+self.background[..].put(out);
+self.break_width[..].put(out);
+self.no_shrink_error_yet.put(out);
+self.cur_p.put(out);
+self.second_pass.put(out);
+self.final_pass.put(out);
+self.threshold.put(out);
+self.minimal_demerits[..].put(out);
+self.minimum_demerits.put(out);
+self.best_place[..].put(out);
+self.best_pl_line[..].put(out);
+self.disc_width.put(out);
+self.easy_line.put(out);
+self.last_special_line.put(out);
+self.first_width.put(out);
+self.second_width.put(out);
+self.first_indent.put(out);
+self.second_indent.put(out);
+self.best_bet.put(out);
+self.fewest_demerits.put(out);
+self.best_line.put(out);
+self.actual_looseness.put(out);
+self.line_diff.put(out);
+self.hc[..].put(out);
+self.hn.put(out);
+self.ha.put(out);
+self.hb.put(out);
+self.hf.put(out);
+self.hu[..].put(out);
+self.hyf_char.put(out);
+self.cur_lang.put(out);
+self.init_cur_lang.put(out);
+self.l_hyf.put(out);
+self.r_hyf.put(out);
+self.init_l_hyf.put(out);
+self.init_r_hyf.put(out);
+self.hyf_bchar.put(out);
+self.hyf[..].put(out);
+self.init_list.put(out);
+self.init_lig.put(out);
+self.init_lft.put(out);
+self.hyphen_passed.put(out);
+self.cur_l.put(out);
+self.cur_r.put(out);
+self.cur_q.put(out);
+self.lig_stack.put(out);
+self.ligature_present.put(out);
+self.lft_hit.put(out);
+self.rt_hit.put(out);
+self.trie[..(self.trie_max + 1) as usize].put(out);
+self.hyf_distance[..(self.trie_op_ptr) as usize].put(out);
+self.hyf_num[..(self.trie_op_ptr) as usize].put(out);
+self.hyf_next[..(self.trie_op_ptr) as usize].put(out);
+self.op_start[..].put(out);
+self.hyph_word[..].put(out);
+self.hyph_list[..].put(out);
+self.hyph_count.put(out);
+self.trie_op_hash[..(0) as usize].put(out);
+self.trie_used[..].put(out);
+self.trie_op_lang[..(0) as usize].put(out);
+self.trie_op_val[..(0) as usize].put(out);
+self.trie_op_ptr.put(out);
+self.trie_c[..(0) as usize].put(out);
+self.trie_o[..(0) as usize].put(out);
+self.trie_l[..(0) as usize].put(out);
+self.trie_r[..(0) as usize].put(out);
+self.trie_ptr.put(out);
+self.trie_hash[..(0) as usize].put(out);
+self.trie_taken[..(0) as usize].put(out);
+self.trie_min[..].put(out);
+self.trie_max.put(out);
+self.trie_not_ready.put(out);
+self.best_height_plus_depth.put(out);
+self.page_tail.put(out);
+self.page_contents.put(out);
+self.page_max_depth.put(out);
+self.best_page_break.put(out);
+self.least_page_cost.put(out);
+self.best_size.put(out);
+self.page_so_far[..].put(out);
+self.last_glue.put(out);
+self.last_penalty.put(out);
+self.last_kern.put(out);
+self.last_node_type.put(out);
+self.insert_penalties.put(out);
+self.output_active.put(out);
+self.main_f.put(out);
+self.main_i.put(out);
+self.main_j.put(out);
+self.main_k.put(out);
+self.main_p.put(out);
+self.main_s.put(out);
+self.bchar.put(out);
+self.false_bchar.put(out);
+self.cancel_boundary.put(out);
+self.ins_disc.put(out);
+self.cur_box.put(out);
+self.after_token.put(out);
+self.long_help_seen.put(out);
+self.format_ident.put(out);
+self.ready_already.put(out);
+self.write_open[..].put(out);
+self.write_loc.put(out);
+self.etex_mode.put(out);
+self.eof_seen[..].put(out);
+self.lr_ptr.put(out);
+self.lr_problems.put(out);
+self.cur_dir.put(out);
+self.pseudo_files.put(out);
+self.grp_stack[..].put(out);
+self.if_stack[..].put(out);
+self.max_reg_num.put(out);
+self.max_reg_help_line.put(out);
+self.sa_root[..].put(out);
+self.cur_ptr.put(out);
+self.sa_null.put(out);
+self.sa_chain.put(out);
+self.sa_level.put(out);
+self.last_line_fill.put(out);
+self.do_last_line_fit.put(out);
+self.active_node_size.put(out);
+self.fill_width[..].put(out);
+self.best_pl_short[..].put(out);
+self.best_pl_glue[..].put(out);
+self.hyph_start.put(out);
+self.hyph_index.put(out);
+self.disc_ptr[..].put(out);
 }
 
-/// Go back to what was kept.
-pub(crate) fn restore(&mut self, kept: &Self) {
-self.host = kept.host.clone();
-self.extra = kept.extra.clone();
-self.pdf = kept.pdf.clone();
-self.bad = kept.bad.clone();
-self.xord[..kept.xord.len()].clone_from_slice(&kept.xord);
-self.xchr[..kept.xchr.len()].clone_from_slice(&kept.xchr);
-self.name_of_file[..kept.name_of_file.len()].clone_from_slice(&kept.name_of_file);
-self.name_length = kept.name_length.clone();
-self.buffer[..kept.buffer.len()].clone_from_slice(&kept.buffer);
-self.first = kept.first.clone();
-self.last = kept.last.clone();
-self.max_buf_stack = kept.max_buf_stack.clone();
-self.str_pool[..kept.str_pool.len()].clone_from_slice(&kept.str_pool);
-self.str_start[..kept.str_start.len()].clone_from_slice(&kept.str_start);
-self.pool_ptr = kept.pool_ptr.clone();
-self.str_ptr = kept.str_ptr.clone();
-self.init_pool_ptr = kept.init_pool_ptr.clone();
-self.init_str_ptr = kept.init_str_ptr.clone();
-self.selector = kept.selector.clone();
-self.dig[..kept.dig.len()].clone_from_slice(&kept.dig);
-self.tally = kept.tally.clone();
-self.term_offset = kept.term_offset.clone();
-self.file_offset = kept.file_offset.clone();
-self.trick_buf[..kept.trick_buf.len()].clone_from_slice(&kept.trick_buf);
-self.trick_count = kept.trick_count.clone();
-self.first_count = kept.first_count.clone();
-self.interaction = kept.interaction.clone();
-self.deletions_allowed = kept.deletions_allowed.clone();
-self.set_box_allowed = kept.set_box_allowed.clone();
-self.history = kept.history.clone();
-self.error_count = kept.error_count.clone();
-self.help_line[..kept.help_line.len()].clone_from_slice(&kept.help_line);
-self.help_ptr = kept.help_ptr.clone();
-self.use_err_help = kept.use_err_help.clone();
-self.interrupt = kept.interrupt.clone();
-self.ok_to_interrupt = kept.ok_to_interrupt.clone();
-self.arith_error = kept.arith_error.clone();
-self.remainder = kept.remainder.clone();
-self.temp_ptr = kept.temp_ptr.clone();
-self.mem[..kept.mem.len()].clone_from_slice(&kept.mem);
-self.lo_mem_max = kept.lo_mem_max.clone();
-self.hi_mem_min = kept.hi_mem_min.clone();
-self.var_used = kept.var_used.clone();
-self.dyn_used = kept.dyn_used.clone();
-self.avail = kept.avail.clone();
-self.mem_end = kept.mem_end.clone();
-self.rover = kept.rover.clone();
-self.font_in_short_display = kept.font_in_short_display.clone();
-self.depth_threshold = kept.depth_threshold.clone();
-self.breadth_max = kept.breadth_max.clone();
-self.nest[..kept.nest.len()].clone_from_slice(&kept.nest);
-self.nest_ptr = kept.nest_ptr.clone();
-self.max_nest_stack = kept.max_nest_stack.clone();
-self.cur_list = kept.cur_list.clone();
-self.shown_mode = kept.shown_mode.clone();
-self.old_setting = kept.old_setting.clone();
-self.sys_time = kept.sys_time.clone();
-self.sys_day = kept.sys_day.clone();
-self.sys_month = kept.sys_month.clone();
-self.sys_year = kept.sys_year.clone();
-self.eqtb[..kept.eqtb.len()].clone_from_slice(&kept.eqtb);
-self.xeq_level[..kept.xeq_level.len()].clone_from_slice(&kept.xeq_level);
-self.hash[..kept.hash.len()].clone_from_slice(&kept.hash);
-self.hash_used = kept.hash_used.clone();
-self.no_new_control_sequence = kept.no_new_control_sequence.clone();
-self.cs_count = kept.cs_count.clone();
-self.save_stack[..kept.save_stack.len()].clone_from_slice(&kept.save_stack);
-self.save_ptr = kept.save_ptr.clone();
-self.max_save_stack = kept.max_save_stack.clone();
-self.cur_level = kept.cur_level.clone();
-self.cur_group = kept.cur_group.clone();
-self.cur_boundary = kept.cur_boundary.clone();
-self.mag_set = kept.mag_set.clone();
-self.cur_cmd = kept.cur_cmd.clone();
-self.cur_chr = kept.cur_chr.clone();
-self.cur_cs = kept.cur_cs.clone();
-self.cur_tok = kept.cur_tok.clone();
-self.input_stack[..kept.input_stack.len()].clone_from_slice(&kept.input_stack);
-self.input_ptr = kept.input_ptr.clone();
-self.max_in_stack = kept.max_in_stack.clone();
-self.cur_input = kept.cur_input.clone();
-self.in_open = kept.in_open.clone();
-self.open_parens = kept.open_parens.clone();
-self.line = kept.line.clone();
-self.line_stack[..kept.line_stack.len()].clone_from_slice(&kept.line_stack);
-self.scanner_status = kept.scanner_status.clone();
-self.warning_index = kept.warning_index.clone();
-self.def_ref = kept.def_ref.clone();
-self.param_stack[..kept.param_stack.len()].clone_from_slice(&kept.param_stack);
-self.param_ptr = kept.param_ptr.clone();
-self.max_param_stack = kept.max_param_stack.clone();
-self.align_state = kept.align_state.clone();
-self.base_ptr = kept.base_ptr.clone();
-self.par_loc = kept.par_loc.clone();
-self.par_token = kept.par_token.clone();
-self.force_eof = kept.force_eof.clone();
-self.cur_mark[..kept.cur_mark.len()].clone_from_slice(&kept.cur_mark);
-self.long_state = kept.long_state.clone();
-self.pstack[..kept.pstack.len()].clone_from_slice(&kept.pstack);
-self.cur_val = kept.cur_val.clone();
-self.expand_depth_count = kept.expand_depth_count.clone();
-self.ltx_on = kept.ltx_on.clone();
-self.open_links = kept.open_links.clone();
-self.at_rest = kept.at_rest.clone();
-self.resuming = kept.resuming.clone();
-self.in_csname = kept.in_csname.clone();
-self.cur_val_level = kept.cur_val_level.clone();
-self.radix = kept.radix.clone();
-self.cur_order = kept.cur_order.clone();
-self.read_open[..kept.read_open.len()].clone_from_slice(&kept.read_open);
-self.cond_ptr = kept.cond_ptr.clone();
-self.if_limit = kept.if_limit.clone();
-self.cur_if = kept.cur_if.clone();
-self.if_line = kept.if_line.clone();
-self.skip_line = kept.skip_line.clone();
-self.cur_name = kept.cur_name.clone();
-self.cur_area = kept.cur_area.clone();
-self.cur_ext = kept.cur_ext.clone();
-self.area_delimiter = kept.area_delimiter.clone();
-self.ext_delimiter = kept.ext_delimiter.clone();
-self.tex_format_default[..kept.tex_format_default.len()].clone_from_slice(&kept.tex_format_default);
-self.name_in_progress = kept.name_in_progress.clone();
-self.job_name = kept.job_name.clone();
-self.log_opened = kept.log_opened.clone();
-self.output_file_name = kept.output_file_name.clone();
-self.log_name = kept.log_name.clone();
-self.font_info[..kept.font_info.len()].clone_from_slice(&kept.font_info);
-self.fmem_ptr = kept.fmem_ptr.clone();
-self.font_ptr = kept.font_ptr.clone();
-self.font_check[..kept.font_check.len()].clone_from_slice(&kept.font_check);
-self.font_size[..kept.font_size.len()].clone_from_slice(&kept.font_size);
-self.font_dsize[..kept.font_dsize.len()].clone_from_slice(&kept.font_dsize);
-self.font_params[..kept.font_params.len()].clone_from_slice(&kept.font_params);
-self.font_name[..kept.font_name.len()].clone_from_slice(&kept.font_name);
-self.font_area[..kept.font_area.len()].clone_from_slice(&kept.font_area);
-self.font_bc[..kept.font_bc.len()].clone_from_slice(&kept.font_bc);
-self.font_ec[..kept.font_ec.len()].clone_from_slice(&kept.font_ec);
-self.font_glue[..kept.font_glue.len()].clone_from_slice(&kept.font_glue);
-self.font_used[..kept.font_used.len()].clone_from_slice(&kept.font_used);
-self.hyphen_char[..kept.hyphen_char.len()].clone_from_slice(&kept.hyphen_char);
-self.skew_char[..kept.skew_char.len()].clone_from_slice(&kept.skew_char);
-self.bchar_label[..kept.bchar_label.len()].clone_from_slice(&kept.bchar_label);
-self.font_bchar[..kept.font_bchar.len()].clone_from_slice(&kept.font_bchar);
-self.font_false_bchar[..kept.font_false_bchar.len()].clone_from_slice(&kept.font_false_bchar);
-self.char_base[..kept.char_base.len()].clone_from_slice(&kept.char_base);
-self.width_base[..kept.width_base.len()].clone_from_slice(&kept.width_base);
-self.height_base[..kept.height_base.len()].clone_from_slice(&kept.height_base);
-self.depth_base[..kept.depth_base.len()].clone_from_slice(&kept.depth_base);
-self.italic_base[..kept.italic_base.len()].clone_from_slice(&kept.italic_base);
-self.lig_kern_base[..kept.lig_kern_base.len()].clone_from_slice(&kept.lig_kern_base);
-self.kern_base[..kept.kern_base.len()].clone_from_slice(&kept.kern_base);
-self.exten_base[..kept.exten_base.len()].clone_from_slice(&kept.exten_base);
-self.param_base[..kept.param_base.len()].clone_from_slice(&kept.param_base);
-self.null_character = kept.null_character.clone();
-self.total_pages = kept.total_pages.clone();
-self.max_v = kept.max_v.clone();
-self.max_h = kept.max_h.clone();
-self.max_push = kept.max_push.clone();
-self.last_bop = kept.last_bop.clone();
-self.dead_cycles = kept.dead_cycles.clone();
-self.doing_leaders = kept.doing_leaders.clone();
-self.c = kept.c.clone();
-self.f = kept.f.clone();
-self.rule_ht = kept.rule_ht.clone();
-self.rule_dp = kept.rule_dp.clone();
-self.rule_wd = kept.rule_wd.clone();
-self.g = kept.g.clone();
-self.lq = kept.lq.clone();
-self.lr = kept.lr.clone();
-self.dvi_buf[..kept.dvi_buf.len()].clone_from_slice(&kept.dvi_buf);
-self.half_buf = kept.half_buf.clone();
-self.dvi_limit = kept.dvi_limit.clone();
-self.dvi_ptr = kept.dvi_ptr.clone();
-self.dvi_offset = kept.dvi_offset.clone();
-self.dvi_gone = kept.dvi_gone.clone();
-self.down_ptr = kept.down_ptr.clone();
-self.right_ptr = kept.right_ptr.clone();
-self.dvi_h = kept.dvi_h.clone();
-self.dvi_v = kept.dvi_v.clone();
-self.cur_h = kept.cur_h.clone();
-self.cur_v = kept.cur_v.clone();
-self.dvi_f = kept.dvi_f.clone();
-self.cur_s = kept.cur_s.clone();
-self.total_stretch[..kept.total_stretch.len()].clone_from_slice(&kept.total_stretch);
-self.total_shrink[..kept.total_shrink.len()].clone_from_slice(&kept.total_shrink);
-self.last_badness = kept.last_badness.clone();
-self.adjust_tail = kept.adjust_tail.clone();
-self.pack_begin_line = kept.pack_begin_line.clone();
-self.empty_field = kept.empty_field.clone();
-self.null_delimiter = kept.null_delimiter.clone();
-self.cur_mlist = kept.cur_mlist.clone();
-self.cur_style = kept.cur_style.clone();
-self.cur_size = kept.cur_size.clone();
-self.cur_mu = kept.cur_mu.clone();
-self.mlist_penalties = kept.mlist_penalties.clone();
-self.cur_f = kept.cur_f.clone();
-self.cur_c = kept.cur_c.clone();
-self.cur_i = kept.cur_i.clone();
-self.magic_offset = kept.magic_offset.clone();
-self.cur_align = kept.cur_align.clone();
-self.cur_span = kept.cur_span.clone();
-self.cur_loop = kept.cur_loop.clone();
-self.align_ptr = kept.align_ptr.clone();
-self.cur_head = kept.cur_head.clone();
-self.cur_tail = kept.cur_tail.clone();
-self.just_box = kept.just_box.clone();
-self.passive = kept.passive.clone();
-self.printed_node = kept.printed_node.clone();
-self.pass_number = kept.pass_number.clone();
-self.prev_p = kept.prev_p.clone();
-self.spreading = kept.spreading.clone();
-self.protruding = kept.protruding.clone();
-self.disc_stretch = kept.disc_stretch.clone();
-self.disc_shrink = kept.disc_shrink.clone();
-self.active_width[..kept.active_width.len()].clone_from_slice(&kept.active_width);
-self.cur_active_width[..kept.cur_active_width.len()].clone_from_slice(&kept.cur_active_width);
-self.background[..kept.background.len()].clone_from_slice(&kept.background);
-self.break_width[..kept.break_width.len()].clone_from_slice(&kept.break_width);
-self.no_shrink_error_yet = kept.no_shrink_error_yet.clone();
-self.cur_p = kept.cur_p.clone();
-self.second_pass = kept.second_pass.clone();
-self.final_pass = kept.final_pass.clone();
-self.threshold = kept.threshold.clone();
-self.minimal_demerits[..kept.minimal_demerits.len()].clone_from_slice(&kept.minimal_demerits);
-self.minimum_demerits = kept.minimum_demerits.clone();
-self.best_place[..kept.best_place.len()].clone_from_slice(&kept.best_place);
-self.best_pl_line[..kept.best_pl_line.len()].clone_from_slice(&kept.best_pl_line);
-self.disc_width = kept.disc_width.clone();
-self.easy_line = kept.easy_line.clone();
-self.last_special_line = kept.last_special_line.clone();
-self.first_width = kept.first_width.clone();
-self.second_width = kept.second_width.clone();
-self.first_indent = kept.first_indent.clone();
-self.second_indent = kept.second_indent.clone();
-self.best_bet = kept.best_bet.clone();
-self.fewest_demerits = kept.fewest_demerits.clone();
-self.best_line = kept.best_line.clone();
-self.actual_looseness = kept.actual_looseness.clone();
-self.line_diff = kept.line_diff.clone();
-self.hc[..kept.hc.len()].clone_from_slice(&kept.hc);
-self.hn = kept.hn.clone();
-self.ha = kept.ha.clone();
-self.hb = kept.hb.clone();
-self.hf = kept.hf.clone();
-self.hu[..kept.hu.len()].clone_from_slice(&kept.hu);
-self.hyf_char = kept.hyf_char.clone();
-self.cur_lang = kept.cur_lang.clone();
-self.init_cur_lang = kept.init_cur_lang.clone();
-self.l_hyf = kept.l_hyf.clone();
-self.r_hyf = kept.r_hyf.clone();
-self.init_l_hyf = kept.init_l_hyf.clone();
-self.init_r_hyf = kept.init_r_hyf.clone();
-self.hyf_bchar = kept.hyf_bchar.clone();
-self.hyf[..kept.hyf.len()].clone_from_slice(&kept.hyf);
-self.init_list = kept.init_list.clone();
-self.init_lig = kept.init_lig.clone();
-self.init_lft = kept.init_lft.clone();
-self.hyphen_passed = kept.hyphen_passed.clone();
-self.cur_l = kept.cur_l.clone();
-self.cur_r = kept.cur_r.clone();
-self.cur_q = kept.cur_q.clone();
-self.lig_stack = kept.lig_stack.clone();
-self.ligature_present = kept.ligature_present.clone();
-self.lft_hit = kept.lft_hit.clone();
-self.rt_hit = kept.rt_hit.clone();
-self.trie[..kept.trie.len()].clone_from_slice(&kept.trie);
-self.hyf_distance[..kept.hyf_distance.len()].clone_from_slice(&kept.hyf_distance);
-self.hyf_num[..kept.hyf_num.len()].clone_from_slice(&kept.hyf_num);
-self.hyf_next[..kept.hyf_next.len()].clone_from_slice(&kept.hyf_next);
-self.op_start[..kept.op_start.len()].clone_from_slice(&kept.op_start);
-self.hyph_word[..kept.hyph_word.len()].clone_from_slice(&kept.hyph_word);
-self.hyph_list[..kept.hyph_list.len()].clone_from_slice(&kept.hyph_list);
-self.hyph_count = kept.hyph_count.clone();
-self.trie_op_hash[..kept.trie_op_hash.len()].clone_from_slice(&kept.trie_op_hash);
-self.trie_used[..kept.trie_used.len()].clone_from_slice(&kept.trie_used);
-self.trie_op_lang[..kept.trie_op_lang.len()].clone_from_slice(&kept.trie_op_lang);
-self.trie_op_val[..kept.trie_op_val.len()].clone_from_slice(&kept.trie_op_val);
-self.trie_op_ptr = kept.trie_op_ptr.clone();
-self.trie_c[..kept.trie_c.len()].clone_from_slice(&kept.trie_c);
-self.trie_o[..kept.trie_o.len()].clone_from_slice(&kept.trie_o);
-self.trie_l[..kept.trie_l.len()].clone_from_slice(&kept.trie_l);
-self.trie_r[..kept.trie_r.len()].clone_from_slice(&kept.trie_r);
-self.trie_ptr = kept.trie_ptr.clone();
-self.trie_hash[..kept.trie_hash.len()].clone_from_slice(&kept.trie_hash);
-self.trie_taken[..kept.trie_taken.len()].clone_from_slice(&kept.trie_taken);
-self.trie_min[..kept.trie_min.len()].clone_from_slice(&kept.trie_min);
-self.trie_max = kept.trie_max.clone();
-self.trie_not_ready = kept.trie_not_ready.clone();
-self.best_height_plus_depth = kept.best_height_plus_depth.clone();
-self.page_tail = kept.page_tail.clone();
-self.page_contents = kept.page_contents.clone();
-self.page_max_depth = kept.page_max_depth.clone();
-self.best_page_break = kept.best_page_break.clone();
-self.least_page_cost = kept.least_page_cost.clone();
-self.best_size = kept.best_size.clone();
-self.page_so_far[..kept.page_so_far.len()].clone_from_slice(&kept.page_so_far);
-self.last_glue = kept.last_glue.clone();
-self.last_penalty = kept.last_penalty.clone();
-self.last_kern = kept.last_kern.clone();
-self.last_node_type = kept.last_node_type.clone();
-self.insert_penalties = kept.insert_penalties.clone();
-self.output_active = kept.output_active.clone();
-self.main_f = kept.main_f.clone();
-self.main_i = kept.main_i.clone();
-self.main_j = kept.main_j.clone();
-self.main_k = kept.main_k.clone();
-self.main_p = kept.main_p.clone();
-self.main_s = kept.main_s.clone();
-self.bchar = kept.bchar.clone();
-self.false_bchar = kept.false_bchar.clone();
-self.cancel_boundary = kept.cancel_boundary.clone();
-self.ins_disc = kept.ins_disc.clone();
-self.cur_box = kept.cur_box.clone();
-self.after_token = kept.after_token.clone();
-self.long_help_seen = kept.long_help_seen.clone();
-self.format_ident = kept.format_ident.clone();
-self.ready_already = kept.ready_already.clone();
-self.write_open[..kept.write_open.len()].clone_from_slice(&kept.write_open);
-self.write_loc = kept.write_loc.clone();
-self.etex_mode = kept.etex_mode.clone();
-self.eof_seen[..kept.eof_seen.len()].clone_from_slice(&kept.eof_seen);
-self.lr_ptr = kept.lr_ptr.clone();
-self.lr_problems = kept.lr_problems.clone();
-self.cur_dir = kept.cur_dir.clone();
-self.pseudo_files = kept.pseudo_files.clone();
-self.grp_stack[..kept.grp_stack.len()].clone_from_slice(&kept.grp_stack);
-self.if_stack[..kept.if_stack.len()].clone_from_slice(&kept.if_stack);
-self.max_reg_num = kept.max_reg_num.clone();
-self.max_reg_help_line = kept.max_reg_help_line.clone();
-self.sa_root[..kept.sa_root.len()].clone_from_slice(&kept.sa_root);
-self.cur_ptr = kept.cur_ptr.clone();
-self.sa_null = kept.sa_null.clone();
-self.sa_chain = kept.sa_chain.clone();
-self.sa_level = kept.sa_level.clone();
-self.last_line_fill = kept.last_line_fill.clone();
-self.do_last_line_fit = kept.do_last_line_fit.clone();
-self.active_node_size = kept.active_node_size.clone();
-self.fill_width[..kept.fill_width.len()].clone_from_slice(&kept.fill_width);
-self.best_pl_short[..kept.best_pl_short.len()].clone_from_slice(&kept.best_pl_short);
-self.best_pl_glue[..kept.best_pl_glue.len()].clone_from_slice(&kept.best_pl_glue);
-self.hyph_start = kept.hyph_start.clone();
-self.hyph_index = kept.hyph_index.clone();
-self.disc_ptr[..kept.disc_ptr.len()].clone_from_slice(&kept.disc_ptr);
+/// Go back to that. None if these are not such bytes.
+pub(crate) fn thaw(&mut self, mut from: &[u8]) -> Option<()> {
+let from = &mut from;
+let high = *from;
+skip(from)?;
+self.bad.take_from(from)?;
+self.xord.take_from(from)?;
+self.xchr.take_from(from)?;
+self.name_of_file.take_from(from)?;
+self.name_length.take_from(from)?;
+self.buffer.take_from(from)?;
+self.first.take_from(from)?;
+self.last.take_from(from)?;
+self.max_buf_stack.take_from(from)?;
+self.str_pool.take_from(from)?;
+self.str_start.take_from(from)?;
+self.pool_ptr.take_from(from)?;
+self.str_ptr.take_from(from)?;
+self.init_pool_ptr.take_from(from)?;
+self.init_str_ptr.take_from(from)?;
+self.selector.take_from(from)?;
+self.dig.take_from(from)?;
+self.tally.take_from(from)?;
+self.term_offset.take_from(from)?;
+self.file_offset.take_from(from)?;
+self.trick_buf.take_from(from)?;
+self.trick_count.take_from(from)?;
+self.first_count.take_from(from)?;
+self.interaction.take_from(from)?;
+self.deletions_allowed.take_from(from)?;
+self.set_box_allowed.take_from(from)?;
+self.history.take_from(from)?;
+self.error_count.take_from(from)?;
+self.help_line.take_from(from)?;
+self.help_ptr.take_from(from)?;
+self.use_err_help.take_from(from)?;
+self.interrupt.take_from(from)?;
+self.ok_to_interrupt.take_from(from)?;
+self.arith_error.take_from(from)?;
+self.remainder.take_from(from)?;
+self.temp_ptr.take_from(from)?;
+self.mem.take_from(from)?;
+self.lo_mem_max.take_from(from)?;
+self.hi_mem_min.take_from(from)?;
+self.var_used.take_from(from)?;
+self.dyn_used.take_from(from)?;
+self.avail.take_from(from)?;
+self.mem_end.take_from(from)?;
+self.rover.take_from(from)?;
+self.font_in_short_display.take_from(from)?;
+self.depth_threshold.take_from(from)?;
+self.breadth_max.take_from(from)?;
+self.nest.take_from(from)?;
+self.nest_ptr.take_from(from)?;
+self.max_nest_stack.take_from(from)?;
+self.cur_list.take_from(from)?;
+self.shown_mode.take_from(from)?;
+self.old_setting.take_from(from)?;
+self.sys_time.take_from(from)?;
+self.sys_day.take_from(from)?;
+self.sys_month.take_from(from)?;
+self.sys_year.take_from(from)?;
+self.eqtb.take_from(from)?;
+self.xeq_level.take_from(from)?;
+self.hash.take_from(from)?;
+self.hash_used.take_from(from)?;
+self.no_new_control_sequence.take_from(from)?;
+self.cs_count.take_from(from)?;
+self.save_stack.take_from(from)?;
+self.save_ptr.take_from(from)?;
+self.max_save_stack.take_from(from)?;
+self.cur_level.take_from(from)?;
+self.cur_group.take_from(from)?;
+self.cur_boundary.take_from(from)?;
+self.mag_set.take_from(from)?;
+self.cur_cmd.take_from(from)?;
+self.cur_chr.take_from(from)?;
+self.cur_cs.take_from(from)?;
+self.cur_tok.take_from(from)?;
+self.input_stack.take_from(from)?;
+self.input_ptr.take_from(from)?;
+self.max_in_stack.take_from(from)?;
+self.cur_input.take_from(from)?;
+self.in_open.take_from(from)?;
+self.open_parens.take_from(from)?;
+self.line.take_from(from)?;
+self.line_stack.take_from(from)?;
+self.scanner_status.take_from(from)?;
+self.warning_index.take_from(from)?;
+self.def_ref.take_from(from)?;
+self.param_stack.take_from(from)?;
+self.param_ptr.take_from(from)?;
+self.max_param_stack.take_from(from)?;
+self.align_state.take_from(from)?;
+self.base_ptr.take_from(from)?;
+self.par_loc.take_from(from)?;
+self.par_token.take_from(from)?;
+self.force_eof.take_from(from)?;
+self.cur_mark.take_from(from)?;
+self.long_state.take_from(from)?;
+self.pstack.take_from(from)?;
+self.cur_val.take_from(from)?;
+self.expand_depth_count.take_from(from)?;
+self.ltx_on.take_from(from)?;
+self.open_links.take_from(from)?;
+self.at_rest.take_from(from)?;
+self.resuming.take_from(from)?;
+self.in_csname.take_from(from)?;
+self.cur_val_level.take_from(from)?;
+self.radix.take_from(from)?;
+self.cur_order.take_from(from)?;
+self.read_open.take_from(from)?;
+self.cond_ptr.take_from(from)?;
+self.if_limit.take_from(from)?;
+self.cur_if.take_from(from)?;
+self.if_line.take_from(from)?;
+self.skip_line.take_from(from)?;
+self.cur_name.take_from(from)?;
+self.cur_area.take_from(from)?;
+self.cur_ext.take_from(from)?;
+self.area_delimiter.take_from(from)?;
+self.ext_delimiter.take_from(from)?;
+self.tex_format_default.take_from(from)?;
+self.name_in_progress.take_from(from)?;
+self.job_name.take_from(from)?;
+self.log_opened.take_from(from)?;
+self.output_file_name.take_from(from)?;
+self.log_name.take_from(from)?;
+self.font_info.take_from(from)?;
+self.fmem_ptr.take_from(from)?;
+self.font_ptr.take_from(from)?;
+self.font_check.take_from(from)?;
+self.font_size.take_from(from)?;
+self.font_dsize.take_from(from)?;
+self.font_params.take_from(from)?;
+self.font_name.take_from(from)?;
+self.font_area.take_from(from)?;
+self.font_bc.take_from(from)?;
+self.font_ec.take_from(from)?;
+self.font_glue.take_from(from)?;
+self.font_used.take_from(from)?;
+self.hyphen_char.take_from(from)?;
+self.skew_char.take_from(from)?;
+self.bchar_label.take_from(from)?;
+self.font_bchar.take_from(from)?;
+self.font_false_bchar.take_from(from)?;
+self.char_base.take_from(from)?;
+self.width_base.take_from(from)?;
+self.height_base.take_from(from)?;
+self.depth_base.take_from(from)?;
+self.italic_base.take_from(from)?;
+self.lig_kern_base.take_from(from)?;
+self.kern_base.take_from(from)?;
+self.exten_base.take_from(from)?;
+self.param_base.take_from(from)?;
+self.null_character.take_from(from)?;
+self.total_pages.take_from(from)?;
+self.max_v.take_from(from)?;
+self.max_h.take_from(from)?;
+self.max_push.take_from(from)?;
+self.last_bop.take_from(from)?;
+self.dead_cycles.take_from(from)?;
+self.doing_leaders.take_from(from)?;
+self.c.take_from(from)?;
+self.f.take_from(from)?;
+self.rule_ht.take_from(from)?;
+self.rule_dp.take_from(from)?;
+self.rule_wd.take_from(from)?;
+self.g.take_from(from)?;
+self.lq.take_from(from)?;
+self.lr.take_from(from)?;
+self.dvi_buf.take_from(from)?;
+self.half_buf.take_from(from)?;
+self.dvi_limit.take_from(from)?;
+self.dvi_ptr.take_from(from)?;
+self.dvi_offset.take_from(from)?;
+self.dvi_gone.take_from(from)?;
+self.down_ptr.take_from(from)?;
+self.right_ptr.take_from(from)?;
+self.dvi_h.take_from(from)?;
+self.dvi_v.take_from(from)?;
+self.cur_h.take_from(from)?;
+self.cur_v.take_from(from)?;
+self.dvi_f.take_from(from)?;
+self.cur_s.take_from(from)?;
+self.total_stretch.take_from(from)?;
+self.total_shrink.take_from(from)?;
+self.last_badness.take_from(from)?;
+self.adjust_tail.take_from(from)?;
+self.pack_begin_line.take_from(from)?;
+self.empty_field.take_from(from)?;
+self.null_delimiter.take_from(from)?;
+self.cur_mlist.take_from(from)?;
+self.cur_style.take_from(from)?;
+self.cur_size.take_from(from)?;
+self.cur_mu.take_from(from)?;
+self.mlist_penalties.take_from(from)?;
+self.cur_f.take_from(from)?;
+self.cur_c.take_from(from)?;
+self.cur_i.take_from(from)?;
+self.magic_offset.take_from(from)?;
+self.cur_align.take_from(from)?;
+self.cur_span.take_from(from)?;
+self.cur_loop.take_from(from)?;
+self.align_ptr.take_from(from)?;
+self.cur_head.take_from(from)?;
+self.cur_tail.take_from(from)?;
+self.just_box.take_from(from)?;
+self.passive.take_from(from)?;
+self.printed_node.take_from(from)?;
+self.pass_number.take_from(from)?;
+self.prev_p.take_from(from)?;
+self.spreading.take_from(from)?;
+self.protruding.take_from(from)?;
+self.disc_stretch.take_from(from)?;
+self.disc_shrink.take_from(from)?;
+self.active_width.take_from(from)?;
+self.cur_active_width.take_from(from)?;
+self.background.take_from(from)?;
+self.break_width.take_from(from)?;
+self.no_shrink_error_yet.take_from(from)?;
+self.cur_p.take_from(from)?;
+self.second_pass.take_from(from)?;
+self.final_pass.take_from(from)?;
+self.threshold.take_from(from)?;
+self.minimal_demerits.take_from(from)?;
+self.minimum_demerits.take_from(from)?;
+self.best_place.take_from(from)?;
+self.best_pl_line.take_from(from)?;
+self.disc_width.take_from(from)?;
+self.easy_line.take_from(from)?;
+self.last_special_line.take_from(from)?;
+self.first_width.take_from(from)?;
+self.second_width.take_from(from)?;
+self.first_indent.take_from(from)?;
+self.second_indent.take_from(from)?;
+self.best_bet.take_from(from)?;
+self.fewest_demerits.take_from(from)?;
+self.best_line.take_from(from)?;
+self.actual_looseness.take_from(from)?;
+self.line_diff.take_from(from)?;
+self.hc.take_from(from)?;
+self.hn.take_from(from)?;
+self.ha.take_from(from)?;
+self.hb.take_from(from)?;
+self.hf.take_from(from)?;
+self.hu.take_from(from)?;
+self.hyf_char.take_from(from)?;
+self.cur_lang.take_from(from)?;
+self.init_cur_lang.take_from(from)?;
+self.l_hyf.take_from(from)?;
+self.r_hyf.take_from(from)?;
+self.init_l_hyf.take_from(from)?;
+self.init_r_hyf.take_from(from)?;
+self.hyf_bchar.take_from(from)?;
+self.hyf.take_from(from)?;
+self.init_list.take_from(from)?;
+self.init_lig.take_from(from)?;
+self.init_lft.take_from(from)?;
+self.hyphen_passed.take_from(from)?;
+self.cur_l.take_from(from)?;
+self.cur_r.take_from(from)?;
+self.cur_q.take_from(from)?;
+self.lig_stack.take_from(from)?;
+self.ligature_present.take_from(from)?;
+self.lft_hit.take_from(from)?;
+self.rt_hit.take_from(from)?;
+self.trie.take_from(from)?;
+self.hyf_distance.take_from(from)?;
+self.hyf_num.take_from(from)?;
+self.hyf_next.take_from(from)?;
+self.op_start.take_from(from)?;
+self.hyph_word.take_from(from)?;
+self.hyph_list.take_from(from)?;
+self.hyph_count.take_from(from)?;
+self.trie_op_hash.take_from(from)?;
+self.trie_used.take_from(from)?;
+self.trie_op_lang.take_from(from)?;
+self.trie_op_val.take_from(from)?;
+self.trie_op_ptr.take_from(from)?;
+self.trie_c.take_from(from)?;
+self.trie_o.take_from(from)?;
+self.trie_l.take_from(from)?;
+self.trie_r.take_from(from)?;
+self.trie_ptr.take_from(from)?;
+self.trie_hash.take_from(from)?;
+self.trie_taken.take_from(from)?;
+self.trie_min.take_from(from)?;
+self.trie_max.take_from(from)?;
+self.trie_not_ready.take_from(from)?;
+self.best_height_plus_depth.take_from(from)?;
+self.page_tail.take_from(from)?;
+self.page_contents.take_from(from)?;
+self.page_max_depth.take_from(from)?;
+self.best_page_break.take_from(from)?;
+self.least_page_cost.take_from(from)?;
+self.best_size.take_from(from)?;
+self.page_so_far.take_from(from)?;
+self.last_glue.take_from(from)?;
+self.last_penalty.take_from(from)?;
+self.last_kern.take_from(from)?;
+self.last_node_type.take_from(from)?;
+self.insert_penalties.take_from(from)?;
+self.output_active.take_from(from)?;
+self.main_f.take_from(from)?;
+self.main_i.take_from(from)?;
+self.main_j.take_from(from)?;
+self.main_k.take_from(from)?;
+self.main_p.take_from(from)?;
+self.main_s.take_from(from)?;
+self.bchar.take_from(from)?;
+self.false_bchar.take_from(from)?;
+self.cancel_boundary.take_from(from)?;
+self.ins_disc.take_from(from)?;
+self.cur_box.take_from(from)?;
+self.after_token.take_from(from)?;
+self.long_help_seen.take_from(from)?;
+self.format_ident.take_from(from)?;
+self.ready_already.take_from(from)?;
+self.write_open.take_from(from)?;
+self.write_loc.take_from(from)?;
+self.etex_mode.take_from(from)?;
+self.eof_seen.take_from(from)?;
+self.lr_ptr.take_from(from)?;
+self.lr_problems.take_from(from)?;
+self.cur_dir.take_from(from)?;
+self.pseudo_files.take_from(from)?;
+self.grp_stack.take_from(from)?;
+self.if_stack.take_from(from)?;
+self.max_reg_num.take_from(from)?;
+self.max_reg_help_line.take_from(from)?;
+self.sa_root.take_from(from)?;
+self.cur_ptr.take_from(from)?;
+self.sa_null.take_from(from)?;
+self.sa_chain.take_from(from)?;
+self.sa_level.take_from(from)?;
+self.last_line_fill.take_from(from)?;
+self.do_last_line_fit.take_from(from)?;
+self.active_node_size.take_from(from)?;
+self.fill_width.take_from(from)?;
+self.best_pl_short.take_from(from)?;
+self.best_pl_glue.take_from(from)?;
+self.hyph_start.take_from(from)?;
+self.hyph_index.take_from(from)?;
+self.disc_ptr.take_from(from)?;
+self.mem[self.hi_mem_min as usize..].take_from(&mut &*high)
 }
 
 pub fn initialize(&mut self) {

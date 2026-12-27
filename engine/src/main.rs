@@ -3,6 +3,7 @@
 //!     engine --torture                         Knuth's program, in the sizes of his test
 //!     engine --trees DIR:DIR --ini latex.ini   make latex.fmt
 //!     engine --trees DIR:DIR paper.tex         typeset
+//!     engine --trees DIR:DIR --index FILE --keep FILE paper.tex    quicker the second time
 //!     engine --trees DIR:DIR --serve paper.tex typeset, and again for each line of input
 
 use engine::{File, Folder, Host, Kind, Now, Session, Sizes, Tex, World};
@@ -17,10 +18,23 @@ struct Trees {
 }
 
 impl Trees {
-    fn new(trees: &str) -> Self {
+    /// Walking a distribution takes longer than typesetting a paper, so the walk can be
+    /// kept in a file.
+    fn new(trees: &str, kept: Option<String>) -> Self {
         let mut index: HashMap<String, Vec<PathBuf>> = HashMap::new();
+        if let Some(list) = kept.as_ref().and_then(|k| std::fs::read_to_string(k).ok()) {
+            for path in list.lines().map(PathBuf::from) {
+                let name = path.file_name().unwrap().to_string_lossy().into_owned();
+                index.entry(name).or_default().push(path);
+            }
+            return Trees { here: Folder(".".into()), index };
+        }
         for tree in trees.split(':').filter(|t| !t.is_empty()) {
             walk(Path::new(tree), &mut index);
+        }
+        if let Some(kept) = kept {
+            let list: Vec<_> = index.values().flatten().map(|p| p.to_string_lossy()).collect();
+            let _ = std::fs::write(kept, list.join("\n"));
         }
         Trees { here: Folder(".".into()), index }
     }
@@ -85,7 +99,7 @@ fn main() {
         std::process::exit(Tex::new(Host::new(Arc::new(Folder(".".into()))), sizes).go());
     }
     let value = |name: &str| args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).cloned();
-    let world = Arc::new(Trees::new(&value("--trees").unwrap_or_default()));
+    let world = Arc::new(Trees::new(&value("--trees").unwrap_or_default(), value("--index")));
     let line = match value("--ini") {
         Some(file) => format!("*\\input {file}"),
         None => {
@@ -99,7 +113,16 @@ fn main() {
     }
     let mut session = Session::new(world, line);
     if !args.iter().any(|a| a == "--serve") {
-        std::process::exit(session.typeset().history);
+        // With --keep FILE, go on from what the last process left there.
+        let kept = value("--keep");
+        if let Some(kept) = &kept {
+            session.bring(kept.as_ref());
+        }
+        let outcome = session.typeset();
+        if let Some(kept) = &kept {
+            let _ = session.leave(kept.as_ref());
+        }
+        std::process::exit(outcome.history);
     }
     // Typeset now, and again for every line that comes in.
     loop {
