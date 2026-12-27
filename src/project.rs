@@ -88,6 +88,9 @@ impl Project {
     /// Judged from the preamble, including `.tex` files beside it that it names.
     pub fn dialect(&self, source: &Source) -> Dialect {
         let mut text = String::from_utf8_lossy(&source.preamble).into_owned();
+        // The preamble may end in the middle of a line.
+        let gate = String::from_utf8_lossy(&source.body);
+        text += gate.split(r"\begin{document}").next().unwrap_or_default();
         for entry in fs::read_dir(&self.root).into_iter().flatten().flatten() {
             let path = entry.path();
             // Not styles: those often support LuaLaTeX without requiring it.
@@ -257,6 +260,17 @@ mod tests {
         assert_eq!(Dialect::of("\\usepackage{times}\n% \\usepackage{fontspec}"), Dialect::PdfLatex);
         assert_eq!(Dialect::of("\\usepackage{fontspec}"), Dialect::LuaLatex);
         assert_eq!(Dialect::of("% !TeX program = lualatex\n"), Dialect::LuaLatex);
+    }
+
+    #[test]
+    fn reads_a_preamble_that_shares_a_line_with_the_document() {
+        let dir = tempfile::tempdir().unwrap();
+        let text = r"\documentclass{article}\usepackage{fontspec}\begin{document}\verb|{luacode}|\end{document}";
+        for (text, dialect) in [(text, Dialect::LuaLatex), (&text.replace("fontspec", "times"), Dialect::PdfLatex)] {
+            fs::write(dir.path().join("main.tex"), text).unwrap();
+            let project = Project::open(dir.path()).unwrap();
+            assert_eq!(project.dialect(&project.source(&Overlay::new()).unwrap()), dialect);
+        }
     }
 
     #[test]
