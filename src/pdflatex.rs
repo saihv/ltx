@@ -60,24 +60,25 @@ struct Format {
     bytes: OnceLock<Option<Arc<[u8]>>>,
     /// The packages it was made from.
     base: BTreeSet<String>,
-    /// Which of them there are is in the name, so equal names mean equal formats.
+    /// Those it can hyphenate besides English. They are in the name, so equal names mean equal formats.
+    languages: BTreeSet<String>,
     name: String,
 }
 
 impl Format {
-    /// LaTeX with the languages known so far. It can only hyphenate languages that were
-    /// built in, so it starts with English and learns others as documents use them.
-    fn get(texlive: &Arc<TexLive>) -> Result<Arc<Self>> {
+    /// LaTeX for a document. It can only hyphenate languages that were built in, so there
+    /// is one for every set of languages that a document has asked for.
+    fn get(texlive: &Arc<TexLive>, languages: &BTreeSet<String>) -> Result<Arc<Self>> {
         let home = texlive.home().join("pdflatex");
         let mut hasher = DefaultHasher::new();
-        languages(texlive).hash(&mut hasher);
+        languages.hash(&mut hasher);
         let name = format!("{}-{:08x}", build_id(), hasher.finish() as u32);
         let file = home.join(&name).with_extension("fmt");
         let list = home.join(&name).with_extension("packages");
         if !list.exists() {
             tell("getting ready, once");
             texlive.prefetch(STARTERS.iter().map(|s| s.to_string()));
-            let (bytes, base) = Self::make(texlive)?;
+            let (bytes, base) = Self::make(texlive, languages)?;
             // Other builds left theirs. If one is still in use it makes another.
             for old in fs::read_dir(&home).into_iter().flatten().flatten() {
                 let ours = old.file_name().to_string_lossy().starts_with(&build_id());
@@ -90,16 +91,16 @@ impl Format {
             write_whole(&list, Vec::from_iter(base).join("\n").as_bytes())?;
         }
         let base = fs::read_to_string(&list)?.lines().map(String::from).collect();
-        Ok(Arc::new(Self { file, bytes: OnceLock::new(), base, name }))
+        Ok(Arc::new(Self { file, bytes: OnceLock::new(), base, languages: languages.clone(), name }))
     }
 
     fn bytes(&self) -> Option<Arc<[u8]>> {
         self.bytes.get_or_init(|| fs::read(&self.file).ok().map(Arc::from)).clone()
     }
 
-    fn make(texlive: &Arc<TexLive>) -> Result<(Arc<[u8]>, BTreeSet<String>)> {
+    fn make(texlive: &Arc<TexLive>, languages: &BTreeSet<String>) -> Result<(Arc<[u8]>, BTreeSet<String>)> {
         let english = texlive.resolve("language.us")?.context("the package archive has no English")?;
-        let others = languages(texlive).into_iter().filter_map(|name| texlive.language(&name));
+        let others = languages.iter().filter_map(|name| texlive.language(name));
         let list = others.fold(fs::read_to_string(english.path)?, |list, (_, entry)| list + "\n" + &entry);
         let desk = Arc::new(Desk::new(texlive.clone(), None, None, Overlay::new()));
         desk.write("language.dat", list.as_bytes());
@@ -117,25 +118,6 @@ impl Format {
         let base = std::mem::take(&mut *desk.used.lock().unwrap());
         Ok((bytes, base))
     }
-}
-
-/// The languages that documents here have used.
-fn languages(texlive: &TexLive) -> BTreeSet<String> {
-    let known = fs::read_to_string(texlive.home().join("pdflatex").join("languages")).unwrap_or_default();
-    known.lines().map(String::from).collect()
-}
-
-/// Learn the languages TeX complained about. True if there were any.
-fn learn(texlive: &TexLive, log: &str) -> Result<bool> {
-    let mut known = languages(texlive);
-    let before = known.len();
-    known.extend(unhyphenated(log).filter_map(|name| texlive.language(&name)).map(|(name, _)| name));
-    if known.len() == before {
-        return Ok(false);
-    }
-    let list = Vec::from_iter(known).join("\n");
-    write_whole(&texlive.home().join("pdflatex").join("languages"), list.as_bytes())?;
-    Ok(true)
 }
 
 /// The languages babel found no hyphenation for.
@@ -350,9 +332,16 @@ pub struct Document {
 
 impl Document {
     /// `lasting` is whether there will be more runs, so that more is worth keeping.
-    pub fn open(texlive: &Arc<TexLive>, project: &Project, memory: &Memory, lasting: bool) -> Result<Self> {
-        let desk =
-            Arc::new(Desk::new(texlive.clone(), Some(project.clone()), Some(Format::get(texlive)?), Overlay::new()));
+    pub fn open(
+        texlive: &Arc<TexLive>,
+        project: &Project,
+        languages: &BTreeSet<String>,
+        overlay: Overlay,
+        memory: &Memory,
+        lasting: bool,
+    ) -> Result<Self> {
+        let format = Format::get(texlive, languages)?;
+        let desk = Arc::new(Desk::new(texlive.clone(), Some(project.clone()), Some(format), overlay));
         for (path, bytes) in memory {
             desk.write(&slashed(path), bytes);
         }
@@ -377,6 +366,29 @@ impl Document {
         Self { session: self.session.fork(desk.clone()), desk }
     }
 
+    /// The languages babel had no hyphenation for. Its message may not name one: for
+    /// `ngerman` it says "German (current orthography)". Then it is what belongs to the
+    /// babel packages that were read.
+    fn missing(&self, log: &str) -> BTreeSet<String> {
+        let texlive = &self.desk.texlive;
+        let mut missing = BTreeSet::new();
+        for name in unhyphenated(log) {
+            match texlive.language(&name) {
+                Some((name, _)) => missing.extend([name]),
+                None => {
+                    let used = self.desk.used.lock().unwrap();
+                    let read = used.iter().filter_map(|package| package.strip_prefix("babel-"));
+                    missing.extend(read.flat_map(|name| texlive.languages(&format!("hyphen-{name}"))));
+                }
+            }
+        }
+        missing
+    }
+
+    fn languages(&self) -> &BTreeSet<String> {
+        &self.desk.format.as_ref().expect("documents have formats").languages
+    }
+
     pub fn overlay(&self) -> &Overlay {
         &self.desk.overlay
     }
@@ -398,9 +410,13 @@ impl Document {
             let outcome = deep(|| session.run())?;
             self.desk.trouble()?;
             let log = String::from_utf8_lossy(self.session.log()).into_owned();
-            if !outcome.timed_out && learn(&self.desk.texlive, &log)? {
+            let texlive = &self.desk.texlive;
+            let mut languages = self.languages().clone();
+            languages.extend(self.missing(&log));
+            if !outcome.timed_out && languages != *self.languages() {
                 let project = self.desk.project.as_ref().expect("documents have projects");
-                *self = Self::open(&self.desk.texlive, project, &self.desk.memory(), self.session.lasting)?;
+                let (overlay, memory) = (self.overlay().clone(), self.desk.memory());
+                *self = Self::open(texlive, project, &languages, overlay, &memory, self.session.lasting)?;
                 self.session.limit = Some(limit);
                 continue;
             }
@@ -428,6 +444,7 @@ impl Document {
             files: files.filter(|f| !Path::new(f.1).is_absolute()).map(|(i, f)| (i, f.clone())).collect(),
             memory: self.desk.memory(),
             packages,
+            languages: self.languages().clone(),
             timed_out,
             farewell: self.session.last_words(),
             pdf,

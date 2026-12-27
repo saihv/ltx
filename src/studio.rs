@@ -42,6 +42,8 @@ pub struct Studio {
     pub project: Project,
     pub limit: Duration,
     memory: Memory,
+    /// The languages in the lock.
+    languages: BTreeSet<String>,
     /// Where an earlier process left a document that had just begun.
     begun: Option<PathBuf>,
     /// The document, if it is one for pdfLaTeX.
@@ -60,6 +62,7 @@ pub struct Proof {
     pub pdf: Option<Arc<[u8]>>,
     /// What the document needs from TeX Live.
     pub packages: BTreeSet<String>,
+    languages: BTreeSet<String>,
     stamps: Stamps,
 }
 
@@ -68,7 +71,7 @@ impl Proof {
         let mut report = digest(&run, project, overlay);
         report.passes = passes;
         report.millis = start.elapsed().as_millis();
-        Self { report, pdf: run.pdf, packages: run.packages, stamps: stamps.clone() }
+        Self { report, pdf: run.pdf, packages: run.packages, languages: run.languages, stamps: stamps.clone() }
     }
 }
 
@@ -135,6 +138,7 @@ impl Studio {
             project,
             limit: Duration::from_secs(120),
             memory: Memory::new(),
+            languages: lock.map(|l| l.languages).unwrap_or_default(),
             begun: None,
             document: None,
             kit: OnceLock::new(),
@@ -153,8 +157,14 @@ impl Studio {
                     let mut document = match self.document.take() {
                         Some(document) => document,
                         None => {
-                            let mut document =
-                                Document::open(&self.texlive, &self.project, &self.memory, self.warm > 0)?;
+                            let mut document = Document::open(
+                                &self.texlive,
+                                &self.project,
+                                &self.languages,
+                                Overlay::new(),
+                                &self.memory,
+                                self.warm > 0,
+                            )?;
                             if let Some(begun) = self.begun.take() {
                                 document.resume(&begun);
                             }
@@ -386,7 +396,7 @@ impl Studio {
     pub fn lock(&self) -> Result<()> {
         let Some(proof) = self.latest.as_ref().filter(|p| p.report.ok) else { return Ok(()) };
         let (edition, index) = (self.texlive.edition.clone(), self.texlive.digest.clone());
-        let lock = Lock { edition, index, packages: proof.packages.clone() };
+        let lock = Lock { edition, index, languages: proof.languages.clone(), packages: proof.packages.clone() };
         if Lock::read(&self.project.root)?.as_ref() != Some(&lock) {
             lock.write(&self.project.root)?;
         }
@@ -422,6 +432,17 @@ impl Studio {
         self.document.as_ref().map_or(Ok(()), |d| d.leave(&cache.join(build_id())))?;
         forget(cache.parent().expect("documents share a folder"), REMEMBERED)
     }
+}
+
+/// Delete all but the newest folders in a folder.
+fn forget(dir: &Path, keep: usize) -> Result<()> {
+    let folders = fs::read_dir(dir)?.flatten();
+    let mut folders: Vec<_> = folders.filter_map(|f| Some((f.metadata().ok()?.modified().ok()?, f.path()))).collect();
+    folders.sort();
+    for (_, old) in folders.iter().rev().skip(keep) {
+        let _ = fs::remove_dir_all(old); // another process may have been quicker
+    }
+    Ok(())
 }
 
 fn compare(before: &Report, after: &Report) -> Change {

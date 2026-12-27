@@ -26,6 +26,8 @@ pub struct Run {
     pub memory: Memory,
     /// The packages it read from.
     pub packages: BTreeSet<String>,
+    /// The languages it hyphenates, other than English.
+    pub languages: BTreeSet<String>,
     pub timed_out: bool,
     /// Its last words.
     pub farewell: Vec<String>,

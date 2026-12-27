@@ -336,6 +336,7 @@ impl Engine {
             files: synctex_inputs(dir, &project.jobname()),
             memory: recall(dir)?,
             packages: std::mem::take(&mut *self.used.lock().unwrap()),
+            languages: BTreeSet::new(), // LuaTeX can hyphenate them all
             timed_out,
             farewell: std::mem::take(&mut self.farewell),
             pdf: fs::read(dir.join(project.jobname()).with_extension("pdf")).ok().map(Arc::from),

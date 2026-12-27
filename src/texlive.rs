@@ -129,6 +129,16 @@ impl TexLive {
         language_entry(line)
     }
 
+    /// The languages a package has hyphenation for.
+    pub fn languages(&self, package: &str) -> Vec<String> {
+        let list = fs::read_to_string(self.home().join("languages.lua")).unwrap_or_default();
+        let inside =
+            |loader: &str| self.index.find(loader).is_some_and(|(i, _)| self.index.packages[i].name == package);
+        let entries = list.lines().filter_map(language_entry);
+        let here = entries.filter(|(_, entry)| entry.split_whitespace().nth(1).is_some_and(inside));
+        here.map(|(name, _)| name).collect()
+    }
+
     /// The path of a program built for this machine.
     pub fn program(self: &Arc<Self>, name: &str) -> Result<PathBuf> {
         let arch = arch()?;
@@ -438,7 +448,7 @@ fn quoted_words(line: &str) -> Vec<String> {
     for c in line.chars() {
         match c {
             '"' => quoted = !quoted,
-            ' ' if !quoted => words.push(String::new()),
+            ' ' | '\t' if !quoted => words.push(String::new()),
             '\\' => {}
             _ => words.last_mut().unwrap().push(c),
         }
@@ -533,6 +543,9 @@ pub fn cache_dir() -> PathBuf {
 pub struct Lock {
     pub edition: String,
     pub index: String,
+    /// Those it hyphenates, other than English.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub languages: BTreeSet<String>,
     pub packages: BTreeSet<String>,
 }
 
@@ -576,7 +589,7 @@ runfiles size=2
 name beta
 revision 8
 containerchecksum bbbbbbbbbbbbbbbb
-execute AddHyphen name=french synonyms=patois,francais lefthyphenmin=2 righthyphenmin=2 file=loadhyph-fr.tex file_patterns=hyph-fr.pat.txt file_exceptions=
+execute AddHyphen \tname=french synonyms=patois,francais \tlefthyphenmin=2 \trighthyphenmin=2 \tfile=loadhyph-fr.tex \tfile_patterns=hyph-fr.pat.txt \tfile_exceptions=
 runfiles size=1
  texmf-dist/tex/plain/beta/shared.sty
  texmf-dist/tex/generic/beta/locale/en/en.ini
@@ -607,7 +620,10 @@ runfiles size=1
 
     #[test]
     fn a_lock_survives_the_round_trip() {
-        let lock = Lock { edition: "2025".into(), index: "ab".into(), packages: ["b", "a"].map(String::from).into() };
-        assert_eq!(toml::from_str::<Lock>(&toml::to_string_pretty(&lock).unwrap()).unwrap(), lock);
+        let packages: BTreeSet<_> = ["b", "a"].map(String::from).into();
+        for languages in [BTreeSet::new(), ["french".to_string()].into()] {
+            let lock = Lock { edition: "2025".into(), index: "ab".into(), languages, packages: packages.clone() };
+            assert_eq!(toml::from_str::<Lock>(&toml::to_string_pretty(&lock).unwrap()).unwrap(), lock);
+        }
     }
 }

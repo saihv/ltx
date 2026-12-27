@@ -162,16 +162,40 @@ fn documents_cannot_run_programs() {
 /// Languages arrive like packages do.
 #[test]
 fn hyphenates_other_languages() {
-    let body =
-        "L'internationalisation progressive des logiciels complique vraisemblablement cette probl\u{e9}matique. "
-            .repeat(6);
-    let dir = project(&[(
-        "main.tex",
-        &format!("\\documentclass[twocolumn]{{article}}\n\\usepackage[T1]{{fontenc}}\n\\usepackage[french]{{babel}}\n\\begin{{document}}\n{body}\n\\end{{document}}\n"),
-    )]);
-    let report = build(dir.path());
-    assert_eq!(codes(&report), [""; 0], "{report}");
-    assert!(report["lines"].as_array().unwrap().iter().any(|l| l["text"].as_str().unwrap().ends_with('-')));
+    let paper = |language: &str, sentence: &str| {
+        let body = sentence.repeat(6);
+        project(&[(
+            "main.tex",
+            &format!("\\documentclass[twocolumn]{{article}}\n\\usepackage[T1]{{fontenc}}\n\\usepackage[{language}]{{babel}}\n\\begin{{document}}\n{body}\n\\end{{document}}\n"),
+        )])
+    };
+    let french =
+        "L'internationalisation progressive des logiciels complique vraisemblablement cette probl\u{e9}matique. ";
+    let german = "Die Geschwindigkeitsbegrenzungen beeinflussen Verkehrsteilnehmerinnen selbstverst\u{e4}ndlich. ";
+    let [dir, _] = [("french", french), ("ngerman", german)].map(|(language, sentence)| {
+        let dir = paper(language, sentence);
+        let report = build(dir.path());
+        assert_eq!(codes(&report), [""; 0], "{report}");
+        assert!(report["lines"].as_array().unwrap().iter().any(|l| l["text"].as_str().unwrap().ends_with('-')));
+        dir
+    });
+
+    // The lock says so, for this document only: others here are not changed by it.
+    let lock = |dir: &TempDir| fs::read_to_string(dir.path().join("ltx.lock")).unwrap();
+    assert!(lock(&dir).contains("\"french\"") && lock(&dir).contains("\"hyphen-french\""), "{}", lock(&dir));
+    let english = "\\documentclass{article}\n\\begin{document}\nHi\n\\end{document}\n";
+    let other = project(&[("main.tex", english)]);
+    build(other.path());
+    assert!(!lock(&other).contains("french"), "{}", lock(&other));
+
+    // An edit that brings a language is still made when LaTeX starts again to learn it.
+    let edits = json!([{ "name": "german", "edits": [
+        { "old": "\\begin{document}\nHi", "new": "\\usepackage[ngerman]{babel}\\begin{document}\nHi\\newpage Hallo" }
+    ] }]);
+    fs::write(other.path().join("edits.json"), edits.to_string()).unwrap();
+    let trials: Value =
+        serde_json::from_slice(&ltx(&["try", "-v", "edits.json", "--json"], other.path()).stdout).unwrap();
+    assert_eq!((&trials[0]["pages"], &trials[0]["introduced"]), (&json!(2), &Value::Null), "{trials}");
 }
 
 /// Two-sided documents and line numbers in the margin must not read as overflow.
