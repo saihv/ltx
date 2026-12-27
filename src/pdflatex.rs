@@ -126,6 +126,12 @@ fn unhyphenated(log: &str) -> impl Iterator<Item = String> + '_ {
     messages.filter_map(|after| Some(after.split(['`', '\'']).nth(1)?.to_lowercase()))
 }
 
+/// What TeX stopped at if it was the hyphenation of some language, as in `\l@french`.
+fn unknown(log: &str) -> impl Iterator<Item = &str> {
+    let messages = log.split("! Undefined control sequence.\n").skip(1);
+    messages.filter_map(|after| Some(after.lines().next()?.rsplit_once("\\l@")?.1.trim()))
+}
+
 /// Bytes, and a digest of them.
 type Written = (Arc<[u8]>, u64);
 
@@ -407,7 +413,7 @@ impl Document {
     /// babel packages that were read.
     fn missing(&self, log: &str) -> BTreeSet<String> {
         let texlive = &self.desk.texlive;
-        let mut missing = BTreeSet::new();
+        let mut missing: BTreeSet<_> = unknown(log).filter_map(|name| Some(texlive.language(name)?.0)).collect();
         for name in unhyphenated(log) {
             match texlive.language(&name) {
                 Some((name, _)) => missing.extend([name]),
@@ -474,7 +480,7 @@ impl Document {
         let mut packages = self.desk.used.lock().unwrap().clone();
         packages.extend(self.desk.format.iter().flat_map(|f| f.base.iter().cloned()));
         let files = self.session.files().iter().enumerate();
-        let pdf = self.desk.written.lock().unwrap().get(&format!("{}.pdf", project.jobname())).map(|w| w.0.clone());
+        let pdf = self.desk.written.lock().unwrap().get(&project.product("pdf")).map(|w| w.0.clone());
         Run {
             events: self.session.events().to_vec(),
             files: files.filter(|f| !Path::new(f.1).is_absolute()).map(|(i, f)| (i, f.clone())).collect(),
