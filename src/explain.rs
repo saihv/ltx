@@ -349,8 +349,8 @@ fn locate(at: &mut Place, needle: Option<&str>, context: &str) {
     let read = read.trim_start_matches("...");
     if let Some(byte) = at.text.find(read).filter(|_| !read.trim().is_empty()) {
         let end = at.text[..byte + read.len()].trim_end();
-        let start =
-            end.rfind([' ', '\\', '{', '}', '$']).filter(|&i| i + 1 < end.len()).unwrap_or(end.len().saturating_sub(1));
+        let last = end.char_indices().last().map_or(0, |(i, _)| i);
+        let start = end.rfind([' ', '\\', '{', '}', '$']).filter(|&i| i + 1 < end.len()).unwrap_or(last);
         let start = start + usize::from(end[start..].starts_with(' '));
         at.column = Some(end[..start].chars().count() + 1);
         at.width = Some(end[start..].chars().count().max(1));
@@ -422,6 +422,8 @@ mod tests {
     fn falls_back_to_where_tex_stopped() {
         let d = error("Double subscript", "\nl.6 so $a_b_\n             c$", None, vec![], place("so $a_b_c$"));
         assert_eq!(d.at.unwrap().column, Some(4));
+        let d = error("Missing character", "\nl.6 \u{416}\n    \u{416}", None, vec![], place("\u{416}\u{416}"));
+        assert_eq!(d.at.unwrap().column, Some(1));
     }
 
     #[test]
