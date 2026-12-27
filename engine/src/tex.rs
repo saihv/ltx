@@ -269,7 +269,7 @@ pub const END_WRITE: i32 = FROZEN_CONTROL_SEQUENCE + 8;
 pub const FROZEN_DONT_EXPAND: i32 = FROZEN_CONTROL_SEQUENCE + 9;
 pub const FROZEN_NULL_FONT: i32 = FROZEN_CONTROL_SEQUENCE + 10;
 pub const FONT_ID_BASE: i32 = FROZEN_NULL_FONT - FONT_BASE;
-pub const UNDEFINED_CONTROL_SEQUENCE: i32 = FROZEN_NULL_FONT + 257;
+pub const UNDEFINED_CONTROL_SEQUENCE: i32 = FROZEN_NULL_FONT + 9001;
 pub const GLUE_BASE: i32 = UNDEFINED_CONTROL_SEQUENCE + 1;
 pub const LINE_SKIP_CODE: i32 = 0;
 pub const BASELINE_SKIP_CODE: i32 = 1;
@@ -6216,34 +6216,34 @@ self.print_esc(413);
 self.print_int(chr_code - TOKS_BASE);
 } else {
 match chr_code {
-263457 => { // output_routine_loc
+272201 => { // output_routine_loc
 self.print_esc(404);
 }
-263458 => { // every_par_loc
+272202 => { // every_par_loc
 self.print_esc(405);
 }
-263459 => { // every_math_loc
+272203 => { // every_math_loc
 self.print_esc(406);
 }
-263460 => { // every_display_loc
+272204 => { // every_display_loc
 self.print_esc(407);
 }
-263461 => { // every_hbox_loc
+272205 => { // every_hbox_loc
 self.print_esc(408);
 }
-263462 => { // every_vbox_loc
+272206 => { // every_vbox_loc
 self.print_esc(409);
 }
-263463 => { // every_job_loc
+272207 => { // every_job_loc
 self.print_esc(410);
 }
-263464 => { // every_cr_loc
+272208 => { // every_cr_loc
 self.print_esc(411);
 }
-263466 => { // every_eof_loc
+272210 => { // every_eof_loc
 self.print_esc(1313);
 }
-263465 => { // err_help_loc
+272209 => { // err_help_loc
 self.print_esc(412);
 }
 _ => {
@@ -6393,19 +6393,19 @@ self.print_esc(537);
 }
 84 => { // set_shape
 match chr_code {
-263456 => { // par_shape_loc
+272200 => { // par_shape_loc
 self.print_esc(535);
 }
-263727 => { // inter_line_penalties_loc
+272471 => { // inter_line_penalties_loc
 self.print_esc(1410);
 }
-263728 => { // club_penalties_loc
+272472 => { // club_penalties_loc
 self.print_esc(1411);
 }
-263729 => { // widow_penalties_loc
+272473 => { // widow_penalties_loc
 self.print_esc(1412);
 }
-263730 => { // display_widow_penalties_loc
+272474 => { // display_widow_penalties_loc
 self.print_esc(1413);
 }
 _ => {
@@ -30254,7 +30254,7 @@ self.bad = 13;
 if ((self.size.mem_min < 0) || (self.size.mem_max >= 268435455)) || ((self.size.mem_bot - self.size.mem_min) > (268435455 + 1)) {
 self.bad = 14;
 }
-if self.size.font_max > 65535 {
+if self.size.font_max > 9000 {
 self.bad = 15;
 }
 if (self.size.save_size > 268435455) || (self.size.max_strings > 268435455) {

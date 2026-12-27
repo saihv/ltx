@@ -101,3 +101,15 @@ fn a_language_may_have_many_patterns() {
     world.write("paper.tex", document(1..3).as_bytes());
     assert_eq!(Session::new(world, "&small paper").typeset().pages, 2);
 }
+
+/// Stretching the letters of a paper makes many fonts out of few.
+#[test]
+fn a_document_may_have_many_fonts() {
+    let world = world();
+    world.write("trip.tfm", include_bytes!("trip/trip.tfm"));
+    let font =
+        r"\global\advance\count1 1 \expandafter\font\csname f\number\count1\endcsname=trip at \number\count1 pt ";
+    let fonts = format!(r"\def\more{{{font}\ifnum\count1<400 \expandafter\more\fi}}\more ");
+    world.write("paper.tex", document(1..3).replacen('\n', &fonts, 1).as_bytes());
+    assert_eq!(Session::new(world, "&small paper").typeset().pages, 2);
+}

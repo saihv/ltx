@@ -69,13 +69,13 @@ if interaction=error_stop_mode then
 @d max_halfword==@"FFFFFFF {largest allowable value in a |halfword|}
 @z
 
---- Font numbers fit in 16 bits, so there may be more than 256 fonts.
+--- Font numbers fit in 16 bits, so there may be more than 256 fonts. Each has a name.
 
 @x
 if (font_base<min_quarterword)or(font_max>max_quarterword) then bad:=15;
 if font_max>font_base+256 then bad:=16;
 @y
-if font_max>65535 then bad:=15;
+if font_max>9000 then bad:=15;
 @z
 
 --- Someone may be watching: |looking| notes where in the source each node came from.
@@ -127,6 +127,16 @@ exit:end;
 @y
   begin @<Make a copy of node |p| in node |r|@>;
   if looking then ltx_same_tag(r,p);
+@z
+
+--- 
+
+@x
+  {begins table of 257 permanent font identifiers}
+@d undefined_control_sequence=frozen_null_font+257 {dummy location}
+@y
+  {begins table of 9001 permanent font identifiers}
+@d undefined_control_sequence=frozen_null_font+9001 {dummy location}
 @z
 
 --- Parameters that hold tokens.
