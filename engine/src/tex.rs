@@ -14,7 +14,6 @@ pub const FINAL_END: i32 = 9999;
 pub const FONT_BASE: i32 = 0;
 pub const HASH_SIZE: i32 = 262144;
 pub const HASH_PRIME: i32 = 222823;
-pub const HYPH_SIZE: i32 = 307;
 pub const EXIT: i32 = 10;
 pub const RESTART: i32 = 20;
 pub const RESWITCH: i32 = 21;
@@ -1435,8 +1434,8 @@ hyf_distance: zeros::<i32>((size.trie_op_size) - (1) + 1),
 hyf_num: zeros::<i32>((size.trie_op_size) - (1) + 1),
 hyf_next: zeros::<i32>((size.trie_op_size) - (1) + 1),
 op_start: zeros::<i32>((255) - (0) + 1),
-hyph_word: zeros::<i32>((HYPH_SIZE) - (0) + 1),
-hyph_list: zeros::<i32>((HYPH_SIZE) - (0) + 1),
+hyph_word: zeros::<i32>((size.hyph_size) - (0) + 1),
+hyph_list: zeros::<i32>((size.hyph_size) - (0) + 1),
 hyph_count: Default::default(),
 trie_op_hash: zeros::<i32>((size.trie_op_size) - (-size.trie_op_size) + 1),
 trie_used: zeros::<i32>((255) - (0) + 1),
@@ -2427,7 +2426,7 @@ self.cur_span = 0;
 self.cur_loop = 0;
 self.cur_head = 0;
 self.cur_tail = 0;
-for t126 in 0..=HYPH_SIZE { z = t126;
+for t126 in 0..=self.size.hyph_size { z = t126;
 self.hyph_word[z as usize] = 0;
 self.hyph_list[z as usize] = 0;
 }
@@ -3351,7 +3350,7 @@ if self.hyph_count != 1 {
 self.write_byte(Stream::LogFile, 115);
 }
 self.write_text(Stream::LogFile, " out of ");
-self.write_int(Stream::LogFile, HYPH_SIZE);
+self.write_int(Stream::LogFile, self.size.hyph_size);
 self.write_byte(Stream::LogFile, b'\n');
 self.write_byte(Stream::LogFile, 32);
 self.write_int(Stream::LogFile, self.max_in_stack);
@@ -20751,7 +20750,7 @@ let t4 = self.hn as usize;
 let t5 = self.cur_lang;
 self.hc[t4] = t5;
 for t6 in 2..=self.hn { j = t6;
-h = ((h + h) + self.hc[j as usize]) % HYPH_SIZE;
+h = ((h + h) + self.hc[j as usize]) % self.size.hyph_size;
 }
 'exit_on1: {
 'found_on1: {
@@ -20791,7 +20790,7 @@ break 'found_on1;
 if h > 0 {
 h = h - 1;
 } else {
-h = HYPH_SIZE;
+h = self.size.hyph_size;
 }
 }
 }
@@ -22651,15 +22650,15 @@ self.overflow(258, self.size.pool_size - self.init_pool_ptr);
 }
 h = 0;
 for t16 in 1..=n { j = t16;
-h = ((h + h) + self.hc[j as usize]) % HYPH_SIZE;
+h = ((h + h) + self.hc[j as usize]) % self.size.hyph_size;
 let t17 = self.pool_ptr as usize;
 let t18 = (self.hc[j as usize]) as u8;
 self.str_pool[t17] = t18;
 self.pool_ptr = self.pool_ptr + 1;
 }
 s = self.make_string();
-if self.hyph_count == HYPH_SIZE {
-self.overflow(961, HYPH_SIZE);
+if self.hyph_count == self.size.hyph_size {
+self.overflow(961, self.size.hyph_size);
 }
 self.hyph_count = self.hyph_count + 1;
 while self.hyph_word[h as usize] != 0 {
@@ -22695,7 +22694,7 @@ s = t;
 if h > 0 {
 h = h - 1;
 } else {
-h = HYPH_SIZE;
+h = self.size.hyph_size;
 }
 }
 self.hyph_word[h as usize] = s;
@@ -27582,7 +27581,7 @@ self.host.fmt_file.word().set_int(EQTB_SIZE);
 self.host.fmt_file.put();
 self.host.fmt_file.word().set_int(HASH_PRIME);
 self.host.fmt_file.put();
-self.host.fmt_file.word().set_int(HYPH_SIZE);
+self.host.fmt_file.word().set_int(self.size.hyph_size);
 self.host.fmt_file.put();
 self.host.fmt_file.word().set_int(self.pool_ptr);
 self.host.fmt_file.put();
@@ -27836,7 +27835,7 @@ self.print_char(115);
 }
 self.host.fmt_file.word().set_int(self.hyph_count);
 self.host.fmt_file.put();
-for t16 in 0..=HYPH_SIZE { k = t16;
+for t16 in 0..=self.size.hyph_size { k = t16;
 if self.hyph_word[k as usize] != 0 {
 self.host.fmt_file.word().set_int(k);
 self.host.fmt_file.put();
@@ -29249,7 +29248,7 @@ break 'bad_fmt_on1;
 }
 self.host.fmt_file.get();
 x = self.host.fmt_file.now().int();
-if x != HYPH_SIZE {
+if x != self.size.hyph_size {
 break 'bad_fmt_on1;
 }
 self.host.fmt_file.get();
@@ -29617,7 +29616,7 @@ self.font_false_bchar[(k - FONT_BASE) as usize] = x;
 }
 self.host.fmt_file.get();
 x = self.host.fmt_file.now().int();
-if (x < 0) || (x > HYPH_SIZE) {
+if (x < 0) || (x > self.size.hyph_size) {
 break 'bad_fmt_on1;
 } else {
 self.hyph_count = x;
@@ -29625,7 +29624,7 @@ self.hyph_count = x;
 for t84 in 1..=self.hyph_count { k = t84;
 self.host.fmt_file.get();
 x = self.host.fmt_file.now().int();
-if (x < 0) || (x > HYPH_SIZE) {
+if (x < 0) || (x > self.size.hyph_size) {
 break 'bad_fmt_on1;
 } else {
 j = x;

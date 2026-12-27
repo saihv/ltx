@@ -114,6 +114,17 @@ fn a_document_may_have_many_fonts() {
     assert_eq!(Session::new(world, "&small paper").typeset().pages, 2);
 }
 
+/// Papers may say how to hyphenate a whole dictionary.
+#[test]
+fn a_document_may_have_many_hyphenation_exceptions() {
+    let world = world();
+    let letters = || (b'a'..=b'z').map(char::from);
+    let words: String = letters().flat_map(|a| letters().map(move |b| format!("{a}{b}-xyz "))).collect();
+    let text = document(1..3).replacen('\n', &format!("\\hyphenation{{{words}}}\n"), 1);
+    world.write("paper.tex", text.as_bytes());
+    assert_eq!(Session::new(world, "&small paper").typeset().pages, 2);
+}
+
 /// LaTeX sets this parameter where it splits a page to see its marks.
 #[test]
 fn infinite_shrinkage_can_be_forgiven() {

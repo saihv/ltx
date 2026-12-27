@@ -44,7 +44,7 @@ DROPPED = {"debug": "gubed"}
 # then take Knuth's torture test, which wants a tiny memory, and typeset a book.
 SIZES = """mem_min mem_bot mem_top mem_max buf_size error_line half_error_line max_print_line stack_size
 max_in_open font_max font_mem_size param_size nest_size max_strings string_vacancies pool_size save_size
-trie_size trie_op_size dvi_buf_size expand_depth""".split()
+trie_size trie_op_size dvi_buf_size expand_depth hyph_size""".split()
 
 KEYWORDS = set("""as box break const continue crate dyn else enum extern false final fn for if impl in let loop
 macro match mod move mut override priv pub ref return self static struct super trait true try type typeof unsafe

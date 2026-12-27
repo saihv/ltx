@@ -123,6 +123,7 @@ pub struct Sizes {
     pub trie_op_size: i32,
     pub dvi_buf_size: i32,
     pub expand_depth: i32,
+    pub hyph_size: i32,
 }
 
 impl Sizes {
@@ -143,6 +144,7 @@ impl Sizes {
             trie_size: 1_100_000,
             trie_op_size: 35111,
             dvi_buf_size: 65536,
+            hyph_size: 8191,
             // Messages are for a program to read, so they are not cut into lines.
             max_print_line: 10_000,
             error_line: 254,
@@ -193,6 +195,7 @@ impl Sizes {
             trie_op_size: 500,
             dvi_buf_size: 800,
             expand_depth: 10000,
+            hyph_size: 307,
         }
     }
 }
