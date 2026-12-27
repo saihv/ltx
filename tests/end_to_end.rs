@@ -375,6 +375,25 @@ fn leaves_only_the_pdf_and_the_lock() {
 
 /// What Windows does to files and folders must work everywhere.
 #[test]
+#[cfg(target_os = "macos")]
+fn biber_starts_wherever_temporary_files_go() {
+    let dir = project(&[
+        (
+            "main.tex",
+            r"\documentclass{article}\usepackage[backend=biber]{biblatex}\addbibresource{refs.bib}
+\begin{document}\cite{one}\printbibliography\end{document}",
+        ),
+        ("refs.bib", "@book{one, author={Ann Author}, title={A Title}, publisher={P}, year=2020}"),
+    ]);
+    let temporary = workspace();
+    let mut command = Command::new(env!("CARGO_BIN_EXE_ltx"));
+    let output = command.arg("--json").current_dir(dir.path()).env("TMPDIR", temporary.path()).output().unwrap();
+    let report: Value = serde_json::from_slice(&output.stdout).expect("a report");
+    assert_eq!(report["ok"], true, "{report}");
+    assert!(report["lines"].to_string().contains("Ann Author"), "{report}");
+}
+
+#[test]
 fn takes_the_lines_of_old_macs() {
     let dir = project(&[
         ("main.tex", "% A comment\r\\documentclass{old}\r\\begin{document}\rFine.\r\r\\oops\r\\end{document}\r"),

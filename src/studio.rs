@@ -354,8 +354,12 @@ impl Studio {
                 }
                 fs::write(dir.path().join("texmf.cnf"), TEXMF_CNF)?;
                 let program = self.texlive.program(tool)?;
-                self.texlive
-                    .command(&program, dir.path())
+                let mut command = self.texlive.command(&program, dir.path());
+                if cfg!(target_os = "macos") {
+                    // Without a slash at the end biber cannot unpack itself.
+                    command.env("TMPDIR", std::env::temp_dir().join(""));
+                }
+                command
                     .arg(&job)
                     .env("TEXMFCNF", slashed(dir.path()))
                     .env("BSTINPUTS", &search)
