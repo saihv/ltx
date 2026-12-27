@@ -257,6 +257,34 @@ second line, with difficult words like supercalifragilistic and official affluen
     }
 }
 
+/// Apple's PDF reader is strict about fonts, and draws Helvetica for those it refuses.
+#[cfg(target_os = "macos")]
+#[test]
+fn a_mac_can_show_the_fonts() {
+    let draw = |pdf: &Path| {
+        let picture = pdf.with_extension("bmp");
+        let sips = Command::new("sips").args(["-s", "format", "bmp"]).arg(pdf).arg("--out").arg(&picture).output();
+        assert!(sips.unwrap().status.success());
+        fs::read(picture).unwrap()
+    };
+    for preamble in
+        ["", r"\usepackage[T1]{fontenc}", r"\usepackage[T1]{fontenc}\usepackage{lmodern}", r"\usepackage{mathptmx}"]
+    {
+        let source = format!("\\documentclass{{article}}\\pdfobjcompresslevel=0\n{preamble}\n\\pagestyle{{empty}}\\begin{{document}}\nOffice affluence\n\\end{{document}}\n");
+        let dir = project(&[("main.tex", &source)]);
+        assert!(ltx(&["."], dir.path()).status.success(), "{preamble}");
+        let pdf = dir.path().join("main.pdf");
+        let right = draw(&pdf);
+        // The same file with its fonts out of reach.
+        let mut bytes = fs::read(&pdf).unwrap();
+        let fonts: Vec<_> = (0..bytes.len()).filter(|&i| bytes[i..].starts_with(b"/FontFile")).collect();
+        assert!(!fonts.is_empty(), "{preamble}");
+        fonts.iter().for_each(|i| bytes[i + 1] = b'X');
+        fs::write(&pdf, bytes).unwrap();
+        assert!(draw(&pdf) != right, "{preamble}: the fonts are refused");
+    }
+}
+
 #[test]
 fn leaves_only_the_pdf_and_the_lock() {
     let dir = project(&[("main.tex", "\\documentclass{article}\n\\begin{document}\nHi\n\\end{document}\n")]);

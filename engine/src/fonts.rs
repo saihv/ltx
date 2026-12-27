@@ -832,7 +832,8 @@ impl Type1 {
                 private.extend(bytes);
                 private.extend(format!(" {put}\n").bytes());
             }
-            private.extend(b"def");
+            // As the font itself would end it: Apple's PDF reader refuses a plain `def`.
+            private.extend(end.bytes());
         }
         private.extend(&self.private[self.subrs_at.1..self.glyphs_at.0]);
         let kept: Vec<_> = keep.iter().filter_map(|g| self.glyphs.get(g).map(|p| (g, *p))).collect();
