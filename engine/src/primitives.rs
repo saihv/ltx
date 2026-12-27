@@ -365,6 +365,9 @@ impl Tex {
         for (i, &(name, value)) in INTS.iter().enumerate() {
             let at = INT_BASE + LTX_INT_PARS + i as i32;
             self.define(name, ASSIGN_INT, at);
+            if name == "pdfminorversion" {
+                self.define("pdfoptionpdfminorversion", ASSIGN_INT, at); // its old name
+            }
             self.eqtb[(at - ACTIVE_BASE) as usize].set_int(value);
         }
         for (i, &(name, value)) in DIMENS.iter().enumerate() {

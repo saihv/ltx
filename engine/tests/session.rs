@@ -126,11 +126,15 @@ fn a_document_may_have_many_hyphenation_exceptions() {
 }
 
 #[test]
-fn pixels_have_a_size() {
-    let world = world();
-    let text = r"\pdfpxdimen=2pt \ifdim1.5px=3pt \else\wrong\fi";
-    world.write("paper.tex", document(1..3).replacen('\n', text, 1).as_bytes());
-    assert_eq!(Session::new(world, "&small paper").typeset().history, 0);
+fn knows_what_pdftex_knows() {
+    for text in [
+        r"\pdfpxdimen=2pt \ifdim1.5px=3pt \else\wrong\fi",
+        r"\pdfoptionpdfminorversion=7 \ifnum\pdfminorversion=7 \else\wrong\fi",
+    ] {
+        let world = world();
+        world.write("paper.tex", document(1..3).replacen('\n', text, 1).as_bytes());
+        assert_eq!(Session::new(world, "&small paper").typeset().history, 0, "{text}");
+    }
 }
 
 /// LaTeX sets this parameter where it splits a page to see its marks.
