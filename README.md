@@ -62,13 +62,15 @@ Seconds to a finished PDF after an edit, on two cloud cores under Linux:
 | [Two-page example](examples/paper) | 0.55 | **0.13** | **0.02** |
 | 11-page paper, ACM template | 0.83 | **0.41** | **0.12** |
 
+On an Apple M4 under macOS the two-page example takes **0.06** and **0.02**.
+
 A new paper needs about three passes of pdfTeX, and BibTeX. `ltx` does all of that in its
 first build, which took 0.8 s and 1.6 s for these two. The first paper you ever build also
-waits for its packages.
+waits for its packages: the example took 8 s on that Mac, from nothing to a PDF.
 
 ## Limits
 
-This is version 0.1. It is tested on Linux, and on Windows only through Wine.
+This is version 0.1. Its tests pass on macOS, Linux and Windows.
 
 - OpenType fonts load by file name, such as `texgyretermes-regular.otf`. Family names do
   not work yet.

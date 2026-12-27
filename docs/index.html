@@ -133,7 +133,7 @@ undefined on input line 9.</pre></div>
 <p>Seconds from pressing return to a finished PDF, after a one-word edit. pdfTeX is timed for one pass only, and a new paper needs about three.</p>
 <div class="race" id="race"></div>
 <p style="margin-top:36px"><button id="run">Replay at real speed</button></p>
-<p class="small">Measured on two cloud cores under Linux. The first paper you ever build also waits for its packages to download.</p>
+<p class="small">Measured on two cloud cores under Linux. On an Apple M4 under macOS, <code>ltx</code> takes 0.06 s for the two-page example, and 0.02 s with <code>--watch</code>. The first paper you ever build also waits for its packages to download: 8 s for the example on that Mac.</p>
 </div></section>
 
 <section id="limit"><div class="in">
@@ -174,7 +174,7 @@ undefined on input line 9.</pre></div>
 <p class="small">Any other agent that speaks MCP can run <code>ltx mcp</code> too.</p>
 </div>
 <div><h3>What it does not do yet</h3><ul class="no">
-<li>This is version 0.1, tested on Linux, and on Windows only through Wine.</li>
+<li>This is version 0.1. Its tests pass on macOS, Linux and Windows.</li>
 <li>OpenType fonts load by file name, not by family name. Papers that use them, or Lua, go to LuaTeX, which ltx downloads when needed.</li>
 <li>Packages that run other programs, such as minted, do not work.</li>
 <li>Files must sit beside or below the main .tex file.</li></ul></div>
