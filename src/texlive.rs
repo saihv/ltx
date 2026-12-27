@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::thread;
+use std::time::Duration;
 
 /// The newest year that will not change again.
 pub const EDITION: &str = "2025";
@@ -461,7 +462,16 @@ fn quoted_words(line: &str) -> Vec<String> {
 
 fn download(http: &ureq::Agent, mirror: &str, path: &str, limit: u64) -> Result<Vec<u8>> {
     let url = format!("{mirror}/{path}");
-    let got = http.get(&url).call().and_then(|mut r| r.body_mut().with_config().limit(limit).read_to_vec());
+    let get = || http.get(&url).call().and_then(|mut r| r.body_mut().with_config().limit(limit).read_to_vec());
+    let mut got = get();
+    // One busy server serves everyone, so a connection that fails gets two more chances.
+    for pause in [1, 4] {
+        match got {
+            Ok(_) | Err(ureq::Error::StatusCode(400..=499) | ureq::Error::HostNotFound) => break,
+            Err(_) => thread::sleep(Duration::from_secs(pause)),
+        }
+        got = get();
+    }
     got.map_err(|e| anyhow!(e).context(format!("cannot download {url}")))
 }
 
@@ -619,6 +629,19 @@ runfiles size=1
         let entry = lua.lines().find_map(language_entry).unwrap();
         assert_eq!(entry, ("french".into(), "french loadhyph-fr.tex\n=patois\n=francais\n".into()));
         assert!(lua.contains("['french'] = { loader = 'loadhyph-fr.tex', lefthyphenmin = 2, righthyphenmin = 2, synonyms = { 'patois', 'francais' }"), "{lua}");
+    }
+
+    #[test]
+    fn a_download_survives_a_lost_connection() {
+        let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let mirror = format!("http://{}", server.local_addr().unwrap());
+        thread::spawn(move || {
+            drop(server.accept());
+            let (mut stream, _) = server.accept().unwrap();
+            let _ = stream.read(&mut [0; 1024]);
+            stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nhi").unwrap();
+        });
+        assert_eq!(download(&ureq::agent(), &mirror, "file", 10).unwrap(), b"hi");
     }
 
     #[test]
