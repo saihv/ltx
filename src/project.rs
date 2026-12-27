@@ -43,13 +43,17 @@ pub enum Dialect {
 impl Dialect {
     /// Only documents that use Unicode fonts or Lua need LuaLaTeX.
     fn of(source: &str) -> Self {
-        const SIGNS: &[&str] =
-            &["{fontspec}", "{unicode-math}", "{luacode}", "{polyglossia}", "\\directlua", "\\setmainfont"];
+        const PACKAGES: &[&str] = &["fontspec", "unicode-math", "luacode", "polyglossia"];
+        const COMMANDS: &[&str] = &["\\directlua", "\\setmainfont"];
         let magic = |l: &str| {
             let l = l.to_lowercase();
             l.starts_with('%') && l.contains("!tex") && (l.contains("lualatex") || l.contains("xelatex"))
         };
-        let lua = source.lines().any(|l| magic(l.trim_start()) || SIGNS.iter().any(|s| uncommented(l).contains(s)));
+        let uses = |l: &str| {
+            l.split(['{', ',', '}']).any(|word| PACKAGES.contains(&word.trim()))
+                || COMMANDS.iter().any(|c| l.contains(c))
+        };
+        let lua = source.lines().any(|l| magic(l.trim_start()) || uses(uncommented(l)));
         if lua {
             Self::LuaLatex
         } else {
@@ -259,6 +263,8 @@ mod tests {
     fn hears_which_latex_is_meant() {
         assert_eq!(Dialect::of("\\usepackage{times}\n% \\usepackage{fontspec}"), Dialect::PdfLatex);
         assert_eq!(Dialect::of("\\usepackage{fontspec}"), Dialect::LuaLatex);
+        assert_eq!(Dialect::of("\\usepackage{amsmath, fontspec}"), Dialect::LuaLatex);
+        assert_eq!(Dialect::of("\\usepackage{myfontspec}"), Dialect::PdfLatex);
         assert_eq!(Dialect::of("% !TeX program = lualatex\n"), Dialect::LuaLatex);
     }
 
