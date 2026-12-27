@@ -303,6 +303,8 @@ impl Pdf {
 impl Tex {
     /// Everything TeX has written for this page, and an empty buffer for the next.
     fn take_dvi(&mut self) -> Vec<u8> {
+        // TeX shortens a move that it made before. The next page must not count on this one's.
+        self.prune_movements(0);
         let mut dvi = self.host.take_page();
         if self.dvi_limit == self.half_buf {
             dvi.extend(&self.dvi_buf[self.half_buf as usize..self.size.dvi_buf_size as usize]);

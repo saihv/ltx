@@ -154,6 +154,33 @@ fn every_one_of_many_fonts_is_drawn() {
     assert_eq!(drawn, 600);
 }
 
+/// A colour goes on from page to page, and says so before anything else on a page.
+#[test]
+fn coloured_pages_stay_on_the_paper() {
+    let dir = project(&[(
+        "main.tex",
+        "\\documentclass{article}
+\\usepackage{xcolor}
+\\pdfcompresslevel=0 \\newcount\\n
+\\begin{document}
+\\color{red}
+\\loop Line \\number\\n\\ of $\\frac{a}{b}$ \\textcolor{blue}{more}.\\par \\advance\\n 1 \\ifnum\\n<300 \\repeat
+\\end{document}
+",
+    )]);
+    let report = build(dir.path());
+    assert_eq!((report["pages"].as_u64(), codes(&report)), (Some(7), vec![]), "{report}");
+    let pdf = fs::read(dir.path().join("main.pdf")).unwrap();
+    let mut tops = Vec::new();
+    for page in streams(&pdf) {
+        let page = String::from_utf8_lossy(page);
+        let first = page.lines().find_map(|line| line.strip_suffix(" Td"));
+        tops.extend(first.filter(|_| page.contains("(Line)")).map(|at| at.split(' ').nth(1).unwrap().to_string()));
+    }
+    assert_eq!(tops.len(), 7);
+    assert!(tops[1..].iter().all(|top| *top == tops[1]), "{tops:?}");
+}
+
 /// LaTeX believes it may run some programs. It may not.
 #[test]
 fn documents_cannot_run_programs() {
