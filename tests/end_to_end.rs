@@ -27,7 +27,12 @@ fn project(files: &[(&str, &str)]) -> TempDir {
 }
 
 fn build(dir: &Path) -> Value {
-    serde_json::from_slice(&ltx(&["--json"], dir).stdout).unwrap()
+    read(&ltx(&["--json"], dir))
+}
+
+fn read(output: &Output) -> Value {
+    let said = String::from_utf8_lossy(&output.stderr);
+    serde_json::from_slice(&output.stdout).unwrap_or_else(|e| panic!("{e}: {said}"))
 }
 
 fn codes(report: &Value) -> Vec<&str> {
@@ -193,8 +198,7 @@ fn hyphenates_other_languages() {
         { "old": "\\begin{document}\nHi", "new": "\\usepackage[ngerman]{babel}\\begin{document}\nHi\\newpage Hallo" }
     ] }]);
     fs::write(other.path().join("edits.json"), edits.to_string()).unwrap();
-    let trials: Value =
-        serde_json::from_slice(&ltx(&["try", "-v", "edits.json", "--json"], other.path()).stdout).unwrap();
+    let trials: Value = read(&ltx(&["try", "-v", "edits.json", "--json"], other.path()));
     assert_eq!((&trials[0]["pages"], &trials[0]["introduced"]), (&json!(2), &Value::Null), "{trials}");
 }
 

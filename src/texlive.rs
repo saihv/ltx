@@ -152,16 +152,19 @@ impl TexLive {
     /// Any of the edition's programs, ready to run in a folder, without a word.
     pub fn command(self: &Arc<Self>, program: &Path, dir: &Path) -> Command {
         let mut command = Command::new(program);
-        // Windows builds share libraries between packages.
-        if let Some(i) =
-            arch().ok().and_then(|a| self.index.package(&format!("kpathsea.{a}"))).filter(|_| cfg!(windows))
-        {
-            if let Ok(package) = self.ensure(i) {
-                let mut path = package.join("bin").join(arch().unwrap_or_default()).into_os_string();
-                path.push(";");
-                path.push(std::env::var_os("PATH").unwrap_or_default());
-                command.env("PATH", path);
+        // Windows builds share libraries between packages: LuaTeX has Lua's.
+        if cfg!(windows) {
+            let arch = arch().unwrap_or_default();
+            let lua = program.file_stem().is_some_and(|name| name == "luahbtex");
+            let mut path = std::ffi::OsString::new();
+            for package in ["kpathsea", "luatex"].into_iter().take(if lua { 2 } else { 1 }) {
+                if let Some(Ok(package)) = self.index.package(&format!("{package}.{arch}")).map(|i| self.ensure(i)) {
+                    path.push(package.join("bin").join(arch));
+                    path.push(";");
+                }
             }
+            path.push(std::env::var_os("PATH").unwrap_or_default());
+            command.env("PATH", path);
         }
         command.current_dir(dir).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
         command
