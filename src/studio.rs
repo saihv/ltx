@@ -22,6 +22,9 @@ use std::time::{Duration, Instant};
 
 const MOST_PASSES: usize = 5;
 
+/// How many documents to remember between processes. Each takes some megabytes.
+const REMEMBERED: usize = 20;
+
 /// What BibTeX will not start without. The limits are TeX Live's.
 const TEXMF_CNF: &str = "\
 openout_any = p
@@ -416,7 +419,8 @@ impl Studio {
         for (path, bytes) in &self.memory {
             place(&cache.join("memory"), path, bytes)?;
         }
-        self.document.as_ref().map_or(Ok(()), |d| d.leave(&cache.join(build_id())))
+        self.document.as_ref().map_or(Ok(()), |d| d.leave(&cache.join(build_id())))?;
+        forget(cache.parent().expect("documents share a folder"), REMEMBERED)
     }
 }
 
@@ -455,5 +459,22 @@ fn compare(before: &Report, after: &Report) -> Change {
         fixed: old,
         changed,
         introduced: new,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn forgets_the_oldest_documents() {
+        let dir = tempfile::tempdir().unwrap();
+        for name in ["c", "a", "b"] {
+            place(&dir.path().join(name), Path::new("memory/main.aux"), b"").unwrap();
+            thread::sleep(Duration::from_millis(20));
+        }
+        forget(dir.path(), 2).unwrap();
+        let left = ["a", "b", "c"].map(|name| dir.path().join(name).exists());
+        assert_eq!(left, [true, true, false]);
     }
 }

@@ -213,8 +213,8 @@ impl TexLive {
         let mut archive = tar::Archive::new(XzDecoder::new(&packed[..]));
         archive.set_preserve_mtime(false);
         archive.unpack(staging.path())?;
-        // Another process may have finished first; its copy is the same.
-        if let Err(e) = fs::rename(staging.keep(), &target) {
+        // Another process may have finished first; its copy is the same, and ours goes.
+        if let Err(e) = fs::rename(staging.path(), &target) {
             if !target.exists() {
                 return Err(e).with_context(|| format!("cannot store {}", package.name));
             }
