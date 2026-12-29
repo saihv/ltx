@@ -2,7 +2,7 @@
 
 [![ci](https://github.com/saihv/ltx/actions/workflows/ci.yml/badge.svg)](https://github.com/saihv/ltx/actions/workflows/ci.yml)
 
-**LaTeX that keeps up with you.** Rebuilds in as little as 0.02 seconds, in a 12 MB download
+**Stop waiting for LaTeX.** Rebuilds in as little as 0.02 seconds, in a 12 MB download
 instead of TeX Live.
 [See it in pictures](https://saihv.github.io/ltx/).
 
