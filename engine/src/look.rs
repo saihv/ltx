@@ -140,8 +140,8 @@ pub struct Look {
     /// While a paragraph is broken, new nodes come from nowhere in particular.
     paused: bool,
     files: Vec<String>,
-    /// The file read at each depth.
-    open: Vec<usize>,
+    /// The file read at each depth, if it is one.
+    open: Vec<Option<usize>>,
     pub events: Vec<Arc<Event>>,
     /// How much of the log has been told.
     told: usize,
@@ -198,12 +198,8 @@ impl Look {
             self.files.push(name.to_string());
             self.files.len() - 1
         });
-        self.open.resize(depth.max(1), 0);
-        self.open[depth.max(1) - 1] = file;
-    }
-
-    fn file(&self, depth: usize) -> usize {
-        self.open.get(depth.max(1) - 1).or(self.open.last()).copied().unwrap_or(0)
+        self.open.resize(depth.max(1), None);
+        self.open[depth.max(1) - 1] = Some(file);
     }
 }
 
@@ -215,6 +211,24 @@ impl Tex {
         self.look.spots = vec![Spot::default()];
     }
 
+    pub(crate) fn ltx_new_level(&mut self) {
+        let depth = self.in_open as usize;
+        self.look.open.resize(depth, None);
+        self.look.open[depth - 1] = None;
+    }
+
+    /// The file and line being read. What comes from no file, such as `\scantokens`, is
+    /// where the file that asked for it is.
+    #[inline]
+    fn place(&self) -> (usize, i32) {
+        let (mut depth, mut line) = (self.in_open as usize, self.line);
+        while depth > 1 && self.look.open.get(depth - 1).is_none_or(|f| f.is_none()) {
+            line = self.line_stack[depth - 1];
+            depth -= 1;
+        }
+        (self.look.open.get(depth.max(1) - 1).copied().flatten().unwrap_or(0), line)
+    }
+
     #[inline]
     fn spot(&mut self) -> i32 {
         if self.look.paused {
@@ -222,7 +236,8 @@ impl Tex {
         }
         let at = |t: &Tex, place: i32| t.eqtb[(place - ACTIVE_BASE) as usize].int();
         let (element, mark) = (at(self, self.element_place()), at(self, self.element_place() + 1));
-        let now = Spot { element, mark, file: self.look.file(self.in_open as usize), line: self.line };
+        let (file, line) = self.place();
+        let now = Spot { element, mark, file, line };
         if self.look.spots.last() != Some(&now) {
             self.look.spots.push(now);
         }
@@ -257,7 +272,8 @@ impl Tex {
     }
 
     fn here(&self) -> (String, i32) {
-        (self.look.files.get(self.look.file(self.in_open as usize)).cloned().unwrap_or_default(), self.line)
+        let (file, line) = self.place();
+        (self.look.files.get(file).cloned().unwrap_or_default(), line)
     }
 
     // --- Errors

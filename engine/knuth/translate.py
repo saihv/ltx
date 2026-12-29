@@ -27,7 +27,7 @@ HOST_CALLS = {"load_strings": "unit", "ltx_if": "bool", "ltx_found_name": "int",
     "ltx_" + name: "unit"
     for name in "convert date extension font_int immediate last_item out_node primitives print scan_file_name "
     "set_font_int show_node ship_page begin_page line finish begin_lines "
-    "begin_pass spread expand print_spread tag same_tag tag_line before_context error name_job look_at_clock "
+    "begin_pass spread expand print_spread tag same_tag new_level tag_line before_context error name_job look_at_clock "
     "end_lines print_job adjust_space copy_font".split()
 }
 

@@ -3236,6 +3236,9 @@ let t9 = self.line;
 self.line_stack[t8] = t9;
 self.cur_input.start_field = self.first;
 self.cur_input.state_field = MID_LINE;
+if self.looking {
+self.ltx_new_level();
+}
 self.cur_input.name_field = 0;
 }
 

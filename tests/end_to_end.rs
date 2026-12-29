@@ -594,6 +594,29 @@ fn explains_what_is_wrong() {
     assert_eq!(first["help"], json!(["did you mean `\\norm`?"]));
 }
 
+/// TeX also reads what is in no file. Then the place is where a file asked for it.
+#[test]
+fn errors_are_in_the_file_that_made_them() {
+    let text = |packages: &str, body: &str| {
+        format!(
+            "\\documentclass{{article}}\n\\usepackage{{{packages}}}\n\\begin{{document}}\n{body}\n\\end{{document}}\n"
+        )
+    };
+    let wide = "a".repeat(200);
+    let dir = project(&[
+        ("main.tex", &text("float", &format!("\\scantokens{{\\first}}\n\n\\scantokens{{{wide}}}\n\n\\second"))),
+        ("missing.tex", &text("float,no-such-package", "Hi")),
+    ]);
+    let places = |file: &str| {
+        let report = read(&ltx(&["--json", file], dir.path()));
+        let all = report["diagnostics"].as_array().unwrap().iter();
+        all.map(|d| (d["at"]["file"].to_string(), d["at"]["line"].as_u64().unwrap())).collect::<Vec<_>>()
+    };
+    let at = |file: &str, line| (format!("\"{file}\""), line);
+    assert_eq!(places("main.tex"), [at("main.tex", 4), at("main.tex", 8), at("main.tex", 6)]);
+    assert_eq!(places("missing.tex"), [at("missing.tex", 2)]);
+}
+
 #[test]
 fn reports_even_when_tex_gives_up() {
     // A missing file and a fatal error must still produce a report.

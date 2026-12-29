@@ -223,6 +223,15 @@ if ltx_on then ltx_print_spread(font(p));
 end
 @z
 
+--- A level of input is not a file until one is opened.
+
+@x
+line_stack[index]:=line; start:=first; state:=mid_line;
+@y
+line_stack[index]:=line; start:=first; state:=mid_line;
+if looking then ltx_new_level;
+@z
+
 --- Knowing when a control sequence is being put together, for \ifincsname.
 
 @x
