@@ -52,7 +52,8 @@ struct Left;
 pub fn make(world: Arc<dyn World>, font: &str) -> Option<Result<Made, String>> {
     world.read(&format!("{font}.mf"), Kind::Font)?;
     let first = format!(
-        "input plain;\nmode_def ltx = pixels_per_inch:={FINE}; blacker:=0; fillin:=0; o_correction:=1; fontmaking:=1; enddef;\n\
+        "input plain;\nmode_def ltx = proofing:=0; tracingtitles:=0; pixels_per_inch:={FINE}; blacker:=0; fillin:=0; o_correction:=1;\n\
+         fontmaking:=1; enddef;\n\
          mode:=ltx; batchmode; input {font}\nend\n"
     );
     let desk = Desk {

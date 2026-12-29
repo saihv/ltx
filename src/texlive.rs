@@ -78,7 +78,7 @@ impl TexLive {
         let mirror = mirror.trim_end_matches('/').to_string();
         let http = agent(SILENCE);
         let home = root.join("editions").join(edition);
-        if !home.join("packages").exists() {
+        if !home.join("contents").exists() {
             fs::create_dir_all(&home)?;
             let packed = download(&http, &mirror, "tlpkg/texlive.tlpdb.xz", 64 << 20)
                 .context("cannot reach the package archive; are you online?")?;
@@ -86,9 +86,9 @@ impl TexLive {
             XzDecoder::new(&packed[..]).read_to_string(&mut database)?;
             write_whole(&home.join("languages.lua"), languages(&database).as_bytes())?;
             write_whole(&home.join("digest"), hex(&Sha512::digest(&packed)).as_bytes())?;
-            write_whole(&home.join("packages"), Index::condense(&database).as_bytes())?;
+            write_whole(&home.join("contents"), Index::condense(&database).as_bytes())?;
         }
-        let index = Index::read(fs::read(home.join("packages"))?)?;
+        let index = Index::read(fs::read(home.join("contents"))?)?;
         let digest = fs::read_to_string(home.join("digest"))?;
         let present = index.packages.iter().map(|_| OnceLock::new()).collect();
         Ok(Arc::new(Self { edition: edition.into(), digest, index, root, mirror, http, present }))
@@ -415,9 +415,9 @@ fn preference(path: &str) -> Option<u8> {
         ("tex", "generic") => 3,
         ("tex", "latex-dev" | "context" | "plain" | "optex" | "xetex" | "xelatex" | "platex" | "uplatex") => 8,
         ("tex", _) => 5,
-        // Programs that draw fonts, for those that have nothing else.
-        ("metafont", _) | ("fonts", "source") if path.ends_with(".mf") => 7,
-        ("fonts", "afm" | "source" | "pk" | "ofm") => return None,
+        // Programs that draw fonts, for those that have nothing else. Their parts have any name.
+        ("metafont", _) | ("fonts", "source") => 7,
+        ("fonts", "afm" | "pk" | "ofm") => return None,
         ("fonts" | "bibtex" | "biber", _) => 4,
         ("scripts" | "web2c", _) => 9,
         _ => return None,

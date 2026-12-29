@@ -144,7 +144,10 @@ fn no_letter_is_lost() {
         format!("\\documentclass{{article}}\n\\begin{{document}}\n{}\\end{{document}}\n", each.collect::<String>())
     };
     let dir = project(&[
-        ("main.tex", &text(&["eufm10", "eurm10", "eurmo10", "fplmr", "pplrc8r", "bchr8r", "putr8r"])),
+        (
+            "main.tex",
+            &text(&["eufm10", "eurm10", "eurmo10", "fplmr", "pplrc8r", "bchr8r", "putr8r", "ifsym10", "yfrak"]),
+        ),
         ("lost.tex", &text(&["frimurer"])),
     ]);
     let report = read(&ltx(&["--json", "main.tex"], dir.path()));
