@@ -83,7 +83,7 @@ jobs:
 
   pypi:
     if: github.ref_type == 'tag'
-    needs: [build, wheels]
+    needs: [release, wheels] # An upload to PyPI cannot be undone, so it goes last.
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
