@@ -35,12 +35,6 @@ Without Python, unzip
 To build it yourself you need [Rust](https://rustup.rs) and a C compiler:
 `cargo install --git https://github.com/saihv/ltx ltx`
 
-For an agent, add it as an MCP server. In Claude Code:
-
-```sh
-claude mcp add ltx -- ltx mcp
-```
-
 ## Use
 
 | | |
@@ -51,7 +45,7 @@ claude mcp add ltx -- ltx mcp
 | `ltx look --limit 8` | How far over the page limit am I, and what is cheapest to cut? |
 | `ltx try -v edits.json` | What would these edits do? Your files are not touched. |
 | `ltx sync` | Download everything this paper needs, for the plane. |
-| `ltx mcp` | All of this, for an agent. |
+| `ltx mcp` | All of this, for [your agent](#agents). |
 
 Add `--json` to a build, `look` or `try` for something a program can read.
 
@@ -61,6 +55,37 @@ Add `--json` to a build, `look` or `try` for something a program can read.
 
 `ltx` writes one small file beside your paper, `ltx.lock`, which pins every package it
 used. Commit it, and your coauthors build with the same ones.
+
+## Agents
+
+`ltx mcp` is an MCP server that runs on your computer. In Claude Code, add it with:
+
+```sh
+claude mcp add ltx -- ltx mcp
+```
+
+In other agents, set `ltx mcp` as the command of an MCP server. The agent starts it, and
+gets five tools:
+
+| | |
+| --- | --- |
+| `build` | Make the PDF, and list what is wrong. |
+| `try` | Compare several edits at once. |
+| `budget` | Count the lines over a page limit, and find what is cheapest to cut. |
+| `outline` | Say where every heading, figure and equation landed. |
+| `page` | Read one page of the PDF: its text, and where each line came from. |
+
+None of them edits your `.tex` files. Errors come back as data, not as a log. This is one,
+shortened:
+
+```json
+{
+  "message": "`\\nrom` is not defined",
+  "at": { "file": "main.tex", "line": 9, "column": 14 },
+  "trace": ["\\loss"],
+  "help": ["did you mean `\\norm`?"]
+}
+```
 
 ## Speed
 

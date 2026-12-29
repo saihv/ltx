@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ltx: stop waiting for LaTeX</title>
-<meta name="description" content="Rebuilds in as little as 0.02 seconds, no TeX Live to install, and errors you can act on.">
+<meta name="description" content="Rebuilds in as little as 0.02 seconds, no TeX Live to install, and errors you and your agents can act on.">
 <meta property="og:title" content="ltx: stop waiting for LaTeX">
-<meta property="og:description" content="Rebuilds in as little as 0.02 seconds, no TeX Live to install, and errors you can act on.">
+<meta property="og:description" content="Rebuilds in as little as 0.02 seconds, no TeX Live to install, and errors you and your agents can act on.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23ffd21a'/%3E%3Crect x='3' y='3' width='7' height='2'/%3E%3Crect x='3' y='7' width='7' height='2'/%3E%3Crect x='3' y='11' width='13' height='2' fill='%23d8201a'/%3E%3C/svg%3E">
 <style>
 @font-face{font-family:LM;src:url(fonts/lm-roman.woff2);font-display:swap}
@@ -69,6 +69,7 @@ ul{list-style:none;margin:0;padding:0}
 .out li{display:flex;justify-content:space-between;gap:14px;padding:5px 0;font-size:15px}
 .out li span:last-child{color:var(--soft);text-align:right}
 .out .bad,.out li .bad:last-child{color:var(--red)}
+.tools{margin-top:16px}.tools li{border-top:1px solid var(--line);padding:8px 0}.reply{max-width:none}.reply pre{font-size:clamp(13px,3.7vw,16px)}#agents{scroll-margin-top:32px}
 .fig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,4vw,56px);margin:48px 0}
 .fig b{display:block;font:400 clamp(44px,7vw,92px)/1 LM,serif}
 .fig p{margin-top:10px;font-size:16px}
@@ -86,7 +87,7 @@ footer p{margin-right:auto}
 </head>
 <body>
 <header class="sun"><div class="in">
-<nav><b>ltx</b><a href="#errors">Errors</a><a href="#speed">Speed</a><a href="#limit">Page limits</a><a href="#install">Install</a><a href="https://github.com/saihv/ltx">GitHub</a></nav>
+<nav><b>ltx</b><a href="#errors">Errors</a><a href="#agents">Agents</a><a href="#speed">Speed</a><a href="#limit">Page limits</a><a href="#install">Install</a><a href="https://github.com/saihv/ltx">GitHub</a></nav>
 <div class="hero">
 <div class="say">
 <h1>Stop waiting for LaTeX.</h1>
@@ -99,7 +100,7 @@ footer p{margin-right:auto}
 </div></header>
 
 <section id="errors"><div class="in">
-<h2>Errors you can act on</h2>
+<h2>Errors you and your agents can act on</h2>
 <p>The same four mistakes, as each program reports them.</p>
 <div class="two">
 <div><h3>pdfLaTeX says</h3>
@@ -126,6 +127,30 @@ undefined on input line 9.</pre></div>
 <div class="told"><span>main.tex, line 15</span><pre><u>\toprule</u></pre><p>Add \usepackage{booktabs} to the preamble</p></div>
 <div class="told"><span>main.tex, line 9</span><pre>as Section~\ref{<u>sec:metod</u>}</pre><p>Did you mean sec:method?</p></div>
 </div></div>
+<div class="two" id="agents">
+<div><h3>Your agent asks over MCP</h3>
+<p><code>ltx mcp</code> runs on your computer, and your agent starts it. It gives the agent five tools. None of them edits your .tex files.</p>
+<ul class="out tools">
+<li><code>build</code><span>make the PDF, list what is wrong</span></li>
+<li><code>try</code><span>compare several edits at once</span></li>
+<li><code>budget</code><span>lines over the limit, what to cut</span></li>
+<li><code>outline</code><span>where headings and figures landed</span></li>
+<li><code>page</code><span>read one page of the PDF</span></li>
+</ul>
+<p class="small"><a href="#install">Add it to your agent</a> with one command.</p></div>
+<div><h3>ltx answers with data, not a log</h3>
+<div class="cmd reply"><pre>{
+  "message": "`\\nrom` is not defined",
+  "at": {
+    "file": "main.tex",
+    "line": 9,
+    "column": 14
+  },
+  "trace": ["\\loss"],
+  "help": ["did you mean `\\norm`?"]
+}</pre></div>
+<p class="small">The first error above, shortened.</p></div>
+</div>
 </div></section>
 
 <section id="speed" class="sun"><div class="in">
@@ -142,7 +167,7 @@ undefined on input line 9.</pre></div>
 <div class="rows">
 <div><pre>ltx look --limit 1</pre><ul class="out"><li><span>method.tex:23</span><span>absorb "it."</span></li><li><span>results.tex:39</span><span>absorb "his."</span></li><li><span>method.tex:5</span><span>absorb "paragraph."</span></li></ul></div>
 <div><pre>ltx try -v edits.json</pre><ul class="out"><li><span>smaller table</span><span>8.5pt too wide</span></li><li><span>tighter columns</span><span>fixes the table</span></li><li><span>shorter ending</span><span>saves 1 line</span></li><li><span class="bad">bolder claim</span><span class="bad">\textbg is not defined</span></li></ul></div>
-<div><pre>ltx mcp</pre><p>Gives your coding agent the same tools: build the paper, measure it, and compare edits before making one.</p></div>
+<div><pre>ltx mcp</pre><p>Your agent can do both. It <a href="#agents">measures the paper and compares edits</a> before making one.</p></div>
 </div>
 </div></section>
 

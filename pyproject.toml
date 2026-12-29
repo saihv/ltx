@@ -6,7 +6,7 @@ build-backend = "maturin"
 [project]
 name = "ltx"
 dynamic = ["version"]
-description = "LaTeX in one small program: packages on demand, and errors you can act on."
+description = "LaTeX in one small program: packages on demand, and errors you and your agents can act on."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.8"
