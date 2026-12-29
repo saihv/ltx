@@ -2,7 +2,8 @@
 
 [![ci](https://github.com/saihv/ltx/actions/workflows/ci.yml/badge.svg)](https://github.com/saihv/ltx/actions/workflows/ci.yml)
 
-**LaTeX in a 12 MB download.** No TeX Live to install, and errors you can act on.
+**LaTeX that keeps up with you.** Rebuilds in as little as 0.02 seconds, in a 12 MB download
+instead of TeX Live.
 [See it in pictures](https://saihv.github.io/ltx/).
 
 ```sh
