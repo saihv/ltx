@@ -2,29 +2,31 @@
 
 [![ci](https://github.com/saihv/ltx/actions/workflows/ci.yml/badge.svg)](https://github.com/saihv/ltx/actions/workflows/ci.yml)
 
-**LaTeX that just works.** One small program turns your paper into a PDF.
+**LaTeX in a 12 MB download.** No TeX Live to install, and errors you can act on.
 [See it in pictures](https://saihv.github.io/ltx/).
 
 ```sh
 ltx paper.tex
 ```
 
-There is no TeX distribution to install, nothing to configure and no engine to choose. If
-your paper needs a package, a font or a language, it arrives. If something is wrong, you
-are told what, where and how to fix it.
+`ltx` fetches the packages, fonts and languages your paper uses, and picks the engine. If
+something is wrong, it shows the line and, where it can, the fix.
 
-![A broken document, explained](docs/build.svg)
+![A broken document, explained](https://raw.githubusercontent.com/saihv/ltx/main/docs/build.svg)
 
 ## Install
 
-You need [Rust](https://rustup.rs) and a C compiler. It takes a few minutes, once.
+On macOS or Linux:
 
 ```sh
-cargo install --git https://github.com/saihv/ltx ltx
+curl -fsSL https://raw.githubusercontent.com/saihv/ltx/main/install.sh | sh
 ```
 
-Ready-made programs for macOS, Linux and Windows will be on the
-[releases page](https://github.com/saihv/ltx/releases) from the first release.
+On Windows, unzip
+[the program](https://github.com/saihv/ltx/releases/latest/download/ltx-x86_64-pc-windows-msvc.zip).
+
+To build it yourself you need [Rust](https://rustup.rs) and a C compiler:
+`cargo install --git https://github.com/saihv/ltx ltx`
 
 For an agent, add it as an MCP server. In Claude Code:
 
@@ -46,12 +48,12 @@ claude mcp add ltx -- ltx mcp
 
 Add `--json` to a build, `look` or `try` for something a program can read.
 
-![Lines over the limit, and where to find them](docs/look.svg)
+![Lines over the limit, and where to find them](https://raw.githubusercontent.com/saihv/ltx/main/docs/look.svg)
 
-![Four edits compared](docs/try.svg)
+![Four edits compared](https://raw.githubusercontent.com/saihv/ltx/main/docs/try.svg)
 
 `ltx` writes one small file beside your paper, `ltx.lock`, which pins every package it
-used. Commit it, and your coauthors get the same paper.
+used. Commit it, and your coauthors build with the same ones.
 
 ## Speed
 
@@ -59,7 +61,7 @@ Seconds to a finished PDF after an edit, on two cloud cores under Linux:
 
 | | pdfTeX, one pass | `ltx` | `ltx --watch` |
 | --- | --- | --- | --- |
-| [Two-page example](examples/paper) | 0.55 | **0.13** | **0.02** |
+| [Two-page example](https://github.com/saihv/ltx/tree/main/examples/paper) | 0.55 | **0.13** | **0.02** |
 | 11-page paper, ACM template | 0.83 | **0.41** | **0.12** |
 
 On an Apple M4 under macOS the two-page example takes **0.06** and **0.02**.
@@ -71,9 +73,7 @@ waits for its packages: the example took 8 s on that Mac, from nothing to a PDF.
 ## Limits
 
 This is version 0.1. Its tests pass on macOS, Linux and Windows. Of 1,000 random papers
-from arXiv, 896 came with LaTeX, and 853 of those (95%) built without an error,
-though two came out without their references, sent only as a `.bbl` for an older biblatex.
-We compared 39 of them, 918 pages, with the PDFs on arXiv: 814 pages (89%) look the same.
+from arXiv, 896 came with LaTeX, and 851 of those (95%) built in full. We compared 39 of them, 918 pages, with the PDFs on arXiv: 814 pages (89%) look the same.
 
 - OpenType fonts load by file name, such as `texgyretermes-regular.otf`. Family names do
   not work yet.
@@ -86,11 +86,9 @@ We compared 39 of them, 918 pages, with the PDFs on arXiv: 814 pages (89%) look 
 
 ## How it works
 
-You do not need to know any of this.
-
 **TeX is inside.** Most papers are written for pdfLaTeX. `ltx` typesets them itself, with
-[Knuth's own TeX](engine), translated to Rust by a program and extended with what LaTeX
-has come to need. On our test documents its pages match pdfTeX's, but for a few stray dots
+[Knuth's own TeX](https://github.com/saihv/ltx/tree/main/engine), translated to Rust by a program and extended to run
+today's LaTeX. On our test documents its pages match pdfTeX's, but for a few stray dots
 in two of them.
 
 **TeX asks, ltx answers.** `ltx` keeps an index of a frozen year of
@@ -105,7 +103,7 @@ that the edit cannot have touched. The first is kept on disk for next time.
 package does.
 
 **Figures are drawn first.** TeX does not read EPS, so
-[`figures.rs`](src/figures.rs) turns it into PDF with
+[`figures.rs`](https://github.com/saihv/ltx/blob/main/src/figures.rs) turns it into PDF with
 [stet](https://github.com/AndyCappDev/stet), a PostScript interpreter built into
 `ltx`. There is no Ghostscript to install.
 
@@ -113,7 +111,7 @@ package does.
 as well, translated the same way.
 
 **Looking changes nothing.** `ltx` hears TeX's errors and reads its finished pages, in
-[`look.rs`](engine/src/look.rs) and [`look.lua`](src/look.lua). The tests compare raw page streams with and without it,
+[`look.rs`](https://github.com/saihv/ltx/blob/main/engine/src/look.rs) and [`look.lua`](https://github.com/saihv/ltx/blob/main/src/look.lua). The tests compare raw page streams with and without it,
 byte for byte.
 
 **Two lines pin everything.** The lock names an edition and the checksum of its
@@ -123,7 +121,7 @@ index. The index holds a checksum for every package.
 
 `cargo test` runs everything and needs no TeX. To work offline or go easy on the
 archive, turn an installed TeX Live into a mirror with
-[`tests/mirror.py`](tests/mirror.py) and point `LTX_MIRROR` at it.
+[`tests/mirror.py`](https://github.com/saihv/ltx/blob/main/tests/mirror.py) and point `LTX_MIRROR` at it.
 
 The most useful thing you can send is a document that `ltx` builds wrongly or
 explains badly.

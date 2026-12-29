@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ltx: LaTeX that just works</title>
-<meta name="description" content="One small program that turns LaTeX into PDF. No distribution to install, and errors you can act on.">
-<meta property="og:title" content="ltx: LaTeX that just works">
-<meta property="og:description" content="One small program that turns LaTeX into PDF. No distribution to install, and errors you can act on.">
+<title>ltx: LaTeX in one small program</title>
+<meta name="description" content="No TeX Live to install, rebuilds in a blink, and errors you can act on.">
+<meta property="og:title" content="ltx: LaTeX in one small program">
+<meta property="og:description" content="No TeX Live to install, rebuilds in a blink, and errors you can act on.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23ffd21a'/%3E%3Crect x='3' y='3' width='7' height='2'/%3E%3Crect x='3' y='7' width='7' height='2'/%3E%3Crect x='3' y='11' width='13' height='2' fill='%23d8201a'/%3E%3C/svg%3E">
 <style>
 @font-face{font-family:LM;src:url(fonts/lm-roman.woff2);font-display:swap}
@@ -89,8 +89,8 @@ footer p{margin-right:auto}
 <nav><b>ltx</b><a href="#errors">Errors</a><a href="#speed">Speed</a><a href="#limit">Page limits</a><a href="#install">Install</a><a href="https://github.com/saihv/ltx">GitHub</a></nav>
 <div class="hero">
 <div class="say">
-<h1>LaTeX that just works.</h1>
-<p>One small program turns your paper into a PDF. Nothing else to install or configure. If something is wrong, it says what, where and how to fix it.</p>
+<h1>LaTeX in a 12 MB download.</h1>
+<p>No TeX Live to install. ltx fetches the packages your paper uses, rebuilds in a blink, and tells you what broke and where.</p>
 <div class="cmd"><pre>ltx paper.tex</pre><button data-copy="ltx paper.tex">Copy</button></div>
 <p class="small"><a href="#install">Install it</a> or <a href="https://github.com/saihv/ltx">read the source</a>. Free, MIT licensed.</p>
 </div>
@@ -99,8 +99,8 @@ footer p{margin-right:auto}
 </div></header>
 
 <section id="errors"><div class="in">
-<h2>It tells you what to fix</h2>
-<p>Four mistakes in one paper, from the output of each program.</p>
+<h2>Errors you can act on</h2>
+<p>The same four mistakes, as each program reports them.</p>
 <div class="two">
 <div><h3>pdfLaTeX says</h3>
 <pre class="log">! Undefined control sequence.
@@ -130,35 +130,35 @@ undefined on input line 9.</pre></div>
 
 <section id="speed" class="sun"><div class="in">
 <h2>Faster than a single pass of pdfTeX</h2>
-<p>Seconds from pressing return to a finished PDF, after a one-word edit. pdfTeX is timed for one pass only, and a new paper needs about three.</p>
+<p>Time to a new PDF after a one-word edit.</p>
 <div class="race" id="race"></div>
 <p style="margin-top:36px"><button id="run">Replay at real speed</button></p>
-<p class="small">Measured on two cloud cores under Linux. On an Apple M4 under macOS, <code>ltx</code> takes 0.06 s for the two-page example, and 0.02 s with <code>--watch</code>. The first paper you ever build also waits for its packages to download: 8 s for the example on that Mac.</p>
+<p class="small">Linux, two cloud cores. On an Apple M4 the two-page paper takes 0.06 s, or 0.02 s with <code>--watch</code>. Your first build also downloads packages: about 8 s.</p>
 </div></section>
 
 <section id="limit"><div class="in">
-<h2>One line over the page limit?</h2>
-<p>ltx knows where every line of your paper landed, so it can find the cheapest words to cut and test an edit without touching your files. The red mark at the top of this page is one of its answers.</p>
+<h2>Over the page limit?</h2>
+<p>ltx finds the paragraphs that give back a line for a word or two, and tries out edits without touching your files.</p>
 <div class="rows">
-<div><pre>ltx look --limit 1</pre><ul class="out"><li><b>34 lines over</b><span>1.30 of 1 page</span></li><li><span>method.tex:23</span><span>absorb "it."</span></li><li><span>results.tex:39</span><span>absorb "his."</span></li><li><span>method.tex:5</span><span>absorb "paragraph."</span></li></ul></div>
+<div><pre>ltx look --limit 1</pre><ul class="out"><li><span>method.tex:23</span><span>absorb "it."</span></li><li><span>results.tex:39</span><span>absorb "his."</span></li><li><span>method.tex:5</span><span>absorb "paragraph."</span></li></ul></div>
 <div><pre>ltx try -v edits.json</pre><ul class="out"><li><span>smaller table</span><span>8.5pt too wide</span></li><li><span>tighter columns</span><span>fixes the table</span></li><li><span>shorter ending</span><span>saves 1 line</span></li><li><span class="bad">bolder claim</span><span class="bad">\textbg is not defined</span></li></ul></div>
-<div><pre>ltx mcp</pre><p>Gives a coding agent the same tools. It can build the paper, measure it and compare several edits at once before it changes a word.</p></div>
+<div><pre>ltx mcp</pre><p>Gives your coding agent the same tools: build the paper, measure it, and compare edits before making one.</p></div>
 </div>
 </div></section>
 
 <section class="sun"><div class="in">
-<h2>Knuth's TeX, inside</h2>
-<p>ltx typesets papers for pdfLaTeX itself. Its engine is Knuth's own program, translated to Rust by a program, then taught what LaTeX has come to need.</p>
+<h2>Knuth's TeX, now in Rust</h2>
+<p>The engine is Knuth's own program, translated by a program and extended to run today's LaTeX.</p>
 <div class="fig">
-<div><b>40 of 42</b><p>test documents look the same as pdfTeX's, dot for dot at 100 dpi. The other two differ by a few stray dots.</p></div>
+<div><b>95%</b><p>of 896 random arXiv papers built in full. In the 39 we compared with arXiv's own PDFs, 89% of pages look the same.</p></div>
+<div><b>40 of 42</b><p>test documents match pdfTeX's pages at 100 dpi. The other two differ by a few dots.</p></div>
 <div><b>TRIP</b><p>Knuth's torture test for TeX passes, and so does the one for e-TeX.</p></div>
-<div><b>0</b><p>files a pdfLaTeX document can write. What it writes stays in memory, and it cannot start a program.</p></div>
 </div>
 <div class="how">
-<div><h3>Packages come when they are asked for</h3><p>All of a frozen year of TeX Live is there. ltx fetches only the packages your paper uses.</p></div>
-<div><h3>It goes on from where it was</h3><p>ltx keeps copies of TeX in mid-paper. After an edit it starts from the last one the edit cannot have touched.</p></div>
-<div><h3>Old figures and fonts work</h3><p>EPS needs no Ghostscript, and fonts that exist only as Metafont programs, such as bbm, are drawn on the spot.</p></div>
-<div><h3>The same paper next year</h3><p>One small file, ltx.lock, pins every package. Commit it and your coauthors get the same PDF.</p></div>
+<div><h3>Only the packages you use</h3><p>They come from a fixed year of TeX Live, as your paper asks for them.</p></div>
+<div><h3>Rebuilds from where you edited</h3><p>ltx saves its place as it typesets, and resumes just before your change.</p></div>
+<div><h3>No Ghostscript</h3><p>EPS figures work as they are. So do fonts that exist only as Metafont programs, such as bbm.</p></div>
+<div><h3>The same packages next year</h3><p>ltx.lock pins them all. Commit it, and your coauthors build with the same ones.</p></div>
 </div>
 </div></section>
 
@@ -166,18 +166,20 @@ undefined on input line 9.</pre></div>
 <h2>Install</h2>
 <div class="get">
 <div>
-<h3>With Rust</h3>
-<div class="cmd"><pre>cargo install --git https://github.com/saihv/ltx ltx</pre><button data-copy="cargo install --git https://github.com/saihv/ltx ltx">Copy</button></div>
-<p class="small">Takes a few minutes. Needs a C compiler. Downloads for macOS, Linux and Windows will be on the <a href="https://github.com/saihv/ltx/releases">releases page</a>.</p>
+<h3>macOS and Linux</h3>
+<div class="cmd"><pre>curl -fsSL https://raw.githubusercontent.com/saihv/ltx/main/install.sh | sh</pre><button data-copy="curl -fsSL https://raw.githubusercontent.com/saihv/ltx/main/install.sh | sh">Copy</button></div>
+<h3 style="margin-top:28px">Windows</h3>
+<p>Download <a href="https://github.com/saihv/ltx/releases/latest/download/ltx-x86_64-pc-windows-msvc.zip">ltx for Windows</a> and unzip it.</p>
 <h3 style="margin-top:28px">For Claude Code</h3>
 <div class="cmd"><pre>claude mcp add ltx -- ltx mcp</pre><button data-copy="claude mcp add ltx -- ltx mcp">Copy</button></div>
-<p class="small">Any other agent that speaks MCP can run <code>ltx mcp</code> too.</p>
+<p class="small">In other agents, add <code>ltx mcp</code> as an MCP server.</p>
 </div>
-<div><h3>What it does not do yet</h3><ul class="no">
-<li>This is version 0.1. Its tests pass on macOS, Linux and Windows. Of 1,000 random papers from arXiv, 896 came with LaTeX, and 853 of those (95%) built without an error, though two came out without their references, sent only as a <code>.bbl</code> for an older biblatex. We compared 39 of them, 918 pages, with the PDFs on arXiv: 814 pages (89%) look the same.</li>
-<li>OpenType fonts load by file name, not by family name. Papers that use them, or Lua, go to LuaTeX, which ltx downloads when needed.</li>
+<div><h3>Limits of version 0.1</h3><ul class="no">
 <li>Packages that run other programs, such as minted, do not work.</li>
-<li>Files must sit beside or below the main .tex file.</li></ul></div>
+<li>OpenType fonts load by file name, not by family name. Papers that use them, or Lua, run on LuaTeX, which ltx downloads.</li>
+<li>Files must sit beside or below the main .tex file.</li>
+<li>On a Mac, biber needs Apple's Command Line Tools.</li>
+<li>ltx is not a sandbox. A paper can read your files.</li></ul></div>
 </div>
 </div></section>
 
