@@ -174,7 +174,7 @@ undefined on input line 9.</pre></div>
 <p class="small">Any other agent that speaks MCP can run <code>ltx mcp</code> too.</p>
 </div>
 <div><h3>What it does not do yet</h3><ul class="no">
-<li>This is version 0.1. Its tests pass on macOS, Linux and Windows. Of 1,000 random papers from arXiv, 896 came with LaTeX, and 853 of those (95%) built without an error. We compared 39 of them, 918 pages, with the PDFs on arXiv: 814 pages (89%) look the same.</li>
+<li>This is version 0.1. Its tests pass on macOS, Linux and Windows. Of 1,000 random papers from arXiv, 896 came with LaTeX, and 853 of those (95%) built without an error, though two came out without their references, sent only as a <code>.bbl</code> for an older biblatex. We compared 39 of them, 918 pages, with the PDFs on arXiv: 814 pages (89%) look the same.</li>
 <li>OpenType fonts load by file name, not by family name. Papers that use them, or Lua, go to LuaTeX, which ltx downloads when needed.</li>
 <li>Packages that run other programs, such as minted, do not work.</li>
 <li>Files must sit beside or below the main .tex file.</li></ul></div>

@@ -71,7 +71,8 @@ waits for its packages: the example took 8 s on that Mac, from nothing to a PDF.
 ## Limits
 
 This is version 0.1. Its tests pass on macOS, Linux and Windows. Of 1,000 random papers
-from arXiv, 896 came with LaTeX, and 853 of those (95%) built without an error.
+from arXiv, 896 came with LaTeX, and 853 of those (95%) built without an error,
+though two came out without their references, sent only as a `.bbl` for an older biblatex.
 We compared 39 of them, 918 pages, with the PDFs on arXiv: 814 pages (89%) look the same.
 
 - OpenType fonts load by file name, such as `texgyretermes-regular.otf`. Family names do
