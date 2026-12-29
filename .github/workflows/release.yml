@@ -2,8 +2,9 @@ name: release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch: # A trial: it builds everything and publishes nothing.
 permissions:
-  contents: write
+  contents: read
 jobs:
   build:
     strategy:
@@ -24,15 +25,39 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y musl-tools
       - run: rustup target add ${{ matrix.target }}
       - run: cargo build --release --locked --target ${{ matrix.target }}
+      # Debian's slim image has no compiler, Rust or TeX.
+      - name: Try it on a paper
+        run: |
+          try="target/${{ matrix.target }}/release/ltx examples/paper/main.tex"
+          if [ "$RUNNER_OS" = Linux ]; then docker run --rm -v "$PWD:/ltx" -w /ltx debian:stable-slim $try
+          else $try; fi
+          test -s examples/paper/main.pdf
       - name: Pack
         run: |
           name=ltx-${{ matrix.target }}
           cd target/${{ matrix.target }}/release
           if [ "$RUNNER_OS" = Windows ]; then 7z a "$GITHUB_WORKSPACE/$name.zip" ltx.exe
           else tar czf "$GITHUB_WORKSPACE/$name.tar.gz" ltx; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: binary-${{ matrix.target }}
+          path: ltx-*.*
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: binary-*
+          path: dist
+          merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
-          files: ltx-*.*
+          files: dist/*
 
   wheels:
     strategy:
@@ -57,6 +82,7 @@ jobs:
           path: dist
 
   pypi:
+    if: github.ref_type == 'tag'
     needs: [build, wheels]
     runs-on: ubuntu-latest
     environment: pypi
