@@ -28,7 +28,7 @@ use texlive::Lock;
 #[global_allocator]
 static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
-/// LaTeX that just works.
+/// LaTeX in one small program.
 #[derive(Parser)]
 #[command(version, about, max_term_width = 88, args_conflicts_with_subcommands = true)]
 struct Cli {
