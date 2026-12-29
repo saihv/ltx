@@ -23,8 +23,14 @@ On macOS or Linux:
 curl -fsSL https://raw.githubusercontent.com/saihv/ltx/main/install.sh | sh
 ```
 
-On Windows, unzip
-[the program](https://github.com/saihv/ltx/releases/latest/download/ltx-x86_64-pc-windows-msvc.zip).
+On Windows, or anywhere with Python:
+
+```sh
+pip install ltx
+```
+
+Without Python, unzip
+[ltx for Windows](https://github.com/saihv/ltx/releases/latest/download/ltx-x86_64-pc-windows-msvc.zip).
 
 To build it yourself you need [Rust](https://rustup.rs) and a C compiler:
 `cargo install --git https://github.com/saihv/ltx ltx`
