@@ -114,6 +114,7 @@ def build(paper, folder, ltx):
         **paper, "result": "built" if report["ok"] else "failed", "pages": report["pages"],
         "why": f"{first['code']}: {first['message']}"[:200] if first else None,
         "loose": any(d["code"] == "approximate" for d in report["diagnostics"]),
+        "lost": [d["message"][:200] for d in report["diagnostics"] if d["code"] in ("incomplete-pdf", "stale-bibliography")],
     }
 
 
@@ -122,6 +123,9 @@ def summary(results):
     built = [r for r in tried if r["result"] == "built"]
     percent = lambda part, whole: f"{100 * len(part) / max(len(whole), 1):.1f}%"
     out = [f"# {percent(built, tried)} of papers build", "", f"{len(built)} of {len(tried)}. Skipped {len(results) - len(tried)} with no LaTeX source.", ""]
+    lost = [r for r in built if r.get("lost")]
+    if lost:
+        out += [f"{len(lost)} of those built are incomplete: {', '.join(r['id'] for r in lost)}.", ""]
     claimed = [r for r in built if r.get("claims")]
     if claimed:
         same = [r for r in claimed if r["pages"] == r["claims"]]
