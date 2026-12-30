@@ -172,7 +172,7 @@ undefined on input line 9.</pre></div>
 <p>ltx saves its place as it typesets. Change a word and it can pick up just before your edit. Here’s how long it takes to get a new PDF.</p>
 <div class="race" id="race"></div>
 <p style="margin-top:36px"><button id="run">Replay at real speed</button></p>
-<p class="small">Linux, two cloud cores. On an Apple M4 the two-page paper takes 0.06 s, or 0.02 s with <code>--watch</code>. Your first build also downloads packages: about 8 s.</p>
+<p class="small"><a href="https://github.com/saihv/ltx#speed">Project benchmarks</a> on two Linux cloud cores. The pdfTeX bar measures one pass. A full build can take several passes plus a bibliography run. These timings exclude browser preview and network latency. On an Apple M4 the two-page paper takes 0.06 s, or 0.02 s with <code>--watch</code>. The first build of that example took about 8 s including package downloads.</p>
 <div class="bench" id="papers">
 <h3>Five papers. 129 pages. Zero source changes.</h3>
 <p>We built these arXiv projects with the CLI and through Codex over MCP. All five matched the published page counts.</p>
