@@ -74,6 +74,39 @@ impl Book {
     }
 }
 
+// A page's DVI can be identical after a restart even when the page has
+// been shipped again. Retain just the preceding PDF's paint results.
+#[derive(Clone, Default)]
+pub(crate) struct Pages {
+    faces: HashMap<i32, usize>,
+    settings: (u32, i32, i32),
+    entries: Vec<Arc<CachedPage>>,
+}
+
+struct CachedPage {
+    page: Arc<Page>,
+    geometry: Vec<(i32, Option<(bool, [i32; 4])>)>,
+    done: Arc<Painted>,
+    key: u64,
+    data: Arc<Vec<u8>>,
+}
+
+// Image bytes are embedded separately, including converted EPS. Painting
+// needs only the kind and bounds to compute the placement transform.
+fn geometry(pdf: &crate::pdf::Pdf, id: i32) -> Option<(bool, [i32; 4])> {
+    pdf.images.get(&id).map(|image| (crate::image::is_pdf(&image.file), image.bounds))
+}
+
+impl CachedPage {
+    fn matches(&self, page: &Page, pdf: &crate::pdf::Pdf) -> bool {
+        self.page.size == page.size
+            && self.page.origin == page.origin
+            && (std::ptr::eq(&*self.page, page) || self.page.dvi == page.dvi)
+            && self.done.literals.iter().all(|(id, bytes)| pdf.text(*id) == bytes)
+            && self.geometry.iter().all(|&(id, shape)| geometry(pdf, id) == shape)
+    }
+}
+
 /// Make the PDF of all that TeX has shipped. Also says what is missing from it.
 pub fn pdf(tex: &mut Tex) -> (Vec<u8>, Vec<String>) {
     let mut troubles = Vec::new();
@@ -87,6 +120,7 @@ pub fn pdf(tex: &mut Tex) -> (Vec<u8>, Vec<String>) {
         Some((key, fonts)) if key == maps => fonts,
         _ => {
             cache.embedded.clear();
+            cache.pages = Pages::default();
             Fonts::new(&tex.host, &tex.pdf.maps)
         }
     };
@@ -118,14 +152,37 @@ pub fn pdf(tex: &mut Tex) -> (Vec<u8>, Vec<String>) {
         dest_margin: tex.pdf_dimen("pdfdestmargin"),
     };
     let all: Vec<&Page> = state.pages.iter().map(|p| &**p).chain(state.forms.values().map(|f| &f.page)).collect();
-    let painted: Vec<(Painted, u64, Arc<Vec<u8>>)> = each(&all, |page| {
+    // Face indices are stable within a Fonts instance. A map change
+    // discarded the entire cache above. Rebuild annotations, resources,
+    // destinations and the page tree from current objects on every run.
+    let settings = (level, paints.link_margin, paints.dest_margin);
+    let reuse = cache.pages.settings == settings && cache.pages.faces == faces;
+    let indexed: Vec<_> = all.iter().copied().enumerate().collect();
+    let painted = each(&indexed, |&(i, page)| {
+        if reuse && i < state.pages.len() {
+            if let Some(old) = cache.pages.entries.get(i).filter(|old| old.matches(page, state)) {
+                return (old.done.clone(), old.key, old.data.clone());
+            }
+        }
         let mut done = paint(&paints, page);
         let data = std::mem::take(&mut done.out);
         let key = digest(&data) ^ u64::from(level);
         let data =
             cache.squeezed(key).unwrap_or_else(|| Arc::new(if level > 0 { squeeze(&data, level) } else { data }));
-        (done, key, data)
+        (Arc::new(done), key, data)
     });
+    if tex.keeper.as_ref().is_some_and(|k| k.lasting) {
+        let entries = state
+            .pages
+            .iter()
+            .zip(&painted)
+            .map(|(page, (done, key, data))| {
+                let geometry = done.objects.iter().map(|&id| (id, geometry(state, id))).collect();
+                Arc::new(CachedPage { page: page.clone(), geometry, done: done.clone(), key: *key, data: data.clone() })
+            })
+            .collect();
+        cache.pages = Pages { settings, faces: faces.clone(), entries };
+    }
     cache.keep(painted.iter().map(|p| (p.1, p.2.clone())));
 
     // Font programs, with only what was used.
@@ -321,7 +378,7 @@ pub fn pdf(tex: &mut Tex) -> (Vec<u8>, Vec<String>) {
         }
         dict.extend(b" >>");
         book.bodies.insert(page.object, Body::Plain(dict));
-        for (dest, at) in done.dests {
+        for &(dest, at) in &done.dests {
             dests.entry(state.dests[dest as usize].0.clone()).or_insert((i, dest as usize, at));
         }
     }
@@ -703,4 +760,39 @@ fn serialize(mut book: Book, version: &str, packed: bool, level: u32, trailer: &
     }
     out.extend(format!("startxref\n{start}\n%%EOF\n").bytes());
     out
+}
+
+#[test]
+fn reuses_paint_only_when_the_page_and_its_inputs_agree() {
+    use crate::host::Folder;
+    use crate::primitives::{Node, DVI_NODE};
+    let mut tex = Tex::latex(Arc::new(Folder(".".into())));
+    let mut keeper = Box::<crate::session::Keeper>::default();
+    keeper.lasting = true;
+    tex.keeper = Some(keeper);
+    let literal = tex.pdf.keep(b"1 0 0 rg".to_vec());
+    let mut dvi = vec![DVI_NODE as u8, Node::Literal as u8];
+    dvi.extend(literal.to_be_bytes());
+    dvi.extend([0; 24]);
+    for n in 1..=3 {
+        let object = tex.pdf.page_object(n);
+        tex.pdf.pages.push(Arc::new(Page { object, dvi: dvi.clone(), size: (10000, 10000), ..Page::default() }));
+    }
+    let render = |tex: &mut Tex| {
+        pdf(tex);
+        let pages = &tex.keeper.as_ref().unwrap().cache.pages.entries;
+        pages.iter().map(|p| p.done.clone()).collect::<Vec<_>>()
+    };
+    let first = render(&mut tex);
+    Arc::make_mut(&mut tex.pdf.pages[1]).dvi.push(138);
+    // Same DVI shipped again after the edit, with a different allocation.
+    tex.pdf.pages[2] = Arc::new((*tex.pdf.pages[2]).clone());
+    let second = render(&mut tex);
+    assert!(Arc::ptr_eq(&first[0], &second[0]));
+    assert!(!Arc::ptr_eq(&first[1], &second[1]));
+    assert!(Arc::ptr_eq(&first[2], &second[2]));
+    let mut changed = crate::pdf::Pdf::default();
+    assert_eq!(changed.keep(b"0 1 0 rg".to_vec()), literal);
+    let entry = &tex.keeper.as_ref().unwrap().cache.pages.entries[0];
+    assert!(!entry.matches(&tex.pdf.pages[0], &changed));
 }

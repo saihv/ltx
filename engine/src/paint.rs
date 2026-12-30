@@ -30,6 +30,8 @@ pub enum Note {
 #[derive(Default)]
 pub struct Painted {
     pub out: Vec<u8>,
+    // DVI stores indices, not the actual literal or matrix bytes.
+    pub literals: Vec<(i32, Vec<u8>)>,
     pub programs: HashMap<usize, [bool; 256]>,
     /// Forms and images drawn.
     pub objects: BTreeSet<i32>,
@@ -441,11 +443,14 @@ impl Painter<'_> {
         match kind {
             Node::Literal => {
                 let text = self.with.pdf.text(a);
+                self.done.literals.push((a, text.to_vec()));
                 self.literal(text, place[b as usize % 3]);
             }
             Node::SetMatrix => {
                 self.move_origin();
-                self.done.out.extend(self.with.pdf.text(a));
+                let text = self.with.pdf.text(a);
+                self.done.literals.push((a, text.to_vec()));
+                self.done.out.extend(text);
                 self.out(" 0 0 cm\n");
             }
             Node::Save => {

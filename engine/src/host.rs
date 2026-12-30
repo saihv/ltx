@@ -476,6 +476,24 @@ fn nowhere() -> Arc<dyn World> {
     Arc::new(Folder(PathBuf::new()))
 }
 
+/// Includes negative lookups. Scoped to one checkpoint search.
+#[derive(Default)]
+pub(crate) struct Inputs {
+    stamps: HashMap<Kind, HashMap<String, Option<u64>>>,
+}
+
+impl Inputs {
+    fn stamp(&mut self, world: &dyn World, seen: &Seen) -> Option<u64> {
+        let names = self.stamps.entry(seen.kind).or_default();
+        if let Some(stamp) = names.get(&seen.name) {
+            return *stamp;
+        }
+        let stamp = world.stamp(&seen.name, seen.kind);
+        names.insert(seen.name.clone(), stamp);
+        stamp
+    }
+}
+
 impl Host {
     pub fn new(world: Arc<dyn World>) -> Self {
         Host {
@@ -515,10 +533,10 @@ impl Host {
     }
 
     /// Whether all that was read, as far as it was read, is still the same.
-    pub(crate) fn still_good(&self, world: &dyn World) -> bool {
+    pub(crate) fn still_good(&self, world: &dyn World, inputs: &mut Inputs) -> bool {
         self.seen.iter().enumerate().all(|(i, seen)| {
             let open = || self.readers.values().find(|r| r.seen == i);
-            world.stamp(&seen.name, seen.kind) == seen.stamp
+            inputs.stamp(world, seen) == seen.stamp
                 || open().is_some_and(|old| {
                     world
                         .read(&seen.name, seen.kind)

@@ -194,6 +194,12 @@ impl Studio {
         Ok(self.latest.as_ref().expect("just built"))
     }
 
+    pub fn unaffected(&self, before: &Stamps, after: &Stamps) -> bool {
+        self.latest.as_ref().is_some_and(|p| p.report.ok)
+            && self.document.as_ref().is_some_and(|d| d.unaffected(before, after))
+            && matches!(self.dialect(), Ok(Dialect::PdfLatex))
+    }
+
     fn dialect(&self) -> Result<Dialect> {
         Ok(self.project.dialect(&self.project.source(&Overlay::new())?))
     }

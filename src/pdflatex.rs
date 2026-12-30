@@ -5,7 +5,7 @@
 //! stays in memory. No document can touch the disk, or start a program.
 
 use crate::figures::{convert, original};
-use crate::project::{is_product, Overlay, Project, Stamp};
+use crate::project::{is_product, Overlay, Project, Stamp, Stamps};
 use crate::run::{is_database, is_memory, Memory, Run};
 use crate::texlive::{cache_dir, slashed, tell, write_whole, TexLive};
 use anyhow::{anyhow, bail, Context, Result};
@@ -145,6 +145,9 @@ struct Desk {
     /// What TeX has written, with a digest of each.
     written: Mutex<HashMap<String, Written>>,
     /// The project's files that were looked at, and their digests then.
+    // Project probes include failed lookups that could shadow package files.
+    probes: Mutex<HashMap<PathBuf, Option<Spot>>>,
+    dependencies: Mutex<BTreeSet<PathBuf>>,
     known: Mutex<HashMap<PathBuf, (Stamp, u64)>>,
     /// What TeX Live said. It never changes its mind.
     answers: Mutex<HashMap<String, Option<PathBuf>>>,
@@ -153,6 +156,7 @@ struct Desk {
 }
 
 /// Where a file is.
+#[derive(Clone)]
 enum Spot {
     /// Written by TeX, or an edit that was not saved.
     Memory(Arc<[u8]>, u64),
@@ -170,7 +174,9 @@ impl Desk {
             format,
             overlay,
             written: Mutex::default(),
+            dependencies: Mutex::default(),
             known: Mutex::default(),
+            probes: Mutex::default(),
             answers: Mutex::default(),
             used: Mutex::default(),
             trouble: Mutex::default(),
@@ -194,11 +200,18 @@ impl Desk {
         }
         if let Some(project) = self.project.as_ref().filter(|_| !plain.is_empty() && !is_product(path)) {
             let here = project.root.join(path);
-            if here.is_file() {
-                return Some(Spot::Project(here));
-            }
-            if let Some(figure) = original(&here) {
-                return Some(Spot::Drawing(figure));
+            // Resolve once per build. Writes and overlays above always win.
+            let mut probes = self.probes.lock().unwrap();
+            let spot = probes.entry(here).or_insert_with_key(|path| {
+                let spot = if path.is_file() { Spot::Project(path.clone()) } else { Spot::Drawing(original(path)?) };
+                // Keep dependencies inherited from checkpoints and cached fonts.
+                if let Spot::Project(input) | Spot::Drawing(input) = &spot {
+                    self.dependencies.lock().unwrap().insert(input.clone());
+                }
+                Some(spot)
+            });
+            if spot.is_some() {
+                return spot.clone();
             }
         }
         let elsewhere = name.is_empty() || name.starts_with(['/', '~', '.']) || name.as_bytes().get(1) == Some(&b':');
@@ -373,6 +386,35 @@ pub struct Document {
 }
 
 impl Document {
+    /// A successful watch build can survive edits to unrelated existing
+    /// files. Additions and removals may change search order. Bibliographies
+    /// and engine selection also have readers outside this Desk.
+    pub fn unaffected(&self, before: &Stamps, after: &Stamps) -> bool {
+        if !before.keys().eq(after.keys()) {
+            return false;
+        }
+        let dependencies = self.desk.dependencies.lock().unwrap();
+        let Some(project) = &self.desk.project else { return false };
+        let mut local = BTreeSet::new();
+        for path in dependencies.iter() {
+            let Ok(relative) = path.strip_prefix(&project.root) else { return false };
+            // Unknown aliases and paths outside the stamp inventory are unsafe.
+            if !before.contains_key(relative) {
+                return false;
+            }
+            local.insert(relative);
+        }
+        !local.is_empty()
+            && after.iter().all(|(path, stamp)| {
+                before.get(path) == Some(stamp)
+                    || (!local.contains(path.as_path())
+                        && !matches!(
+                            path.extension().and_then(|s| s.to_str()),
+                            Some("bib" | "bst" | "bbl" | "eps" | "EPS")
+                        ))
+            })
+    }
+
     pub fn preview(&mut self, enabled: bool) {
         self.session.preview = enabled;
     }
@@ -447,6 +489,7 @@ impl Document {
         most: usize,
         cite: impl Fn(&Memory, &mut BTreeSet<String>) -> Result<Option<(PathBuf, Vec<u8>)>>,
     ) -> Result<(Run, usize)> {
+        self.desk.probes.lock().unwrap().clear();
         self.session.limit = Some(limit);
         let mut pass = 0;
         loop {

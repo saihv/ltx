@@ -1,5 +1,7 @@
 # Clean builds and rebuilds
 
+[Development builds and page reuse](incremental.md)
+
 [Clean builds](https://www.saihv.com/ltx/?workflow=clean#speed) · [Rebuilds](https://www.saihv.com/ltx/#speed) · [Clean trials](clean.csv) · [Rebuild trials](times.csv)
 
 ## Clean builds

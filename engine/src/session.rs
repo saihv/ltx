@@ -57,7 +57,7 @@ impl Tables {
 #[derive(Default)]
 pub struct Keeper {
     points: Vec<Arc<Point>>,
-    lasting: bool,
+    pub(crate) lasting: bool,
     pub(crate) preview: bool,
     // The point used for the last restart. Keep it near the active editing site.
     restart: Option<usize>,
@@ -73,6 +73,7 @@ type Squeezed = (Embedded, Arc<Vec<u8>>);
 /// Parts of the PDF that come out the same as last time.
 #[derive(Clone, Default)]
 pub struct Cache {
+    pub(crate) pages: crate::write::Pages,
     squeezed: HashMap<u64, (bool, Arc<Vec<u8>>)>,
     pub fonts: Option<(u64, Fonts)>,
     pub embedded: HashMap<Glyphs, Arc<Squeezed>>,
@@ -324,7 +325,10 @@ impl Session {
     pub fn run(&mut self) -> Outcome {
         let mut old = self.tex.take();
         let mut keeper = old.as_mut().and_then(|t| t.keeper.take()).or(self.brought.take()).unwrap_or_default();
-        while keeper.points.last().is_some_and(|p| !p.host.still_good(&*self.world)) {
+        // All candidates are checked against the same inputs. Drop this index
+        // before TeX starts writing auxiliary files or another pass begins.
+        let mut inputs = crate::host::Inputs::default();
+        while keeper.points.last().is_some_and(|p| !p.host.still_good(&*self.world, &mut inputs)) {
             keeper.points.pop();
         }
         keeper.preview = self.preview;

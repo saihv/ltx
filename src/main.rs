@@ -183,6 +183,9 @@ fn watch(args: &Build, ink: Ink) -> Result<bool> {
                 stamps = studio.project.stamps()?;
             }
         }
+        if before.as_ref().is_some_and(|old| old != &stamps && studio.unaffected(old, &stamps)) {
+            before = Some(stamps.clone());
+        }
         if before.as_ref() != Some(&stamps) {
             if !args.target.json {
                 print!("\x1b[2J\x1b[H");

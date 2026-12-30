@@ -149,3 +149,35 @@ fn infinite_shrinkage_can_be_forgiven() {
         assert_eq!(Session::new(world, "&small paper").typeset().history, history);
     }
 }
+
+#[test]
+fn changes_in_nested_inputs_and_missing_files_match_fresh_runs() {
+    let kept = world();
+    let mut session = Session::new(kept.clone(), "&small paper");
+    let main = document(1..4).replace("\\p{2}", "\\input chapter");
+    let mut previous = None;
+    for (height, extra) in [(2, false), (4, false), (4, true), (4, false)] {
+        let fresh = world();
+        for w in [&kept, &fresh] {
+            w.write("paper.tex", main.as_bytes());
+            w.write(
+                "chapter.tex",
+                b"\\input detail\n\\openin3=extra.tex \\ifeof3 \\else \\closein3 \\input extra \\fi\n",
+            );
+            w.write("detail.tex", format!("\\p{{{height}}}\n").as_bytes());
+            if extra {
+                w.write("extra.tex", b"\\p{5}\n");
+            } else {
+                w.files.lock().unwrap().remove("extra.tex");
+            }
+        }
+        let result = session.typeset();
+        assert_eq!(result.pages, if extra { 4 } else { 3 });
+        Session::new(fresh.clone(), "&small paper").typeset();
+        let pdf = |w: &Memory| w.read("paper.pdf", Kind::Tex).unwrap().bytes;
+        let actual = pdf(&kept);
+        assert!(actual == pdf(&fresh));
+        assert!(previous.as_ref() != Some(&actual));
+        previous = Some(actual);
+    }
+}

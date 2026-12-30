@@ -764,26 +764,15 @@ fn the_lock_is_stable() {
     assert!(String::from_utf8_lossy(&refused.stderr).contains("not the ones in ltx.lock"));
 }
 
-#[test]
-fn watch_reloads_replaced_eps_and_recovers_from_bad_figure() {
-    struct Watch(std::process::Child);
-    impl Drop for Watch {
-        fn drop(&mut self) {
-            let _ = self.0.kill();
-            let _ = self.0.wait();
-        }
+struct Watch(std::process::Child);
+impl Drop for Watch {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
     }
-    let dir = project(&[
-        ("box.eps", BOX),
-        (
-            "main.tex",
-            r"\documentclass{article}
-\usepackage{graphicx}
-\begin{document}
-\includegraphics{box.eps}
-\end{document}",
-        ),
-    ]);
+}
+
+fn watch_project(dir: &TempDir) -> (Watch, std::sync::mpsc::Receiver<Value>) {
     let mut watch = Watch(
         Command::new(env!("CARGO_BIN_EXE_ltx"))
             .args(["--watch", "--json", "main.tex"])
@@ -801,6 +790,55 @@ fn watch_reloads_replaced_eps_and_recovers_from_bad_figure() {
             }
         }
     });
+    (watch, recv)
+}
+
+#[test]
+fn watch_skips_unused_files_and_rechecks_added_and_removed_inputs() {
+    let dir = project(&[
+        ("unused.tex", "notes"),
+        ("chapter.tex", "Chapter."),
+        (
+            "main.tex",
+            r"\documentclass{article}
+\begin{document}
+\input{chapter}
+\IfFileExists{bonus.tex}{\newpage\input{bonus}}{}
+\end{document}",
+        ),
+    ]);
+    let (_watch, recv) = watch_project(&dir);
+    let next = || recv.recv_timeout(std::time::Duration::from_secs(90)).unwrap();
+    let report = next();
+    assert_eq!(report["ok"], true, "{report}");
+    assert_eq!(report["pages"], 1);
+    fs::write(dir.path().join("unused.tex"), "more notes").unwrap();
+    assert!(matches!(
+        recv.recv_timeout(std::time::Duration::from_millis(1300)),
+        Err(std::sync::mpsc::RecvTimeoutError::Timeout)
+    ));
+    fs::write(dir.path().join("chapter.tex"), r"Chapter.\newpage More.").unwrap();
+    assert_eq!(next()["pages"], 2);
+    fs::write(dir.path().join("bonus.tex"), "Bonus.").unwrap();
+    assert_eq!(next()["pages"], 3);
+    fs::remove_file(dir.path().join("bonus.tex")).unwrap();
+    assert_eq!(next()["pages"], 2);
+}
+
+#[test]
+fn watch_reloads_replaced_eps_and_recovers_from_bad_figure() {
+    let dir = project(&[
+        ("box.eps", BOX),
+        (
+            "main.tex",
+            r"\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\includegraphics{box.eps}
+\end{document}",
+        ),
+    ]);
+    let (_watch, recv) = watch_project(&dir);
     let next = || recv.recv_timeout(std::time::Duration::from_secs(90)).unwrap();
     let replace = |contents: &str| {
         let tmp = dir.path().join("box.tmp");
