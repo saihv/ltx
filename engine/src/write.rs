@@ -225,12 +225,13 @@ pub fn pdf(tex: &mut Tex) -> (Vec<u8>, Vec<String>) {
         font_objects.insert(*program, object);
     }
 
+    let preview = tex.keeper.as_ref().is_some_and(|k| k.preview);
     let mut images = HashMap::new();
     for (&n, image) in &state.images {
-        let key = digest(&image.file) ^ hash((&image.attr, image.page, level));
+        let key = digest(&image.file) ^ hash((&image.attr, image.page, level, preview));
         let made = match cache.images.get(&key) {
             Some(made) => made.clone(),
-            None => match crate::image::bodies(image, level) {
+            None => match crate::image::bodies(image, level, preview) {
                 Ok(made) => Arc::new(made),
                 Err(why) => {
                     troubles.push(why);

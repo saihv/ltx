@@ -41,6 +41,7 @@ pub struct Studio {
     pub texlive: Arc<TexLive>,
     pub project: Project,
     pub limit: Duration,
+    pub preview: bool,
     memory: Memory,
     /// The languages in the lock.
     languages: BTreeSet<String>,
@@ -136,6 +137,7 @@ impl Studio {
         Ok(Self {
             texlive,
             project,
+            preview: false,
             limit: Duration::from_secs(120),
             memory: Memory::new(),
             languages: lock.map(|l| l.languages).unwrap_or_default(),
@@ -150,7 +152,10 @@ impl Studio {
 
     /// Typeset the project as it is on disk.
     pub fn build(&mut self) -> Result<&Proof> {
-        let stamps = self.project.stamps()?;
+        self.build_at(self.project.stamps()?)
+    }
+
+    pub fn build_at(&mut self, stamps: Stamps) -> Result<&Proof> {
         if self.latest.as_ref().is_none_or(|p| p.stamps != stamps) {
             let proof = match self.dialect()? {
                 Dialect::PdfLatex => {
@@ -165,6 +170,7 @@ impl Studio {
                                 &self.memory,
                                 self.warm > 0,
                             )?;
+                            document.preview(self.preview);
                             if let Some(begun) = self.begun.take() {
                                 document.resume(&begun);
                             }

@@ -1167,7 +1167,11 @@ class Rust:
             self.result = r["name"]
             self.locals["result"] = self.kind(r["result"])
             returns = f" -> {self.rust_type(self.locals['result'])}"
-        self.emit(f"pub fn {rename(r['name'])}(&mut self{params}){returns} {{")
+        name = rename(r["name"])
+        # tokens.rs handles ordinary stored tokens and delegates everything else.
+        if name == "get_next" and "gf_buf" not in self.globals:
+            name = "get_next_full"
+        self.emit(f"pub fn {name}(&mut self{params}){returns} {{")
         if r["result"]:
             self.emit(f"let mut result: {returns[4:]} = Default::default();")
         for n, t in r["vars"]:

@@ -89,6 +89,10 @@ shortened:
 
 ## Speed
 
+[See the latest development benchmarks](benchmarks/optimization.md) for clean builds and edits on five arXiv papers.
+In pdfLaTeX watch mode, ltx uses faster lossless compression for PNGs that need decoding.
+The PDF can be larger. Run `ltx` once for the usual compression.
+
 Seconds to a finished PDF after an edit, on two cloud cores under Linux. With `--watch`,
 `ltx` stays running and rebuilds every time you save, so it has less to do:
 

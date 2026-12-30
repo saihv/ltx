@@ -8799,7 +8799,7 @@ self.cur_input.limit_field = (self.cur_input.start_field + self.last) - self.fir
 }
 }
 
-pub fn get_next(&mut self) {
+pub fn get_next_full(&mut self) {
 let mut k: i32 = Default::default();
 let mut t: i32 = Default::default();
 let mut cat: i32 = Default::default();

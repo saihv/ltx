@@ -58,6 +58,9 @@ impl Tables {
 pub struct Keeper {
     points: Vec<Arc<Point>>,
     lasting: bool,
+    pub(crate) preview: bool,
+    // The point used for the last restart. Keep it near the active editing site.
+    restart: Option<usize>,
     /// When the last point was made, and how long that took.
     last: Option<(Instant, Duration)>,
     pub cache: Cache,
@@ -137,10 +140,17 @@ impl Tex {
         }
         let keeper = self.keeper.as_ref().unwrap();
         let first = keeper.points.is_empty();
-        let due = keeper.last.is_some_and(|(at, cost)| at.elapsed() > cost.max(Duration::from_millis(4)) * WORTH);
+        // Spend a little more on checkpoints near the last restart. Keep
+        // the cost proportional to the measured price of copying the state.
+        let nearby = keeper.restart.is_some_and(|i| keeper.points.len() <= i + 3);
+        let interval = if nearby { WORTH / 2 } else { WORTH };
+        let due = keeper.last.is_some_and(|(at, cost)| at.elapsed() > cost.max(Duration::from_millis(4)) * interval);
         // Before the document begins only its beginning matters: that is where most time goes.
         let begun = keeper.points.iter().any(|p| p.begins);
-        if !(first || begins && !begun || begun && due && keeper.lasting) {
+        // Only the first marker is a protected preamble checkpoint. Later
+        // occurrences can be ordinary input (for example in a code listing).
+        let begins = begins && !begun;
+        if !(first || begins || begun && due && keeper.lasting) {
             return None;
         }
         let start = Instant::now();
@@ -160,12 +170,19 @@ impl Tex {
         let keeper = self.keeper.as_mut().unwrap();
         keeper.points.push(point);
         if keeper.points.len() > MOST_POINTS {
-            // Every other one goes, but never the first two.
-            let mut i = 0;
-            keeper.points.retain(|p| {
-                i += 1;
-                i <= 1 || p.begins || i % 2 == 0
-            });
+            // Remove just one redundant checkpoint. Prefer dense clusters of
+            // shipouts and preserve the preamble, restart and most recent points.
+            let points = &keeper.points;
+            let victim = (1..points.len() - 2)
+                .filter(|&i| !points[i].begins && Some(i) != keeper.restart)
+                .min_by_key(|&i| points[i + 1].pdf.pages.len().saturating_sub(points[i - 1].pdf.pages.len()))
+                .expect("more points than protected checkpoints");
+            keeper.points.remove(victim);
+            if let Some(i) = &mut keeper.restart {
+                if *i > victim {
+                    *i -= 1;
+                }
+            }
         }
         keeper.last = Some((Instant::now(), start.elapsed()));
         None
@@ -214,6 +231,8 @@ pub struct Session {
     pub watch: bool,
     /// Whether to keep points through the whole document, for runs to come.
     pub lasting: bool,
+    /// Use faster lossless compression for decoded PNGs in interactive previews.
+    pub preview: bool,
     /// How long one run may take.
     pub limit: Option<Duration>,
     tex: Option<Tex>,
@@ -229,6 +248,7 @@ impl Session {
             job: None,
             watch: false,
             lasting: true,
+            preview: false,
             limit: None,
             tex: None,
             brought: None,
@@ -307,6 +327,8 @@ impl Session {
         while keeper.points.last().is_some_and(|p| !p.host.still_good(&*self.world)) {
             keeper.points.pop();
         }
+        keeper.preview = self.preview;
+        keeper.restart = keeper.points.len().checked_sub(1);
         (keeper.last, keeper.lasting) = (Some((Instant::now(), Duration::ZERO)), self.lasting);
         let mut reused = 0;
         let mut tex = match old {

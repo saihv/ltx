@@ -130,7 +130,7 @@ impl Jpeg {
 
 /// The image as an object, and after it any others it needs. It refers to the first of
 /// those as object 1, between two bytes of 2, and so on.
-pub fn bodies(image: &Image, level: u32) -> Result<Vec<Body>, String> {
+pub fn bodies(image: &Image, level: u32, preview: bool) -> Result<Vec<Body>, String> {
     if is_pdf(&image.file) {
         let reader = Reader::new(&image.file)?;
         let page = reader.page(image.page).ok_or("a page of a PDF has gone")?;
@@ -141,11 +141,11 @@ pub fn bodies(image: &Image, level: u32) -> Result<Vec<Body>, String> {
         others.push(body);
         format!("\x02{}\x02", others.len())
     };
-    let body = body(image, level, &mut more)?;
+    let body = body(image, level, preview, &mut more)?;
     Ok(std::iter::once(body).chain(others).collect())
 }
 
-fn body(image: &Image, level: u32, more: &mut dyn FnMut(Body) -> String) -> Result<Body, String> {
+fn body(image: &Image, level: u32, preview: bool, more: &mut dyn FnMut(Body) -> String) -> Result<Body, String> {
     let file = &image.file[..];
     let attr = String::from_utf8_lossy(&image.attr);
     if let Some(jpeg) = Jpeg::read(file) {
@@ -181,6 +181,9 @@ fn body(image: &Image, level: u32, more: &mut dyn FnMut(Body) -> String) -> Resu
         );
         return Ok(Body::Stream(dict.into(), data.into()));
     }
+    // Only PNGs requiring a decode reach here. Leave native JPEG, PNG
+    // passthrough, imported PDF (including EPS conversions) and export alone.
+    let level = if preview { 1 } else { level };
     let mut decoder = png::Decoder::new(std::io::Cursor::new(file));
     decoder.set_transformations(png::Transformations::normalize_to_color8());
     let mut reader = decoder.read_info().map_err(|e| e.to_string())?;
@@ -205,4 +208,30 @@ fn body(image: &Image, level: u32, more: &mut dyn FnMut(Body) -> String) -> Resu
     let space = if parts == 1 { "/DeviceGray" } else { "/DeviceRGB" };
     let dict = format!("/Type /XObject /Subtype /Image /Width {w} /Height {h} /ColorSpace {space} /BitsPerComponent 8 {mask}/Filter /FlateDecode {attr}");
     Ok(Body::Stream(dict.into(), squeeze(&pixels, level.max(1)).into()))
+}
+
+#[test]
+fn preview_preserves_rgb_and_opacity() {
+    use std::io::Read;
+    let mut file = Vec::new();
+    let rgba: Vec<u8> = (0..=255u8).flat_map(|i| [i, 255 - i, 16, i]).collect();
+    {
+        let mut encoder = png::Encoder::new(&mut file, 16, 16);
+        encoder.set_color(png::ColorType::Rgba);
+        encoder.set_depth(png::BitDepth::Eight);
+        encoder.write_header().unwrap().write_image_data(&rgba).unwrap();
+    }
+    let image = Image { file: file.into(), size: [0; 3], attr: vec![], page: 1, pages: 1, bounds: [0; 4] };
+    let rgb: Vec<_> = rgba.chunks_exact(4).flat_map(|p| p[..3].iter().copied()).collect();
+    let alpha: Vec<_> = (0..=255u8).collect();
+    for preview in [false, true] {
+        let streams = bodies(&image, 9, preview).unwrap();
+        assert_eq!(streams.len(), 2);
+        for (body, expected) in streams.iter().zip([&rgb, &alpha]) {
+            let Body::Stream(_, bytes) = body else { panic!("missing image stream") };
+            let mut pixels = vec![];
+            flate2::read::ZlibDecoder::new(&bytes[..]).read_to_end(&mut pixels).unwrap();
+            assert_eq!(&pixels, expected);
+        }
+    }
 }

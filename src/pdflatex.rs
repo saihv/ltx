@@ -373,6 +373,10 @@ pub struct Document {
 }
 
 impl Document {
+    pub fn preview(&mut self, enabled: bool) {
+        self.session.preview = enabled;
+    }
+
     /// `lasting` is whether there will be more runs, so that more is worth keeping.
     pub fn open(
         texlive: &Arc<TexLive>,
@@ -458,7 +462,9 @@ impl Document {
             if !outcome.timed_out && languages != *self.languages() {
                 let project = self.desk.project.as_ref().expect("documents have projects");
                 let (overlay, memory) = (self.overlay().clone(), self.desk.memory());
+                let preview = self.session.preview;
                 *self = Self::open(texlive, project, &languages, overlay, &memory, self.session.lasting)?;
+                self.preview(preview);
                 self.session.limit = Some(limit);
                 continue;
             }

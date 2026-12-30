@@ -763,3 +763,56 @@ fn the_lock_is_stable() {
     assert_eq!(refused.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&refused.stderr).contains("not the ones in ltx.lock"));
 }
+
+#[test]
+fn watch_reloads_replaced_eps_and_recovers_from_bad_figure() {
+    struct Watch(std::process::Child);
+    impl Drop for Watch {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+    let dir = project(&[
+        ("box.eps", BOX),
+        (
+            "main.tex",
+            r"\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\includegraphics{box.eps}
+\end{document}",
+        ),
+    ]);
+    let mut watch = Watch(
+        Command::new(env!("CARGO_BIN_EXE_ltx"))
+            .args(["--watch", "--json", "main.tex"])
+            .current_dir(dir.path())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap(),
+    );
+    let stdout = watch.0.stdout.take().unwrap();
+    let (send, recv) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        for report in serde_json::Deserializer::from_reader(BufReader::new(stdout)).into_iter::<Value>() {
+            if send.send(report.unwrap()).is_err() {
+                break;
+            }
+        }
+    });
+    let next = || recv.recv_timeout(std::time::Duration::from_secs(90)).unwrap();
+    let replace = |contents: &str| {
+        let tmp = dir.path().join("box.tmp");
+        fs::write(&tmp, contents).unwrap();
+        fs::rename(tmp, dir.path().join("box.eps")).unwrap();
+    };
+    assert_eq!(next()["ok"], true);
+    let pdf = dir.path().join("main.pdf");
+    let original = fs::read(&pdf).unwrap();
+    replace("broken");
+    assert!(codes(&next()).contains(&"bad-figure"));
+    replace(&BOX.replace("1 0 0", "0 1 0"));
+    assert_eq!(next()["ok"], true);
+    assert_ne!(original, fs::read(pdf).unwrap());
+}

@@ -11,6 +11,7 @@ mod run;
 mod studio;
 mod term;
 mod texlive;
+mod watch;
 
 use anyhow::{Context, Result};
 use clap::{Args, Parser, Subcommand};
@@ -108,7 +109,7 @@ fn run(cli: Cli) -> Result<bool> {
     let ink = Ink::detect();
     match cli.command {
         None if cli.build.watch => watch(&cli.build, ink),
-        None => once(&cli.build.target, |studio| build(studio, &cli.build, ink)),
+        None => once(&cli.build.target, |studio| build(studio, &cli.build, ink, studio.project.stamps()?)),
         Some(Command::Look { target, limit: None }) => once(&target, |studio| {
             let report = &studio.build()?.report;
             show(target.json, &report.elements, || term::outline(report, ink))?;
@@ -143,9 +144,9 @@ fn run(cli: Cli) -> Result<bool> {
     }
 }
 
-fn build(studio: &mut Studio, args: &Build, ink: Ink) -> Result<bool> {
+fn build(studio: &mut Studio, args: &Build, ink: Ink, stamps: project::Stamps) -> Result<bool> {
     let project = studio.project.clone();
-    let proof = studio.build()?;
+    let proof = studio.build_at(stamps)?;
     let pdf = publish(proof, &project)?;
     let ok = proof.report.ok;
     show(args.target.json, &proof.report, || term::build(&proof.report, &name(&pdf), args.all, ink))?;
@@ -165,17 +166,35 @@ fn once(target: &Target, act: impl FnOnce(&mut Studio) -> Result<bool>) -> Resul
 
 fn watch(args: &Build, ink: Ink) -> Result<bool> {
     let mut studio = Studio::open(&args.target.path, 2)?;
+    studio.preview = true;
+    let changes = watch::Changes::open(&studio.project.root).ok();
     let mut before = None;
     loop {
-        let stamps = studio.project.stamps()?;
+        let mut stamps = studio.project.stamps()?;
+        if let Some(previous) = &before {
+            if watch::only_scratch_changed(previous, &stamps) {
+                // Let an editor finish its atomic rename. A persistent .tmp
+                // may itself be an input, so never ignore it indefinitely.
+                if let Some(changes) = &changes {
+                    changes.wait(Duration::from_millis(200));
+                } else {
+                    sleep(Duration::from_millis(80));
+                }
+                stamps = studio.project.stamps()?;
+            }
+        }
         if before.as_ref() != Some(&stamps) {
             if !args.target.json {
-                print!("\x1b[2J\x1b[H"); // clear the screen
+                print!("\x1b[2J\x1b[H");
             }
-            build(&mut studio, args, ink)?;
+            build(&mut studio, args, ink, stamps.clone())?;
             before = Some(stamps);
         }
-        sleep(Duration::from_millis(80));
+        if let Some(changes) = &changes {
+            changes.wait(Duration::from_secs(1));
+        } else {
+            sleep(Duration::from_millis(80));
+        }
     }
 }
 
