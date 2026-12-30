@@ -28,6 +28,7 @@ h2+p{margin-top:18px;font-size:19px;color:var(--soft)}
 a{color:inherit;text-underline-offset:3px}
 code,pre{font-family:LMM,ui-monospace,Menlo,monospace;font-size:1.04em}
 pre{margin:0;overflow-x:auto}
+p code{white-space:nowrap}
 :focus-visible{outline:3px solid var(--red);outline-offset:3px}
 button{font:inherit;font-weight:650;color:var(--bg);background:var(--ink);border:0;min-height:44px;padding:0 20px;cursor:pointer}
 .sun{background:var(--sun);color:var(--black);--ink:#141311;--bg:#ffd21a;--soft:#3c3510;--red:#c81a14;--line:#141311}
@@ -56,10 +57,8 @@ nav a{text-decoration:none;padding:6px 0}nav a:hover{text-decoration:underline}
 .told span{color:var(--soft);font-size:15px}
 .told p{font-weight:650}
 .race{margin-top:40px;display:grid;gap:34px}
-.lane{display:grid;grid-template-columns:200px minmax(0,1fr);gap:7px 18px;align-items:center}
-.lane h3{grid-column:1/-1}
-.bar{white-space:nowrap;display:flex;align-items:center;gap:12px;font-weight:700;font-variant-numeric:tabular-nums}
-.bar i{display:block;height:30px;background:var(--ink);transform-origin:left}
+.bar{white-space:nowrap;display:flex;align-items:center;gap:clamp(10px,2vw,24px);font:400 clamp(44px,7vw,92px)/1 LM,serif}
+.bar i{display:block;height:.8em;background:var(--ink);transform-origin:left}
 .bar.us i{background:var(--red)}
 .go i{animation:grow var(--t) linear both}@keyframes grow{from{transform:scaleX(0)}}
 .rows{margin-top:40px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,3.5vw,48px)}
@@ -80,7 +79,7 @@ ul{list-style:none;margin:0;padding:0}
 .no li{padding:10px 0;border-top:1px solid var(--line)}
 footer{padding-block:40px;display:flex;flex-wrap:wrap;gap:10px 28px}
 footer p{margin-right:auto}
-@media(max-width:860px){.hero,.two,.rows,.how,.get{grid-template-columns:minmax(0,1fr)}.say{padding-bottom:12px}.sheet{margin:0 0 -52%}.lane{grid-template-columns:minmax(0,1fr)}nav b{width:100%}}
+@media(max-width:860px){.hero,.two,.rows,.how,.get{grid-template-columns:minmax(0,1fr)}.say{padding-bottom:12px}.sheet{margin:0 0 -52%}nav b{width:100%}}
 @media(max-width:560px){.fig{grid-template-columns:minmax(0,1fr);gap:28px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.go i{animation:none}}
 .say .cmd+.cmd{margin-top:6px}
@@ -162,10 +161,10 @@ undefined on input line 9.</pre></div>
 
 <section id="speed" class="sun"><div class="in">
 <h2>Edit. Rebuild. Repeat.</h2>
-<p>ltx saves its place as it typesets. Change a word and it can pick up just before your edit. Here’s how long it takes to get a new PDF.</p>
+<p>Change a word in a two-page paper, and time the new PDF.</p>
 <div class="race" id="race"></div>
 <p style="margin-top:36px"><button id="run">Replay at real speed</button></p>
-<p class="small">Two Linux cloud cores. A full pdfTeX build can take several of these passes. <a href="https://github.com/saihv/ltx#speed">More benchmarks on GitHub</a>.</p>
+<p class="small">Without <code>--watch</code>, ltx takes 0.13 s. On an 11-page ACM paper, pdfTeX takes 0.83 s, ltx 0.41 s, and <code>--watch</code> 0.12 s. All on two Linux cloud cores. <a href="https://github.com/saihv/ltx#speed">More benchmarks on GitHub</a>.</p>
 </div></section>
 
 <section id="limit"><div class="in">
@@ -227,8 +226,8 @@ const sheet=document.getElementById('sheet');
 const box=(l,c)=>{const e=document.createElement('i');['left','top','width','height'].forEach((k,i)=>e.style[k]=l[i]+'%');if(c)e.className=c;sheet.append(e)};
 for(const l of lines)box(l,l[4]?'cut':'');
 for(const l of lines.filter(l=>l[4])){const t=document.createElement('span');t.className='tag';t.textContent=l[4];t.style.left=l[0]+l[2]+1.2+'%';t.style.top=l[1]-.35+'%';sheet.append(t)}
-const race=document.getElementById('race'),papers=[['Two-page paper',.55,.13,.02],['11-page ACM paper',.83,.41,.12]];
-race.innerHTML=papers.map(([n,...t])=>`<div class="lane"><h3>${n}</h3>${['pdfTeX, one pass','ltx','ltx --watch'].map((w,i)=>`<span>${w}</span><div class="bar ${i?'us':''}"><i style="width:${t[i]/.83*76}%;--t:${t[i]}s"></i>${t[i].toFixed(2)} s</div>`).join('')}</div>`).join('');
+const race=document.getElementById('race');
+race.innerHTML=[['pdfTeX, one pass',.55,''],['ltx --watch',.02,'us']].map(([w,t,c])=>`<div><h3>${w}</h3><div class="bar ${c}"><i style="width:${t/.55*58}%;--t:${t}s"></i>${t.toFixed(2)} s</div></div>`).join('');
 document.getElementById('run').onclick=()=>{race.classList.remove('go');void race.offsetWidth;race.classList.add('go')};
 document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{let ok=true;try{await navigator.clipboard.writeText(b.dataset.copy)}catch{ok=false}b.textContent=ok?'Copied':'Select it';setTimeout(()=>b.textContent='Copy',1500)});
 }</script>
