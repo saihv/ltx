@@ -24,7 +24,7 @@ h1{font-size:clamp(48px,7.6vw,104px);line-height:.98}
 h2{font-size:clamp(34px,4.6vw,56px);line-height:1.04;max-width:18ch}
 h3{font-size:17px;margin:0 0 4px}
 p{margin:0;max-width:62ch}
-h2+p{margin-top:18px;font-size:19px;color:var(--soft)}
+h2+p,#cleanIntro{margin-top:18px;font-size:19px;color:var(--soft)}
 a{color:inherit;text-underline-offset:3px}
 code,pre{font-family:LMM,ui-monospace,Menlo,monospace;font-size:1.04em}
 pre{margin:0;overflow-x:auto}
@@ -58,6 +58,7 @@ nav a{text-decoration:none;padding:6px 0}nav a:hover{text-decoration:underline}
 .told p{font-weight:650}
 .choices{display:flex;flex-wrap:wrap;gap:16px;margin:34px 0}
 .choices label{display:grid;gap:5px;font-size:15px;font-weight:650}
+#speed p[hidden],.choices label[hidden]{display:none}
 .choices select{background:transparent;color:inherit;border:1px solid;padding:10px 28px 10px 10px;font:400 17px LF,system-ui;min-height:46px;color-scheme:light}
 .choices option{background:white;color:#141311}
 .race{display:grid;gap:22px;margin:20px 0;font-variant-numeric:tabular-nums}
@@ -167,12 +168,13 @@ undefined on input line 9.</pre></div>
 </div></section>
 
 <section id="speed" class="sun"><div class="in">
-<h2>How fast is a save?</h2>
-<p>With <code>ltx --watch</code>, a one-word edit on DeepSeek-V2 took <strong>754 ms</strong> on page 1 and <strong>105 ms</strong> on page 51. Try a different paper or switch to one-shot builds.</p>
+<h2>How fast is a build?</h2>
+<p id="rebuildIntro">With <code>ltx --watch</code>, a one-word edit on DeepSeek-V2 took <strong>754 ms</strong> on page 1 and <strong>105 ms</strong> on page 51. Compare that with a one-shot rebuild or a clean build from scratch.</p>
+<p id="cleanIntro" hidden>Start with the original paper and cached packages. Each run builds the whole PDF in a fresh folder, including any extra passes for references.</p>
 <div class="choices">
 <label>Paper<select id="paper"><option value="D">DeepSeek-V2</option><option value="A">Attention Is All You Need</option><option value="V">Vision Transformer</option><option value="G">3D Gaussian Splatting</option><option value="T">Dark matter thesis</option></select></label>
 <label>Edit location<select id="where"><option>Early</option><option>Middle</option><option selected>Late</option></select></label>
-<label>Workflow<select id="mode"><option>Watch mode</option><option>One-shot build</option></select></label>
+<label>Workflow<select id="mode"><option>Watch mode</option><option>One-shot rebuild</option><option>Clean build</option></select></label>
 </div>
 <div aria-live="polite" aria-atomic="true">
 <h3 id="context"></h3>
@@ -180,8 +182,8 @@ undefined on input line 9.</pre></div>
 <p id="caveat" class="small"></p>
 </div>
 <button id="run">Replay at real speed</button>
-<p class="small">Median of three saves per location on an Apple M5 Pro Mac. We timed each save until the tool reported a finished PDF, then checked for the edit. Both watchers checked for saves every 80 ms. One-shot builds include startup. Packages were cached.</p>
-<p class="small"><a href="https://github.com/saihv/ltx/tree/main/benchmarks">Method and test script</a> · <a href="https://github.com/saihv/ltx/blob/main/benchmarks/times.csv">All timings</a></p>
+<p class="small" id="method">Median of three saves per location on an Apple M5 Pro Mac. We timed each save until the tool reported a finished PDF, then checked for the edit. Both watchers checked for saves every 80 ms. One-shot builds include startup. Packages were cached.</p>
+<p class="small"><a href="https://github.com/saihv/ltx/tree/main/benchmarks">Method and test script</a> · <a href="https://github.com/saihv/ltx/blob/main/benchmarks/times.csv">Rebuild timings</a> · <a href="https://github.com/saihv/ltx/blob/main/benchmarks/clean.csv">Clean build timings</a></p>
 </div></section>
 
 <section id="limit"><div class="in">
@@ -405,18 +407,56 @@ const results={
     "note": "Stress test only. The thesis has unresolved references. The last edit is in the final science chapter."
   }
 };
+const cleanBuilds={
+  "D": {
+    "ltx": 1533,
+    "latexmk": 3791,
+    "tectonic": null
+  },
+  "A": {
+    "ltx": 461,
+    "latexmk": 1265,
+    "tectonic": 836
+  },
+  "V": {
+    "ltx": 616,
+    "latexmk": 1692,
+    "tectonic": null
+  },
+  "G": {
+    "ltx": 1644,
+    "latexmk": 3691,
+    "tectonic": 19959
+  },
+  "T": {
+    "ltx": 3059,
+    "latexmk": 5036,
+    "tectonic": 3290
+  }
+};
 const byId=id=>document.getElementById(id);
 const race=byId('race'), paper=byId('paper'), where=byId('where'), mode=byId('mode');
+const rebuildMethod=byId('method').textContent;
 function compare(){
   const row=results[paper.value], i=where.selectedIndex, live=mode.selectedIndex===0;
-  const series=live ? [['ltx --watch',row.watch],['latexmk -pvc',row.pvc]]
-                    : [['ltx',row.ltx],['latexmk',row.latexmk],['Tectonic',row.tectonic]];
-  const maximum=Math.max(...series.map(([,v])=>v?.[i]||0));
-  byId('context').textContent='Edit on page '+row.pages[i]+' of '+row.count+' in the ltx PDF';
+  const clean=mode.selectedIndex===2;
+  const times=clean ? cleanBuilds[paper.value] : row;
+  const tools=live ? [['ltx --watch','watch'],['latexmk -pvc','pvc']]
+                   : [['ltx','ltx'],['latexmk','latexmk'],['Tectonic','tectonic']];
+  const series=tools.map(([name,key])=>[name,clean ? times[key] : times[key]?.[i]]);
+  const maximum=Math.max(...series.map(([,ms])=>ms||0));
+  where.parentElement.hidden=clean;
+  byId('cleanIntro').hidden= !clean;
+  byId('rebuildIntro').hidden=clean;
+  byId('method').textContent=clean
+    ? 'Median of three runs on an Apple M5 Pro Mac. Each started in a fresh folder with packages cached and no prior build files. We timed process startup through exit, then rendered every PDF page to check it.'
+    : rebuildMethod;
+  byId('context').textContent=clean ? 'Fresh source to finished PDF'
+    : 'Edit on page '+row.pages[i]+' of '+row.count+' in the ltx PDF';
   race.classList.remove('go');
   race.replaceChildren();
-  for(const [name,values] of series){
-    const ms=values?.[i], bar=document.createElement('div');
+  for(const [name,ms] of series){
+    const bar=document.createElement('div');
     bar.className=name.startsWith('ltx')?'bar us':'bar';
     const label=document.createElement('code'), value=document.createElement('b');
     label.textContent=name;
@@ -432,6 +472,7 @@ function compare(){
   }
   byId('caveat').textContent=[row.note,live?'':row.comparison].filter(Boolean).join(' ');
 }
+if(new URLSearchParams(location.search).get('workflow')==='clean') mode.selectedIndex=2;
 for(const control of [paper,where,mode]) control.onchange=compare;
 compare();
 document.getElementById('run').onclick=()=>{race.classList.remove('go');void race.offsetWidth;race.classList.add('go')};

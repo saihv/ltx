@@ -140,9 +140,10 @@ def run(k, tool):
                 proc.wait()
 
 
-for k in sys.argv[1]:
-    for tool in sys.argv[2:] or tools:
-        try:
-            run(k, tool)
-        except Exception as e:
-            print(k, tool, repr(e), file=sys.stderr, flush=True)
+if __name__ == "__main__":
+    for k in sys.argv[1]:
+        for tool in sys.argv[2:] or tools:
+            try:
+                run(k, tool)
+            except Exception as e:
+                print(k, tool, repr(e), file=sys.stderr, flush=True)
