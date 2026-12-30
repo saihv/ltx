@@ -40,7 +40,7 @@ To build it yourself you need [Rust](https://rustup.rs) and a C compiler:
 | | |
 | --- | --- |
 | `ltx paper.tex` | Make the PDF. |
-| `ltx --watch` | Keep making it as you write. |
+| `ltx --watch` | Stay running, and make it again every time you save. |
 | `ltx look` | Where did every heading and figure land? |
 | `ltx look --limit 8` | How far over the page limit am I, and what is cheapest to cut? |
 | `ltx try -v edits.json` | What would these edits do? Your files are not touched. |
@@ -89,7 +89,8 @@ shortened:
 
 ## Speed
 
-Seconds to a finished PDF after an edit, on two cloud cores under Linux:
+Seconds to a finished PDF after an edit, on two cloud cores under Linux. With `--watch`,
+`ltx` stays running and rebuilds every time you save, so it has less to do:
 
 | | pdfTeX, one pass | `ltx` | `ltx --watch` |
 | --- | --- | --- | --- |

@@ -94,7 +94,7 @@ blockquote{margin:20px 0;padding-left:16px;border-left:4px solid var(--sun);font
 <div class="hero">
 <div class="say">
 <h1>LaTeX.<br>Just faster.</h1>
-<p>A lightweight LaTeX compiler written in Rust. Keep your .tex files. ltx fetches the packages and rebuilds in as little as <a href="#speed">20 ms</a> in watch mode.</p>
+<p>A lightweight LaTeX compiler written in Rust. Keep your .tex files. ltx fetches the packages. Leave it running, and it rebuilds in as little as <a href="#speed">20 ms</a> when you save.</p>
 <div class="cmd"><pre>pip install ltx</pre><button data-copy="pip install ltx">Copy</button></div>
 <div class="cmd"><pre>ltx paper.tex</pre><button data-copy="ltx paper.tex">Copy</button></div>
 <p class="small"><a href="#install">Other installs</a> · <a href="https://github.com/saihv/ltx">GitHub</a> · MIT license</p>
@@ -161,10 +161,10 @@ undefined on input line 9.</pre></div>
 
 <section id="speed" class="sun"><div class="in">
 <h2>Edit. Rebuild. Repeat.</h2>
-<p>Change a word in a two-page paper, and time the new PDF.</p>
+<p>Leave ltx running while you write. Every time you save, it makes a new PDF.</p>
 <div class="race" id="race"></div>
 <p style="margin-top:36px"><button id="run">Replay at real speed</button></p>
-<p class="small">Without <code>--watch</code>, ltx takes 0.13 s. On an 11-page ACM paper, pdfTeX takes 0.83 s, ltx 0.41 s, and <code>--watch</code> 0.12 s. All on two Linux cloud cores. <a href="https://github.com/saihv/ltx#speed">More benchmarks on GitHub</a>.</p>
+<p class="small">Start it with <code>ltx --watch</code>. Without that, 0.13 s. This is one changed word in a two-page paper, on two Linux cloud cores. Longer papers take longer: <a href="https://github.com/saihv/ltx#speed">see the benchmarks</a>.</p>
 </div></section>
 
 <section id="limit"><div class="in">
@@ -227,7 +227,7 @@ const box=(l,c)=>{const e=document.createElement('i');['left','top','width','hei
 for(const l of lines)box(l,l[4]?'cut':'');
 for(const l of lines.filter(l=>l[4])){const t=document.createElement('span');t.className='tag';t.textContent=l[4];t.style.left=l[0]+l[2]+1.2+'%';t.style.top=l[1]-.35+'%';sheet.append(t)}
 const race=document.getElementById('race');
-race.innerHTML=[['pdfTeX, one pass',.55,''],['ltx --watch',.02,'us']].map(([w,t,c])=>`<div><h3>${w}</h3><div class="bar ${c}"><i style="width:${t/.55*58}%;--t:${t}s"></i>${t.toFixed(2)} s</div></div>`).join('');
+race.innerHTML=[['pdfTeX, one pass',.55,''],['ltx, left running',.02,'us']].map(([w,t,c])=>`<div><h3>${w}</h3><div class="bar ${c}"><i style="width:${t/.55*58}%;--t:${t}s"></i>${t.toFixed(2)} s</div></div>`).join('');
 document.getElementById('run').onclick=()=>{race.classList.remove('go');void race.offsetWidth;race.classList.add('go')};
 document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{let ok=true;try{await navigator.clipboard.writeText(b.dataset.copy)}catch{ok=false}b.textContent=ok?'Copied':'Select it';setTimeout(()=>b.textContent='Copy',1500)});
 }</script>
