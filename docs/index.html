@@ -56,11 +56,18 @@ nav a{text-decoration:none;padding:6px 0}nav a:hover{text-decoration:underline}
 .told u{text-decoration:underline 3px var(--red);text-underline-offset:4px}
 .told span{color:var(--soft);font-size:15px}
 .told p{font-weight:650}
-.race{margin-top:40px;display:grid;gap:34px}
-.bar{white-space:nowrap;display:flex;align-items:center;gap:clamp(10px,2vw,24px);font:400 clamp(44px,7vw,92px)/1 LM,serif}
-.bar i{display:block;height:.8em;background:var(--ink);transform-origin:left}
+.choices{display:flex;flex-wrap:wrap;gap:16px;margin:34px 0}
+.choices label{display:grid;gap:5px;font-size:15px;font-weight:650}
+.choices select{background:transparent;color:inherit;border:1px solid;padding:10px 28px 10px 10px;font:400 17px LF,system-ui;min-height:46px;color-scheme:light}
+.choices option{background:white;color:#141311}
+.race{display:grid;gap:22px;margin:20px 0;font-variant-numeric:tabular-nums}
+.bar{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:6px 12px}
+.bar b{font:400 clamp(28px,4vw,52px)/1.1 LM,serif}
+.bar i{display:block;height:24px;background:var(--ink);transform-origin:left;grid-column:1/-1}
 .bar.us i{background:var(--red)}
 .go i{animation:grow var(--t) linear both}@keyframes grow{from{transform:scaleX(0)}}
+#run{margin-top:20px}
+@media(max-width:640px){.choices label{flex:1 1 100%}.bar code{font-size:15px}}
 .rows{margin-top:40px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,3.5vw,48px)}
 .rows>div{border-top:2px solid var(--line);padding-top:16px}
 .rows pre{margin:0 0 12px;font-size:16px}
@@ -94,7 +101,7 @@ blockquote{margin:20px 0;padding-left:16px;border-left:4px solid var(--sun);font
 <div class="hero">
 <div class="say">
 <h1>LaTeX.<br>Just faster.</h1>
-<p>A lightweight LaTeX compiler written in Rust. Keep your .tex files. ltx fetches the packages. Leave it running, and it rebuilds in as little as <a href="#speed">20 ms</a> when you save.</p>
+<p>A lightweight LaTeX compiler written in Rust. Keep your .tex files. ltx fetches packages and <a href="#speed">rebuilds on save</a>.</p>
 <div class="cmd"><pre>pip install ltx</pre><button data-copy="pip install ltx">Copy</button></div>
 <div class="cmd"><pre>ltx paper.tex</pre><button data-copy="ltx paper.tex">Copy</button></div>
 <p class="small"><a href="#install">Other installs</a> · <a href="https://github.com/saihv/ltx">GitHub</a> · MIT license</p>
@@ -160,11 +167,21 @@ undefined on input line 9.</pre></div>
 </div></section>
 
 <section id="speed" class="sun"><div class="in">
-<h2>Edit. Rebuild. Repeat.</h2>
-<p>Leave ltx running while you write. Every time you save, it makes a new PDF.</p>
+<h2>How fast is a save?</h2>
+<p>With <code>ltx --watch</code>, a one-word edit on DeepSeek-V2 took <strong>754 ms</strong> on page 1 and <strong>105 ms</strong> on page 51. Try a different paper or switch to one-shot builds.</p>
+<div class="choices">
+<label>Paper<select id="paper"><option value="D">DeepSeek-V2</option><option value="A">Attention Is All You Need</option><option value="V">Vision Transformer</option><option value="G">3D Gaussian Splatting</option><option value="T">Dark matter thesis</option></select></label>
+<label>Edit location<select id="where"><option>Early</option><option>Middle</option><option selected>Late</option></select></label>
+<label>Workflow<select id="mode"><option>Watch mode</option><option>One-shot build</option></select></label>
+</div>
+<div aria-live="polite" aria-atomic="true">
+<h3 id="context"></h3>
 <div class="race" id="race"></div>
-<p style="margin-top:36px"><button id="run">Replay at real speed</button></p>
-<p class="small">Start it with <code>ltx --watch</code>. Without that, 0.13 s. This is one changed word in a two-page paper, on two Linux cloud cores. Longer papers take longer: <a href="https://github.com/saihv/ltx#speed">see the benchmarks</a>.</p>
+<p id="caveat" class="small"></p>
+</div>
+<button id="run">Replay at real speed</button>
+<p class="small">Median of three saves per location on an Apple M5 Pro Mac. We timed each save until the tool reported a finished PDF, then checked for the edit. Both watchers checked for saves every 80 ms. One-shot builds include startup. Packages were cached.</p>
+<p class="small"><a href="https://github.com/saihv/ltx/tree/main/benchmarks">Method and test script</a> · <a href="https://github.com/saihv/ltx/blob/main/benchmarks/times.csv">All timings</a></p>
 </div></section>
 
 <section id="limit"><div class="in">
@@ -226,8 +243,197 @@ const sheet=document.getElementById('sheet');
 const box=(l,c)=>{const e=document.createElement('i');['left','top','width','height'].forEach((k,i)=>e.style[k]=l[i]+'%');if(c)e.className=c;sheet.append(e)};
 for(const l of lines)box(l,l[4]?'cut':'');
 for(const l of lines.filter(l=>l[4])){const t=document.createElement('span');t.className='tag';t.textContent=l[4];t.style.left=l[0]+l[2]+1.2+'%';t.style.top=l[1]-.35+'%';sheet.append(t)}
-const race=document.getElementById('race');
-race.innerHTML=[['pdfTeX, one pass',.55,''],['ltx, left running',.02,'us']].map(([w,t,c])=>`<div><h3>${w}</h3><div class="bar ${c}"><i style="width:${t/.55*58}%;--t:${t}s"></i>${t.toFixed(2)} s</div></div>`).join('');
+const results={
+  "D": {
+    "watch": [
+      754,
+      247,
+      105
+    ],
+    "count": 52,
+    "pages": [
+      1,
+      29,
+      51
+    ],
+    "pvc": [
+      1325,
+      1290,
+      1324
+    ],
+    "ltx": [
+      1479,
+      1523,
+      1469
+    ],
+    "latexmk": [
+      1372,
+      1321,
+      1321
+    ],
+    "comparison": "Tectonic stopped on the microtype package\u2019s font tracking setting."
+  },
+  "A": {
+    "watch": [
+      150,
+      125,
+      149
+    ],
+    "count": 15,
+    "pages": [
+      2,
+      6,
+      14
+    ],
+    "pvc": [
+      672,
+      667,
+      1249
+    ],
+    "ltx": [
+      453,
+      451,
+      453
+    ],
+    "latexmk": [
+      673,
+      718,
+      1335
+    ],
+    "tectonic": [
+      839,
+      879,
+      937
+    ]
+  },
+  "V": {
+    "watch": [
+      212,
+      172,
+      130
+    ],
+    "count": 22,
+    "pages": [
+      1,
+      13,
+      20
+    ],
+    "pvc": [
+      579,
+      608,
+      604
+    ],
+    "ltx": [
+      618,
+      621,
+      618
+    ],
+    "latexmk": [
+      622,
+      620,
+      617
+    ],
+    "comparison": "Tectonic stopped in pgfsys-pdftex.def. The source selects the pdftex graphics driver."
+  },
+  "G": {
+    "watch": [
+      399,
+      238,
+      176
+    ],
+    "count": 14,
+    "pages": [
+      1,
+      8,
+      13
+    ],
+    "pvc": [
+      1241,
+      1232,
+      1184
+    ],
+    "ltx": [
+      1534,
+      1530,
+      1495
+    ],
+    "latexmk": [
+      1266,
+      1261,
+      1216
+    ],
+    "tectonic": [
+      19124,
+      18947,
+      19268
+    ],
+    "comparison": "Tectonic produced 13 pages here. The other tools produced 14. The layouts differ."
+  },
+  "T": {
+    "watch": [
+      1070,
+      900,
+      531
+    ],
+    "count": 274,
+    "pages": [
+      29,
+      81,
+      176
+    ],
+    "pvc": [
+      1709,
+      1723,
+      1713
+    ],
+    "ltx": [
+      1051,
+      1045,
+      1052
+    ],
+    "latexmk": [
+      1708,
+      1696,
+      1696
+    ],
+    "tectonic": [
+      3222,
+      3265,
+      3332
+    ],
+    "comparison": "Tectonic also reported missing glyphs.",
+    "note": "Stress test only. The thesis has unresolved references. The last edit is in the final science chapter."
+  }
+};
+const byId=id=>document.getElementById(id);
+const race=byId('race'), paper=byId('paper'), where=byId('where'), mode=byId('mode');
+function compare(){
+  const row=results[paper.value], i=where.selectedIndex, live=mode.selectedIndex===0;
+  const series=live ? [['ltx --watch',row.watch],['latexmk -pvc',row.pvc]]
+                    : [['ltx',row.ltx],['latexmk',row.latexmk],['Tectonic',row.tectonic]];
+  const maximum=Math.max(...series.map(([,v])=>v?.[i]||0));
+  byId('context').textContent='Edit on page '+row.pages[i]+' of '+row.count+' in the ltx PDF';
+  race.classList.remove('go');
+  race.replaceChildren();
+  for(const [name,values] of series){
+    const ms=values?.[i], bar=document.createElement('div');
+    bar.className=name.startsWith('ltx')?'bar us':'bar';
+    const label=document.createElement('code'), value=document.createElement('b');
+    label.textContent=name;
+    value.textContent=ms?ms.toLocaleString('en-US')+' ms':'No build';
+    bar.append(label,value);
+    if(ms){
+      const fill=document.createElement('i');
+      fill.style.width=(100*ms/maximum)+'%';
+      fill.style.setProperty('--t',ms+'ms');
+      bar.append(fill);
+    }
+    race.append(bar);
+  }
+  byId('caveat').textContent=[row.note,live?'':row.comparison].filter(Boolean).join(' ');
+}
+for(const control of [paper,where,mode]) control.onchange=compare;
+compare();
 document.getElementById('run').onclick=()=>{race.classList.remove('go');void race.offsetWidth;race.classList.add('go')};
 document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{let ok=true;try{await navigator.clipboard.writeText(b.dataset.copy)}catch{ok=false}b.textContent=ok?'Copied':'Select it';setTimeout(()=>b.textContent='Copy',1500)});
 }</script>

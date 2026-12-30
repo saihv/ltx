@@ -1,0 +1,208 @@
+paper,workflow,location,trial,ms,pdf_pages
+Attention Is All You Need,watch,early,1,150,15
+Attention Is All You Need,watch,early,2,94,15
+Attention Is All You Need,watch,early,3,185,15
+Attention Is All You Need,watch,middle,1,125,15
+Attention Is All You Need,watch,middle,2,105,15
+Attention Is All You Need,watch,middle,3,165,15
+Attention Is All You Need,watch,late,1,209,15
+Attention Is All You Need,watch,late,2,149,15
+Attention Is All You Need,watch,late,3,125,15
+Attention Is All You Need,pvc,early,1,716,15
+Attention Is All You Need,pvc,early,2,653,15
+Attention Is All You Need,pvc,early,3,672,15
+Attention Is All You Need,pvc,middle,1,749,15
+Attention Is All You Need,pvc,middle,2,667,15
+Attention Is All You Need,pvc,middle,3,628,15
+Attention Is All You Need,pvc,late,1,1289,15
+Attention Is All You Need,pvc,late,2,1249,15
+Attention Is All You Need,pvc,late,3,1210,15
+Attention Is All You Need,ltx,early,1,455,15
+Attention Is All You Need,ltx,early,2,453,15
+Attention Is All You Need,ltx,early,3,448,15
+Attention Is All You Need,ltx,middle,1,451,15
+Attention Is All You Need,ltx,middle,2,402,15
+Attention Is All You Need,ltx,middle,3,466,15
+Attention Is All You Need,ltx,late,1,451,15
+Attention Is All You Need,ltx,late,2,453,15
+Attention Is All You Need,ltx,late,3,459,15
+Attention Is All You Need,latexmk,early,1,671,15
+Attention Is All You Need,latexmk,early,2,673,15
+Attention Is All You Need,latexmk,early,3,726,15
+Attention Is All You Need,latexmk,middle,1,718,15
+Attention Is All You Need,latexmk,middle,2,722,15
+Attention Is All You Need,latexmk,middle,3,673,15
+Attention Is All You Need,latexmk,late,1,1260,15
+Attention Is All You Need,latexmk,late,2,1335,15
+Attention Is All You Need,latexmk,late,3,1372,15
+Vision Transformer,watch,early,1,218,22
+Vision Transformer,watch,early,2,153,22
+Vision Transformer,watch,early,3,212,22
+Vision Transformer,watch,middle,1,172,22
+Vision Transformer,watch,middle,2,111,22
+Vision Transformer,watch,middle,3,176,22
+Vision Transformer,watch,late,1,130,22
+Vision Transformer,watch,late,2,95,22
+Vision Transformer,watch,late,3,167,22
+Vision Transformer,pvc,early,1,579,22
+Vision Transformer,pvc,early,2,555,22
+Vision Transformer,pvc,early,3,634,22
+Vision Transformer,pvc,middle,1,608,22
+Vision Transformer,pvc,middle,2,575,22
+Vision Transformer,pvc,middle,3,651,22
+Vision Transformer,pvc,late,1,604,22
+Vision Transformer,pvc,late,2,566,22
+Vision Transformer,pvc,late,3,635,22
+Vision Transformer,ltx,early,1,657,22
+Vision Transformer,ltx,early,2,618,22
+Vision Transformer,ltx,early,3,572,22
+Vision Transformer,ltx,middle,1,621,22
+Vision Transformer,ltx,middle,2,626,22
+Vision Transformer,ltx,middle,3,617,22
+Vision Transformer,ltx,late,1,618,22
+Vision Transformer,ltx,late,2,614,22
+Vision Transformer,ltx,late,3,623,22
+Vision Transformer,latexmk,early,1,622,22
+Vision Transformer,latexmk,early,2,616,22
+Vision Transformer,latexmk,early,3,622,22
+Vision Transformer,latexmk,middle,1,622,22
+Vision Transformer,latexmk,middle,2,620,22
+Vision Transformer,latexmk,middle,3,619,22
+Vision Transformer,latexmk,late,1,617,22
+Vision Transformer,latexmk,late,2,612,22
+Vision Transformer,latexmk,late,3,666,22
+DeepSeek-V2,watch,early,1,754,52
+DeepSeek-V2,watch,early,2,763,52
+DeepSeek-V2,watch,early,3,752,52
+DeepSeek-V2,watch,middle,1,226,52
+DeepSeek-V2,watch,middle,2,272,52
+DeepSeek-V2,watch,middle,3,247,52
+DeepSeek-V2,watch,late,1,142,52
+DeepSeek-V2,watch,late,2,105,52
+DeepSeek-V2,watch,late,3,93,52
+DeepSeek-V2,pvc,early,1,1382,52
+DeepSeek-V2,pvc,early,2,1325,52
+DeepSeek-V2,pvc,early,3,1266,52
+DeepSeek-V2,pvc,middle,1,1194,52
+DeepSeek-V2,pvc,middle,2,1290,52
+DeepSeek-V2,pvc,middle,3,1373,52
+DeepSeek-V2,pvc,late,1,1382,52
+DeepSeek-V2,pvc,late,2,1320,52
+DeepSeek-V2,pvc,late,3,1324,52
+DeepSeek-V2,ltx,early,1,1533,52
+DeepSeek-V2,ltx,early,2,1479,52
+DeepSeek-V2,ltx,early,3,1478,52
+DeepSeek-V2,ltx,middle,1,1537,52
+DeepSeek-V2,ltx,middle,2,1523,52
+DeepSeek-V2,ltx,middle,3,1436,52
+DeepSeek-V2,ltx,late,1,1438,52
+DeepSeek-V2,ltx,late,2,1469,52
+DeepSeek-V2,ltx,late,3,1476,52
+DeepSeek-V2,latexmk,early,1,1422,52
+DeepSeek-V2,latexmk,early,2,1363,52
+DeepSeek-V2,latexmk,early,3,1372,52
+DeepSeek-V2,latexmk,middle,1,1321,52
+DeepSeek-V2,latexmk,middle,2,1380,52
+DeepSeek-V2,latexmk,middle,3,1318,52
+DeepSeek-V2,latexmk,late,1,1312,52
+DeepSeek-V2,latexmk,late,2,1324,52
+DeepSeek-V2,latexmk,late,3,1321,52
+3D Gaussian Splatting,watch,early,1,382,14
+3D Gaussian Splatting,watch,early,2,399,14
+3D Gaussian Splatting,watch,early,3,400,14
+3D Gaussian Splatting,watch,middle,1,238,14
+3D Gaussian Splatting,watch,middle,2,186,14
+3D Gaussian Splatting,watch,middle,3,241,14
+3D Gaussian Splatting,watch,late,1,176,14
+3D Gaussian Splatting,watch,late,2,134,14
+3D Gaussian Splatting,watch,late,3,197,14
+3D Gaussian Splatting,pvc,early,1,1241,14
+3D Gaussian Splatting,pvc,early,2,1237,14
+3D Gaussian Splatting,pvc,early,3,1312,14
+3D Gaussian Splatting,pvc,middle,1,1234,14
+3D Gaussian Splatting,pvc,middle,2,1167,14
+3D Gaussian Splatting,pvc,middle,3,1232,14
+3D Gaussian Splatting,pvc,late,1,1184,14
+3D Gaussian Splatting,pvc,late,2,1153,14
+3D Gaussian Splatting,pvc,late,3,1257,14
+3D Gaussian Splatting,ltx,early,1,1611,14
+3D Gaussian Splatting,ltx,early,2,1534,14
+3D Gaussian Splatting,ltx,early,3,1482,14
+3D Gaussian Splatting,ltx,middle,1,1536,14
+3D Gaussian Splatting,ltx,middle,2,1490,14
+3D Gaussian Splatting,ltx,middle,3,1530,14
+3D Gaussian Splatting,ltx,late,1,1484,14
+3D Gaussian Splatting,ltx,late,2,1495,14
+3D Gaussian Splatting,ltx,late,3,1529,14
+3D Gaussian Splatting,latexmk,early,1,1265,14
+3D Gaussian Splatting,latexmk,early,2,1309,14
+3D Gaussian Splatting,latexmk,early,3,1266,14
+3D Gaussian Splatting,latexmk,middle,1,1213,14
+3D Gaussian Splatting,latexmk,middle,2,1261,14
+3D Gaussian Splatting,latexmk,middle,3,1264,14
+3D Gaussian Splatting,latexmk,late,1,1211,14
+3D Gaussian Splatting,latexmk,late,2,1268,14
+3D Gaussian Splatting,latexmk,late,3,1216,14
+Attention Is All You Need,tectonic,early,1,791,15
+Attention Is All You Need,tectonic,early,2,839,15
+Attention Is All You Need,tectonic,early,3,839,15
+Attention Is All You Need,tectonic,middle,1,868,15
+Attention Is All You Need,tectonic,middle,2,879,15
+Attention Is All You Need,tectonic,middle,3,920,15
+Attention Is All You Need,tectonic,late,1,868,15
+Attention Is All You Need,tectonic,late,2,980,15
+Attention Is All You Need,tectonic,late,3,937,15
+3D Gaussian Splatting,tectonic,early,1,18898,13
+3D Gaussian Splatting,tectonic,early,2,19124,13
+3D Gaussian Splatting,tectonic,early,3,19221,13
+3D Gaussian Splatting,tectonic,middle,1,18912,13
+3D Gaussian Splatting,tectonic,middle,2,18947,13
+3D Gaussian Splatting,tectonic,middle,3,19690,13
+3D Gaussian Splatting,tectonic,late,1,19268,13
+3D Gaussian Splatting,tectonic,late,2,19705,13
+3D Gaussian Splatting,tectonic,late,3,18719,13
+Dark matter thesis,tectonic,early,1,3374,274
+Dark matter thesis,tectonic,early,2,3222,274
+Dark matter thesis,tectonic,early,3,3217,274
+Dark matter thesis,tectonic,middle,1,3163,274
+Dark matter thesis,tectonic,middle,2,3405,274
+Dark matter thesis,tectonic,middle,3,3265,274
+Dark matter thesis,tectonic,late,1,3232,274
+Dark matter thesis,tectonic,late,2,3332,274
+Dark matter thesis,tectonic,late,3,3364,274
+Dark matter thesis,watch,early,1,1070,274
+Dark matter thesis,watch,early,2,1044,274
+Dark matter thesis,watch,early,3,1108,274
+Dark matter thesis,watch,middle,1,793,274
+Dark matter thesis,watch,middle,2,1124,274
+Dark matter thesis,watch,middle,3,900,274
+Dark matter thesis,watch,late,1,513,274
+Dark matter thesis,watch,late,2,724,274
+Dark matter thesis,watch,late,3,531,274
+Dark matter thesis,pvc,early,1,1766,274
+Dark matter thesis,pvc,early,2,1709,274
+Dark matter thesis,pvc,early,3,1676,274
+Dark matter thesis,pvc,middle,1,1647,274
+Dark matter thesis,pvc,middle,2,1723,274
+Dark matter thesis,pvc,middle,3,1727,274
+Dark matter thesis,pvc,late,1,1713,274
+Dark matter thesis,pvc,late,2,1614,274
+Dark matter thesis,pvc,late,3,1718,274
+Dark matter thesis,ltx,early,1,1044,274
+Dark matter thesis,ltx,early,2,1110,274
+Dark matter thesis,ltx,early,3,1051,274
+Dark matter thesis,ltx,middle,1,1045,274
+Dark matter thesis,ltx,middle,2,1058,274
+Dark matter thesis,ltx,middle,3,1041,274
+Dark matter thesis,ltx,late,1,1052,274
+Dark matter thesis,ltx,late,2,1061,274
+Dark matter thesis,ltx,late,3,1051,274
+Dark matter thesis,latexmk,early,1,1708,274
+Dark matter thesis,latexmk,early,2,1740,274
+Dark matter thesis,latexmk,early,3,1690,274
+Dark matter thesis,latexmk,middle,1,1696,274
+Dark matter thesis,latexmk,middle,2,1698,274
+Dark matter thesis,latexmk,middle,3,1694,274
+Dark matter thesis,latexmk,late,1,1696,274
+Dark matter thesis,latexmk,late,2,1697,274
+Dark matter thesis,latexmk,late,3,1686,274
