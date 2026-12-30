@@ -102,6 +102,35 @@ A new paper needs about three passes of pdfTeX, and BibTeX. `ltx` does all of th
 first build, which took 0.8 s and 1.6 s for these two. The first paper you ever build also
 waits for its packages: the example took 8 s on that Mac, from nothing to a PDF.
 
+### Five arXiv papers
+
+We built these with the command line and through Codex over MCP, without changing their
+sources. All five have as many pages as the published PDFs.
+
+| | Pages | Cached | After an edit |
+| --- | --- | --- | --- |
+| [Attention Is All You Need](https://arxiv.org/abs/1706.03762v7) | 15 | 219 ms | 393 ms |
+| [Vision Transformer](https://arxiv.org/abs/2010.11929v2) | 22 | 157 ms | 556 ms |
+| [QLoRA](https://arxiv.org/abs/2305.14314v1) | 26 | 217 ms | 551 ms |
+| [DeepSeek-V2](https://arxiv.org/abs/2405.04434v5) | 52 | 380 ms | 1,374 ms |
+| [3D Gaussian Splatting](https://arxiv.org/abs/2308.04079v1) | 14 | 479 ms | 1,416 ms |
+
+This was `ltx` 0.1.0 on an Apple silicon Mac, without `--watch`. Cached is one repeat run
+with `--json`. After an edit is the median of five one-word changes to the title. Both
+include starting the program. First builds took 1 to 12 seconds with a shared package cache.
+The same page count does not mean the same layout: some text in 3D Gaussian Splatting breaks
+differently.
+
+### Compared with Tectonic
+
+Both fetch packages by themselves. [Tectonic](https://tectonic-typesetting.github.io/en-US/)
+uses XeTeX. `ltx` can go on from a saved state, and gives agents tools to measure pages and
+test edits.
+
+After a one-word edit to the title of Attention Is All You Need, `ltx` 0.1.0 took 321 ms and
+Tectonic 0.17.0 took 765 ms. That is one paper, in a separate test on the same Mac: the median
+of three warm runs each of `ltx ms.tex` and `tectonic --untrusted ms.tex`.
+
 ## Limits
 
 This is version 0.1. Its tests pass on macOS, Linux and Windows. Of 1,000 random papers

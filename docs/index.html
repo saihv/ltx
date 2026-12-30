@@ -86,14 +86,7 @@ footer p{margin-right:auto}
 .say .cmd+.cmd{margin-top:6px}
 .say>p.small{font-size:15px;margin:18px 0 0}
 blockquote{margin:20px 0;padding-left:16px;border-left:4px solid var(--sun);font:21px/1.35 LM,serif}
-.bench{margin-top:48px;border-top:1px solid;padding-top:26px}
-.bench h3{font:32px/1.15 LM,serif;margin-bottom:12px}
-table{border-collapse:collapse;width:100%;margin:20px 0;font-variant-numeric:tabular-nums}
-th,td{padding:10px 0 10px 8px;text-align:right;border-bottom:1px solid #14131155}
-th:first-child,td:first-child{padding-left:0;text-align:left}
-summary{cursor:pointer;font-weight:650;padding:8px 0}
-details p{margin-bottom:12px}
-@media(max-width:560px){table{font-size:14px}td:not(:first-child){white-space:nowrap}.cmd pre{padding-inline:10px;font-size:14px}.cmd button{padding-inline:10px}}
+@media(max-width:560px){.cmd pre{padding-inline:10px;font-size:14px}.cmd button{padding-inline:10px}}
 </style>
 </head>
 <body>
@@ -172,25 +165,7 @@ undefined on input line 9.</pre></div>
 <p>ltx saves its place as it typesets. Change a word and it can pick up just before your edit. Here’s how long it takes to get a new PDF.</p>
 <div class="race" id="race"></div>
 <p style="margin-top:36px"><button id="run">Replay at real speed</button></p>
-<p class="small"><a href="https://github.com/saihv/ltx#speed">Project benchmarks</a> on two Linux cloud cores. The pdfTeX bar measures one pass. A full build can take several passes plus a bibliography run. These timings exclude browser preview and network latency. On an Apple M4 the two-page paper takes 0.06 s, or 0.02 s with <code>--watch</code>. The first build of that example took about 8 s including package downloads.</p>
-<div class="bench" id="papers">
-<h3>Five papers. 129 pages. Zero source changes.</h3>
-<p>We built these arXiv projects with the CLI and through Codex over MCP. All five matched the published page counts.</p>
-<table aria-label="CLI build times in milliseconds"><thead><tr><th scope="col">Paper</th><th scope="col">Pages</th><th scope="col">Cached</th><th scope="col">After edit</th></tr></thead>
-<tbody>
-<tr><td><a href="https://arxiv.org/abs/1706.03762v7">Attention Is All You Need</a></td><td>15</td><td>219 ms</td><td>393 ms</td></tr>
-<tr><td><a href="https://arxiv.org/abs/2010.11929v2">Vision Transformer</a></td><td>22</td><td>157 ms</td><td>556 ms</td></tr>
-<tr><td><a href="https://arxiv.org/abs/2305.14314v1">QLoRA</a></td><td>26</td><td>217 ms</td><td>551 ms</td></tr>
-<tr><td><a href="https://arxiv.org/abs/2405.04434v5">DeepSeek-V2</a></td><td>52</td><td>380 ms</td><td>1,374 ms</td></tr>
-<tr><td><a href="https://arxiv.org/abs/2308.04079v1">3D Gaussian Splatting</a></td><td>14</td><td>479 ms</td><td>1,416 ms</td></tr>
-</tbody></table>
-<details><summary>How we measured</summary>
-<p>Apple silicon Mac, ltx 0.1.0. Cached times include one repeat run with <code>--json</code>. Edit times are the median of five one-word title changes on separate working copies using the regular CLI. Both include process startup. Watch mode was off.</p>
-<p>First builds took 1–12 seconds with a shared package cache. Page counts alone don’t guarantee identical layouts. We saw text reflow in 3D Gaussian Splatting.</p></details>
-<details><summary>How does ltx compare with Tectonic?</summary>
-<p>Both fetch packages automatically. <a href="https://tectonic-typesetting.github.io/en-US/">Tectonic</a> uses XeTeX. ltx can resume from saved TeX state and gives agents built-in tools to measure pages and test edits.</p>
-<p>On Attention Is All You Need, a one-word title edit took 321 ms with ltx 0.1.0 and 765 ms with Tectonic 0.17.0. That’s one paper in a separate test on the same Mac, using the median of three warm CLI runs each, with <code>ltx ms.tex</code> and <code>tectonic --untrusted ms.tex</code>.</p></details>
-</div>
+<p class="small">Two Linux cloud cores. A full pdfTeX build can take several of these passes. <a href="https://github.com/saihv/ltx#speed">More benchmarks on GitHub</a>.</p>
 </div></section>
 
 <section id="limit"><div class="in">
