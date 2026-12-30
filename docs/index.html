@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ltx: stop waiting for LaTeX</title>
-<meta name="description" content="Rebuilds in as little as 0.02 seconds, no TeX Live to install, and errors you and your agents can act on.">
-<meta property="og:title" content="ltx: stop waiting for LaTeX">
-<meta property="og:description" content="Rebuilds in as little as 0.02 seconds, no TeX Live to install, and errors you and your agents can act on.">
+<title>ltx — LaTeX. Just faster.</title>
+<meta name="description" content="A lightweight LaTeX compiler written in Rust. Automatic packages, incremental builds and built-in MCP tools for Codex and Claude Code.">
+<meta property="og:title" content="ltx — LaTeX. Just faster.">
+<meta property="og:description" content="A lightweight LaTeX compiler written in Rust. Automatic packages, incremental builds and built-in MCP tools for Codex and Claude Code.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23ffd21a'/%3E%3Crect x='3' y='3' width='7' height='2'/%3E%3Crect x='3' y='7' width='7' height='2'/%3E%3Crect x='3' y='11' width='13' height='2' fill='%23d8201a'/%3E%3C/svg%3E">
 <style>
 @font-face{font-family:LM;src:url(fonts/lm-roman.woff2);font-display:swap}
@@ -83,6 +83,17 @@ footer p{margin-right:auto}
 @media(max-width:860px){.hero,.two,.rows,.how,.get{grid-template-columns:minmax(0,1fr)}.say{padding-bottom:12px}.sheet{margin:0 0 -52%}.lane{grid-template-columns:minmax(0,1fr)}nav b{width:100%}}
 @media(max-width:560px){.fig{grid-template-columns:minmax(0,1fr);gap:28px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.go i{animation:none}}
+.say .cmd+.cmd{margin-top:6px}
+.say>p.small{font-size:15px;margin:18px 0 0}
+blockquote{margin:20px 0;padding-left:16px;border-left:4px solid var(--sun);font:21px/1.35 LM,serif}
+.bench{margin-top:48px;border-top:1px solid;padding-top:26px}
+.bench h3{font:32px/1.15 LM,serif;margin-bottom:12px}
+table{border-collapse:collapse;width:100%;margin:20px 0;font-variant-numeric:tabular-nums}
+th,td{padding:10px 0 10px 8px;text-align:right;border-bottom:1px solid #14131155}
+th:first-child,td:first-child{padding-left:0;text-align:left}
+summary{cursor:pointer;font-weight:650;padding:8px 0}
+details p{margin-bottom:12px}
+@media(max-width:560px){table{font-size:14px}td:not(:first-child){white-space:nowrap}.cmd pre{padding-inline:10px;font-size:14px}.cmd button{padding-inline:10px}}
 </style>
 </head>
 <body>
@@ -90,18 +101,19 @@ footer p{margin-right:auto}
 <nav><b>ltx</b><a href="#errors">Errors</a><a href="#agents">Agents</a><a href="#speed">Speed</a><a href="#limit">Page limits</a><a href="#install">Install</a><a href="https://github.com/saihv/ltx">GitHub</a></nav>
 <div class="hero">
 <div class="say">
-<h1>Stop waiting for LaTeX.</h1>
-<p>Rebuilds in as little as 0.02 seconds. A 12 MB download instead of TeX Live, and it tells you what broke and where.</p>
+<h1>LaTeX.<br>Just faster.</h1>
+<p>A lightweight LaTeX compiler written in Rust. Keep your .tex files. ltx fetches the packages and rebuilds in as little as <a href="#speed">20 ms</a> in watch mode.</p>
+<div class="cmd"><pre>pip install ltx</pre><button data-copy="pip install ltx">Copy</button></div>
 <div class="cmd"><pre>ltx paper.tex</pre><button data-copy="ltx paper.tex">Copy</button></div>
-<p class="small"><a href="#install">Install it</a> or <a href="https://github.com/saihv/ltx">read the source</a>. Free, MIT licensed.</p>
+<p class="small"><a href="#install">Other installs</a> · <a href="https://github.com/saihv/ltx">GitHub</a> · MIT license</p>
 </div>
 <div class="sheet" id="sheet"><img src="page.webp" width="1700" height="2200" alt="The first page of a two-column paper as ltx sees it: each line boxed, and two last lines marked in red because absorbing them saves a line."></div>
 </div>
 </div></header>
 
 <section id="errors"><div class="in">
-<h2>Errors you and your agents can act on</h2>
-<p>The same four mistakes, as each program reports them.</p>
+<h2>Errors you can actually fix.</h2>
+<p>Four common mistakes. See the line that broke and how to fix it.</p>
 <div class="two">
 <div><h3>pdfLaTeX says</h3>
 <pre class="log">! Undefined control sequence.
@@ -128,8 +140,10 @@ undefined on input line 9.</pre></div>
 <div class="told"><span>main.tex, line 9</span><pre>as Section~\ref{<u>sec:metod</u>}</pre><p>Did you mean sec:method?</p></div>
 </div></div>
 <div class="two" id="agents">
-<div><h3>Your agent asks over MCP</h3>
-<p><code>ltx mcp</code> runs on your computer, and your agent starts it. It gives the agent five tools. None of them edits your .tex files.</p>
+<div><h3>Write papers with Codex and Claude Code</h3>
+<p>Give your agent a compiler. As it writes, it can build the PDF, check the layout and try shorter drafts before saving an edit.</p>
+<blockquote>“Get this down to eight pages. Keep the figures and the formatting. Show me the cuts first.”</blockquote>
+<p>The built-in MCP server runs locally. Its five tools leave your source files alone.</p>
 <ul class="out tools">
 <li><code>build</code><span>make the PDF, list what is wrong</span></li>
 <li><code>try</code><span>compare several edits at once</span></li>
@@ -138,7 +152,7 @@ undefined on input line 9.</pre></div>
 <li><code>page</code><span>read one page of the PDF</span></li>
 </ul>
 <p class="small"><a href="#install">Add it to your agent</a> with one command.</p></div>
-<div><h3>ltx answers with data, not a log</h3>
+<div><h3>What your agent sees</h3>
 <div class="cmd reply"><pre>{
   "message": "`\\nrom` is not defined",
   "at": {
@@ -154,16 +168,34 @@ undefined on input line 9.</pre></div>
 </div></section>
 
 <section id="speed" class="sun"><div class="in">
-<h2>Faster than a single pass of pdfTeX</h2>
-<p>Time to a new PDF after a one-word edit.</p>
+<h2>Edit. Rebuild. Repeat.</h2>
+<p>ltx saves its place as it typesets. Change a word and it can pick up just before your edit. Here’s how long it takes to get a new PDF.</p>
 <div class="race" id="race"></div>
 <p style="margin-top:36px"><button id="run">Replay at real speed</button></p>
 <p class="small">Linux, two cloud cores. On an Apple M4 the two-page paper takes 0.06 s, or 0.02 s with <code>--watch</code>. Your first build also downloads packages: about 8 s.</p>
+<div class="bench" id="papers">
+<h3>Five papers. 129 pages. Zero source changes.</h3>
+<p>We built these arXiv projects with the CLI and through Codex over MCP. All five matched the published page counts.</p>
+<table aria-label="CLI build times in milliseconds"><thead><tr><th scope="col">Paper</th><th scope="col">Pages</th><th scope="col">Cached</th><th scope="col">After edit</th></tr></thead>
+<tbody>
+<tr><td><a href="https://arxiv.org/abs/1706.03762v7">Attention Is All You Need</a></td><td>15</td><td>219 ms</td><td>393 ms</td></tr>
+<tr><td><a href="https://arxiv.org/abs/2010.11929v2">Vision Transformer</a></td><td>22</td><td>157 ms</td><td>556 ms</td></tr>
+<tr><td><a href="https://arxiv.org/abs/2305.14314v1">QLoRA</a></td><td>26</td><td>217 ms</td><td>551 ms</td></tr>
+<tr><td><a href="https://arxiv.org/abs/2405.04434v5">DeepSeek-V2</a></td><td>52</td><td>380 ms</td><td>1,374 ms</td></tr>
+<tr><td><a href="https://arxiv.org/abs/2308.04079v1">3D Gaussian Splatting</a></td><td>14</td><td>479 ms</td><td>1,416 ms</td></tr>
+</tbody></table>
+<details><summary>How we measured</summary>
+<p>Apple silicon Mac, ltx 0.1.0. Cached times include one repeat run with <code>--json</code>. Edit times are the median of five one-word title changes on separate working copies using the regular CLI. Both include process startup. Watch mode was off.</p>
+<p>First builds took 1–12 seconds with a shared package cache. Page counts alone don’t guarantee identical layouts. We saw text reflow in 3D Gaussian Splatting.</p></details>
+<details><summary>How does ltx compare with Tectonic?</summary>
+<p>Both fetch packages automatically. <a href="https://tectonic-typesetting.github.io/en-US/">Tectonic</a> uses XeTeX. ltx can resume from saved TeX state and gives agents built-in tools to measure pages and test edits.</p>
+<p>On Attention Is All You Need, a one-word title edit took 321 ms with ltx 0.1.0 and 765 ms with Tectonic 0.17.0. That’s one paper in a separate test on the same Mac, using the median of three warm CLI runs each, with <code>ltx ms.tex</code> and <code>tectonic --untrusted ms.tex</code>.</p></details>
+</div>
 </div></section>
 
 <section id="limit"><div class="in">
 <h2>Over the page limit?</h2>
-<p>ltx finds the paragraphs that give back a line for a word or two, and tries out edits without touching your files.</p>
+<p>Spot paragraphs with just a word or two on the last line. Try shorter versions and see what fits before you change a file.</p>
 <div class="rows">
 <div><pre>ltx look --limit 1</pre><ul class="out"><li><span>method.tex:23</span><span>absorb "it."</span></li><li><span>results.tex:39</span><span>absorb "his."</span></li><li><span>method.tex:5</span><span>absorb "paragraph."</span></li></ul></div>
 <div><pre>ltx try -v edits.json</pre><ul class="out"><li><span>smaller table</span><span>8.5pt too wide</span></li><li><span>tighter columns</span><span>fixes the table</span></li><li><span>shorter ending</span><span>saves 1 line</span></li><li><span class="bad">bolder claim</span><span class="bad">\textbg is not defined</span></li></ul></div>
@@ -172,8 +204,8 @@ undefined on input line 9.</pre></div>
 </div></section>
 
 <section class="sun"><div class="in">
-<h2>Knuth's TeX, now in Rust</h2>
-<p>The engine is Knuth's own program, translated by a program and extended to run today's LaTeX.</p>
+<h2>Knuth’s TeX, now in Rust.</h2>
+<p>We translated Knuth’s original TeX into Rust and extended it to run modern LaTeX. Documents that need Lua or OpenType fonts use LuaTeX.</p>
 <div class="fig">
 <div><b>95%</b><p>of 896 random arXiv papers built in full. In the 39 we compared with arXiv's own PDFs, 89% of pages look the same.</p></div>
 <div><b>40 of 42</b><p>test documents match pdfTeX's pages at 100 dpi. The other two differ by a few dots.</p></div>
@@ -188,7 +220,8 @@ undefined on input line 9.</pre></div>
 </div></section>
 
 <section id="install"><div class="in">
-<h2>Install</h2>
+<h2>Get started.</h2>
+<p>About 12 MB to start. ltx downloads packages on demand. After installation, run <code>ltx paper.tex</code> in your project.</p>
 <div class="get">
 <div>
 <h3>macOS and Linux</h3>
@@ -196,7 +229,9 @@ undefined on input line 9.</pre></div>
 <h3 style="margin-top:28px">Windows, or anywhere with Python</h3>
 <div class="cmd"><pre>pip install ltx</pre><button data-copy="pip install ltx">Copy</button></div>
 <p class="small">No Python? Unzip <a href="https://github.com/saihv/ltx/releases/latest/download/ltx-x86_64-pc-windows-msvc.zip">ltx for Windows</a>.</p>
-<h3 style="margin-top:28px">For Claude Code</h3>
+<h3>For Codex</h3>
+<div class="cmd"><pre>codex mcp add ltx -- ltx mcp</pre><button data-copy="codex mcp add ltx -- ltx mcp">Copy</button></div>
+<h3>For Claude Code</h3>
 <div class="cmd"><pre>claude mcp add ltx -- ltx mcp</pre><button data-copy="claude mcp add ltx -- ltx mcp">Copy</button></div>
 <p class="small">In other agents, add <code>ltx mcp</code> as an MCP server.</p>
 </div>
